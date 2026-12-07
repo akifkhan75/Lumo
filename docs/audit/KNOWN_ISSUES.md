@@ -914,7 +914,7 @@ decision, and the answer decides whether the headline feature does anything for 
 ### 🔴 KI-84 — No app side, and nothing sent to anyone real
 
 1.8b (countdown UI, live ledger, trigger wiring, the "all failed" screen, region-correct dialling, emergency-token minting)
-is not built. No Twilio or Expo account exists. The plan's two-device exit is open.
+is not built. No Twilio or Expo account exists. The plan's two-device exit is open. _(Update 2026-12-08: an Expo account and the project `@akifkhan0375/lumo` now exist and `app.json` carries its id, so the app can ask for a push token. Still missing for real push: `EXPO_ACCESS_TOKEN` on the API, Android FCM credentials, an iOS APNs key. No Twilio account yet. See `audit/PHASE1_EXIT.md`.)_
 
 ### 🟠 KI-85 — Without the escalation engine, one plan only
 

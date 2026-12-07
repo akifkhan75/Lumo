@@ -14,18 +14,26 @@ wrong state is exactly what this exit exists to catch.
 
 ## What the person running it must supply
 
-| Needed                                                       | Why                                                                                | Today              |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ------------------ |
-| Two physical phones, one Android and one iOS, as primary     | the exit names both platforms; run the whole plan once per platform as the primary | owner              |
-| A second device (any) as the contact                         | "a working link on a second device"                                                | owner              |
-| A Twilio account (SMS, voice) and `TWILIO_*` env             | without it SMS can only be `attempted`, never `delivered` (KI-124)                 | **does not exist** |
-| An Expo account and `EXPO_PUSH_ENABLED`, `EXPO_ACCESS_TOKEN` | same, for push                                                                     | **does not exist** |
-| `apps/web` served on a public HTTPS origin                   | a link in an SMS must open on a phone that is not on the developer's network       | **not deployed**   |
-| A dev build with `expo-sms`, `expo-location` and push        | native modules; Expo Go cannot run this (KI-124)                                   | needs a rebuild    |
-| A region profile set to PK or US with the gate satisfied     | SOS is region-gated; an incomplete profile refuses by design                       | PK + US exist      |
+| Needed                                                       | Why                                                                                | Today                                                                                                                                                                               |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two physical phones, one Android and one iOS, as primary     | the exit names both platforms; run the whole plan once per platform as the primary | owner                                                                                                                                                                               |
+| A second device (any) as the contact                         | "a working link on a second device"                                                | owner                                                                                                                                                                               |
+| A Twilio account (SMS, voice) and `TWILIO_*` env             | without it SMS can only be `attempted`, never `delivered` (KI-124)                 | **does not exist**                                                                                                                                                                  |
+| An Expo account and `EXPO_PUSH_ENABLED`, `EXPO_ACCESS_TOKEN` | same, for push                                                                     | account and project exist (`@akifkhan0375/lumo`); still needed: an access token in `EXPO_ACCESS_TOKEN`, Android FCM credentials, an iOS APNs key (needs an Apple developer account) |
+| `apps/web` served on a public HTTPS origin                   | a link in an SMS must open on a phone that is not on the developer's network       | **not deployed**                                                                                                                                                                    |
+| A dev build with `expo-sms`, `expo-location` and push        | native modules; Expo Go cannot run this (KI-124)                                   | needs a rebuild                                                                                                                                                                     |
+| A region profile set to PK or US with the gate satisfied     | SOS is region-gated; an incomplete profile refuses by design                       | PK + US exist                                                                                                                                                                       |
 
 Set `API_PORT`, `EXPO_PUBLIC_API_URL`, `LUMO_API_URL` (for `apps/web`) and the API's public link origin so that every URL a contact receives
 resolves from the second device. If a link contains `localhost` or a LAN address, stop: the step cannot pass.
+
+## Building the dev client
+
+The Expo project is `@akifkhan0375/lumo` (its id is in `apps/mobile/app.json`, which is what makes `readPushStatus()` stop saying
+`not_configured`). `apps/mobile/eas.json` has `development`, `preview` and `production` profiles. Set `EXPO_PUBLIC_API_URL` to an address the
+phones can reach, then from `apps/mobile`: `eas build --profile development --platform android` (and `ios`, which needs the Apple account).
+Push also needs, in the Expo dashboard: **Android** an FCM v1 service-account key (`eas credentials`), **iOS** an APNs key; and an access token
+(Account settings → Access tokens) set as `EXPO_ACCESS_TOKEN` on the API. None of those can be created from the repo.
 
 ## How to read the truth
 

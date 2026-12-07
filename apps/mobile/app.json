@@ -45,6 +45,11 @@
           "defaultChannel": "alerts"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f10ca5f3-a2b3-4933-8886-05db1693bbb8"
+      }
+    }
   }
 }
