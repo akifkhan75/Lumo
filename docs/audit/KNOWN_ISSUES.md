@@ -1239,6 +1239,8 @@ The routes exist and are tested; the app has no history screen, so a person cann
 
 ### 🟠 KI-137 — No retention for incident rows
 
+_Update (2026-12-07): the premise below was half wrong. `@lumo/region-profiles` already carries `privacy.retention.incidentYears` (PK 2, US 7), alongside the media windows, so the value lives where market data belongs. What is true is that **nothing reads it**: no job deletes an incident or its events, and both profiles are `legalReviewStatus: 'pending'`, so the numbers are proposals. `PRIVACY_AND_CONSENT.md` now says exactly that and no longer claims a job enforces them. Decided not to build the deletion job yet: it is irreversible and the window has not been reviewed. Still open, and the owner's/counsel's to decide: the window per market, whether a person can delete their own history sooner (PRO-5, Phase 2), and whether practice runs expire faster than real ones._ Original text:
+
 Incidents and their events are kept indefinitely: nothing deletes them, and the region profiles define retention for positions, not for the
 record that an alert was raised. PRIVACY_AND_CONSENT.md should say how long a timeline lives and how a person deletes theirs (PRO-5 is Phase 2,
 but the history makes the question real now). Until it is decided the timeline is, in effect, permanent.

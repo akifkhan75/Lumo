@@ -40,8 +40,14 @@ Play review — budget the time.
 ## Retention
 
 Per region profile. PK: location 30d, audio 30d, video 90d, incidents 2y, erasure SLA
-30d. US: same media windows, incidents 7y, erasure 45d. `expiresAt` is enforced by a
-job, not by hope, and erasure propagation to backups is **verified, not assumed**.
+30d. US: same media windows, incidents 7y, erasure 45d. **These are proposed values,
+not rules the system applies:** both profiles are `legalReviewStatus: 'pending'`, and
+**nothing reads `incidentYears` yet, so no incident or timeline is ever deleted** (KI-137).
+Hazard reports do expire (`expiresAt` is filtered at read). The deletion job for incidents
+is deliberately not built until counsel has reviewed the window, because deleting a
+person's emergency record cannot be undone. Erasure propagation to backups is **verified,
+not assumed**, once there is a job to verify. Until then no screen or message may tell a
+person how long their history is kept.
 
 ## AI privacy
 
