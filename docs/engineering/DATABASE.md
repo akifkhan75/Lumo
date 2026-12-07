@@ -181,6 +181,13 @@ The same command with no `--script` is the drift check: it must print
 
 ---
 
+## Emergency profile sharing (PRO-6)
+
+`ProfileShare` (one row per user, contact and field; revoking sets `revokedAt`, rows are never edited), `ProfileAccess` (every contact read: owner,
+viewer, incident, field **names**, time; append-only by trigger, like the other ledgers) and `IncidentResponder` (which contact pressed "I'm
+responding", because the incident's `ACKNOWLEDGED` state does not say who). Enum `ProfileField` (`bloodType`, `allergies`). The values stay in the
+encrypted `User.bloodType` / `User.allergies`. Nothing is read unless `PROFILE_SHARING_REGIONS` lists the incident's region.
+
 ## Seeding
 
 ```bash

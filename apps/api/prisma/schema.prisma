@@ -33,6 +33,8 @@ model User {
   trustedContacts     TrustedContact[]
   // Contacts (of other users) that this account has claimed.
   contactLinks        TrustedContact[]     @relation("ContactLink")
+  profileShares       ProfileShare[]
+  profileAccesses     ProfileAccess[]      @relation("ProfileOwner")
   hazardReports       HazardReport[] // conditions this user has reported
   hazardConfirmations HazardConfirmation[] // reports this user has confirmed
 
@@ -636,4 +638,48 @@ model PracticeAttempt {
   failedAt    DateTime?
 
   @@index([incidentId])
+}
+
+// PRO-6 (docs/specs/EMERGENCY_PROFILE.md). The two profile fields are User.bloodType / User.allergies (encrypted). Which contact may read
+// which field is a ROW per contact per field: revoking sets revokedAt, a grant is never edited. Default is no rows, which shares nothing.
+enum ProfileField {
+  bloodType
+  allergies
+}
+
+model ProfileShare {
+  id        String       @id @default(uuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // A TrustedContact id (soft-deleted contacts keep their id).
+  contactId String
+  field     ProfileField
+  grantedAt DateTime     @default(now())
+  revokedAt DateTime?
+
+  @@index([userId, contactId])
+}
+
+// Every read of the profile by a contact. Append-only (a trigger). It holds FIELD NAMES, never values.
+model ProfileAccess {
+  id         String   @id @default(uuid())
+  ownerId    String
+  owner      User     @relation("ProfileOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  viewerId   String
+  incidentId String
+  fields     String[]
+  at         DateTime @default(now())
+
+  @@index([ownerId, at])
+}
+
+// "I'm responding", per contact. The incident's ACKNOWLEDGED state does not say WHO acknowledged (a link holder can too), and the profile
+// opens only for a contact who pressed it themselves.
+model IncidentResponder {
+  incidentId  String
+  contactId   String
+  respondedAt DateTime  @default(now())
+  withdrawnAt DateTime?
+
+  @@id([incidentId, contactId])
 }

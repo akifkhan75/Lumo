@@ -1,6 +1,14 @@
 # Emergency profile (PRO-6)
 
-> **Status: DESIGN. Nothing in this document is built.** It exists so that the decisions below are made on purpose, with the person who owns
+> **Status (2026-12-07): decisions taken, server side BUILT behind a flag that is off everywhere; no app screen, no api-client method.**
+> Decisions: (1) blood type and allergies only; (2) a contact reads only after pressing "I'm responding" themselves; (3) a 2-hour tail after an
+> incident closes, none after a cancelled one; (4) sharing ships without PRO-8, because access is event-bound; (5) no market is on, and one is
+> switched on by writing its region code in `PROFILE_SHARING_REGIONS` once counsel has reviewed it; (6) built as rules 1-6 and 10 behind that flag.
+> Built: `ProfileShare`, `ProfileAccess` (append-only), `IncidentResponder`, `apps/api/src/profile/`, `test/profile.e2e-spec.ts`. Not built: the
+> owner's sharing screen, the contact's read screen (secure flag on Android), per-field "entered on" dates (only "not checked by Lumo" is returned).
+> The rest of this document is the design it was built from.
+>
+> ~~Status: DESIGN. Nothing in this document is built.~~ It exists so that the decisions below are made on purpose, with the person who owns
 > the product, before any code puts a person's health information in front of another person.
 > Implements PRO-6: _optional medical data with granular, per-recipient sharing; never exposed through a journey link._
 
@@ -50,13 +58,13 @@ That is the safe baseline, and this design must not weaken it for anyone who doe
 
 Proposed, deliberately small and structured, because free text is where people put things they will regret and others cannot parse:
 
-| Field        | Form                                                              | Notes                                                                           |
-| ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Blood type   | one of A+, A−, B+, B−, AB+, AB−, O+, O−, "don't know"             | exists today, as free text                                                      |
-| Allergies    | a short list of items, each ≤ 60 characters                       | exists today, as free text                                                      |
-| Conditions   | a short list, each ≤ 60 characters                                | new                                                                             |
-| Medications  | a short list, each ≤ 60 characters                                | new; **the most likely to go stale**, so the staleness prompt is shortest here  |
-| A note       | ≤ 200 characters, "anything a responder should know"             | new; the only free text; the likeliest to hold something unwise                 |
+| Field       | Form                                                  | Notes                                                                          |
+| ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Blood type  | one of A+, A−, B+, B−, AB+, AB−, O+, O−, "don't know" | exists today, as free text                                                     |
+| Allergies   | a short list of items, each ≤ 60 characters           | exists today, as free text                                                     |
+| Conditions  | a short list, each ≤ 60 characters                    | new                                                                            |
+| Medications | a short list, each ≤ 60 characters                    | new; **the most likely to go stale**, so the staleness prompt is shortest here |
+| A note      | ≤ 200 characters, "anything a responder should know"  | new; the only free text; the likeliest to hold something unwise                |
 
 **Not in scope, ever, in this feature:** photos, documents, insurance or ID numbers, doctor or hospital names, anything about mental health
 diagnoses beyond what a person chooses to type into "conditions", and any field a contact can write.
@@ -82,13 +90,13 @@ diagnoses beyond what a person chooses to type into "conditions", and any field 
 
 ## The endpoints (sketch)
 
-| Route                                               | Who                                  | Does                                                                          |
-| --------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------- |
-| `GET`/`PUT /api/v1/profile`                         | the owner, login only                | read and write their own                                                      |
-| `PUT /api/v1/profile/sharing/:contactId`            | the owner, login only                | set the fields shared with one contact (replaces the set; empty = none)       |
-| `DELETE /api/v1/profile/sharing`                    | the owner, login only                | stop sharing with everyone, at once                                           |
-| `GET /api/v1/profile/access`                        | the owner, login only                | who has read what, and when                                                   |
-| `GET /api/v1/incidents/:id/profile`                 | a linked, agreed contact, login only | the granted fields of the owner **iff** rule 3 holds; **records the read**   |
+| Route                                    | Who                                  | Does                                                                       |
+| ---------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- |
+| `GET`/`PUT /api/v1/profile`              | the owner, login only                | read and write their own                                                   |
+| `PUT /api/v1/profile/sharing/:contactId` | the owner, login only                | set the fields shared with one contact (replaces the set; empty = none)    |
+| `DELETE /api/v1/profile/sharing`         | the owner, login only                | stop sharing with everyone, at once                                        |
+| `GET /api/v1/profile/access`             | the owner, login only                | who has read what, and when                                                |
+| `GET /api/v1/incidents/:id/profile`      | a linked, agreed contact, login only | the granted fields of the owner **iff** rule 3 holds; **records the read** |
 
 `GET /incidents/:id/profile` returns **404 for every reason it may not return data** (not linked, not agreed, no active incident, not alerted,
 a rehearsal, nothing granted): the contact cannot tell "nothing shared" from "no such incident", so the endpoint reveals nothing about what the
@@ -101,16 +109,16 @@ helping often needs it after the alert has closed (a hospital visit). It is a de
 
 ## Threats this design is built against
 
-| Threat                                                                                | Mitigation                                                                                                                             |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| An abusive contact demands access (T1/T2)                                             | Granting is on the owner's own device; revoking is silent and instant; the contact cannot see that other contacts exist or what they see |
-| A found or stolen phone                                                               | Login only; the profile is not on the lock screen or in a notification; the owner's own view needs the session, not the emergency token   |
-| A leaked journey link (T6)                                                            | The profile is not reachable from a link at all                                                                                        |
-| A contact screenshots it                                                              | Cannot be prevented on iOS; said plainly on the screen; the access log shows the read                                                  |
-| A stale value acted on                                                                | "Entered on [date]; not checked by Lumo"; a prompt to re-check at 6 months, sooner for medications                                     |
-| Data in a log, export, notification or error                                          | Field names only ever; a test scans the timeline, the CSV, the logs and every message template for a seeded value                     |
-| A rehearsal leaks the real profile                                                    | Practice uses invented data                                                                                                            |
-| Over-collection                                                                       | Five structured fields; no free text beyond one 200-character note; nothing required                                                  |
+| Threat                                       | Mitigation                                                                                                                               |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| An abusive contact demands access (T1/T2)    | Granting is on the owner's own device; revoking is silent and instant; the contact cannot see that other contacts exist or what they see |
+| A found or stolen phone                      | Login only; the profile is not on the lock screen or in a notification; the owner's own view needs the session, not the emergency token  |
+| A leaked journey link (T6)                   | The profile is not reachable from a link at all                                                                                          |
+| A contact screenshots it                     | Cannot be prevented on iOS; said plainly on the screen; the access log shows the read                                                    |
+| A stale value acted on                       | "Entered on [date]; not checked by Lumo"; a prompt to re-check at 6 months, sooner for medications                                       |
+| Data in a log, export, notification or error | Field names only ever; a test scans the timeline, the CSV, the logs and every message template for a seeded value                        |
+| A rehearsal leaks the real profile           | Practice uses invented data                                                                                                              |
+| Over-collection                              | Five structured fields; no free text beyond one 200-character note; nothing required                                                     |
 
 ## Legal and compliance (needs a human who is not me)
 

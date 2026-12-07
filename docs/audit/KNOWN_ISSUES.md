@@ -1267,7 +1267,9 @@ each, because the honesty rule is that this file must not say something is missi
 
 ## Found while writing the PRO-6 design — 2026-11-18
 
-### 🟠 KI-141 — PRO-6 (emergency profile sharing) is designed, not built, and waits on decisions
+### 🟠 KI-141 — PRO-6 (emergency profile sharing): server built behind a flag, no screens, no market on
+
+_Update (2026-12-07): the owner took the six decisions as recommended (see `specs/EMERGENCY_PROFILE.md`). The API is built and tested against Postgres: default nobody, per field, only a linked agreed contact who was alerted and pressed "I'm responding" themselves, 2 h tail, silent instant revoke, an append-only access log of field names, and the value in no timeline, export, log or response beyond the one read. **Every route answers 404 until a region is listed in `PROFILE_SHARING_REGIONS`, which is empty**, and counsel has not reviewed any market. Still open: the owner's sharing screen and the contact's read screen (Android secure flag), `@lumo/api-client` methods, "entered on" dates per field (KI below), the owner-visible access log in the app, and legal review per market. Untested on a device._ Original text:
 
 `docs/specs/EMERGENCY_PROFILE.md` sets out the rules (default nobody; never in a link, SMS, push, timeline or log; only an agreed, linked,
 alerted contact, after "I'm responding"; per field; instant and silent revoke; every read logged for the owner), the model and the threats.

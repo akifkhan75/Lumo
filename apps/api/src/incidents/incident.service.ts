@@ -485,6 +485,11 @@ export class IncidentService implements OnModuleInit {
     const c = await this.linkedContact(userId, incidentId);
     if (!c) throw new NotFoundException();
     const out = await this.apply(incidentId, 'ACK_RECEIVED', 'contact', 'CONTACT_RESPONDING', {}, now);
+    // WHO is responding is its own record: the state says only that someone is (a link holder can be), and the emergency profile opens
+    // only for a contact who pressed it themselves (PRO-6). Kept even if another contact got there first.
+    if (!INCIDENT_TERMINAL.includes(c.incidentState)) {
+      await this.prisma.incidentResponder.upsert({ where: { incidentId_contactId: { incidentId, contactId: c.contactId } }, create: { incidentId, contactId: c.contactId, respondedAt: now }, update: { withdrawnAt: null, respondedAt: now } });
+    }
     return { recorded: out.applied };
   }
 
@@ -493,6 +498,7 @@ export class IncidentService implements OnModuleInit {
     const c = await this.linkedContact(userId, incidentId);
     if (!c) throw new NotFoundException();
     const out = await this.apply(incidentId, 'UNACK_RECEIVED', 'contact', 'CONTACT_CANNOT_HELP', {}, now);
+    await this.prisma.incidentResponder.updateMany({ where: { incidentId, contactId: c.contactId, withdrawnAt: null }, data: { withdrawnAt: now } });
     if (out.applied) await this.recompute(incidentId, now);
     return { recorded: out.applied };
   }

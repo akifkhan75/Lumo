@@ -18,6 +18,15 @@ method there over calling `fetch` anywhere else.
 
 ---
 
+## Emergency profile sharing (PRO-6)
+
+All login-only (never an emergency token) and **404 until `PROFILE_SHARING_REGIONS` lists a region** (empty by default). `GET /api/v1/profile/sharing`
+(who may read which field), `PUT /api/v1/profile/sharing/:contactId` (`{ fields: ('bloodType'|'allergies')[] }`, replaces the set, `[]` = none; only a
+linked, agreed contact), `DELETE /api/v1/profile/sharing` (stop everyone, 204, nobody is told), `GET /api/v1/profile/access` (reads of the owner's
+profile: viewer, incident, field names, time; never values). `GET /api/v1/incidents/:id/profile`: a linked contact's read; **404 for every reason it
+may not answer** (market off, rehearsal, not linked or agreed, not alerted, has not pressed "I'm responding", withdrew, outside the 2 h tail, cancelled,
+nothing granted). Returns `{ from, fields: [{ field, value }], notVerified: true }` and records a `ProfileAccess` row. See `specs/EMERGENCY_PROFILE.md`.
+
 ## Health
 
 ### `GET /`
