@@ -1,4 +1,4 @@
-import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline } from '@lumo/types';
+import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
 
 export interface AuthResponse {
   user: PersonalInfo;
@@ -282,12 +282,37 @@ export class ApiClient {
   }
 
   /** The device reports an alert it actually received, or the contact's "I'm responding". */
-  async postNotificationReceipt(attemptId: string, kind: 'delivered' | 'acknowledged'): Promise<{ recorded: boolean }> {
+  async postNotificationReceipt(attemptId: string, kind: 'delivered' | 'acknowledged'): Promise<{ recorded: boolean; incidentId?: string }> {
     return this.send(`/api/v1/notifications/${encodeURIComponent(attemptId)}/receipt`, {
       method: 'POST',
       headers: this.getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ kind }),
     });
+  }
+
+  // Emergency profile sharing (PRO-6). Login only. Each of these is a 404 until the market is switched on: callers treat `status === 404` as "this
+  // feature is not available", not as an error to show.
+  async getProfileSharing(): Promise<ProfileSharing> {
+    return this.send('/api/v1/profile/sharing', { headers: this.getHeaders() });
+  }
+
+  /** Replaces the set of fields one contact may read; an empty list means none. */
+  async setProfileSharing(contactId: string, fields: ProfileFieldName[]): Promise<ProfileSharing> {
+    return this.send(`/api/v1/profile/sharing/${encodeURIComponent(contactId)}`, { method: 'PUT', headers: this.getHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ fields }) });
+  }
+
+  /** Stop sharing with everyone at once. Nobody is told. */
+  async revokeAllProfileSharing(): Promise<void> {
+    await this.sendNoBody('/api/v1/profile/sharing', { method: 'DELETE', headers: this.getHeaders() });
+  }
+
+  async getProfileAccessLog(): Promise<ProfileAccessLog> {
+    return this.send('/api/v1/profile/access', { headers: this.getHeaders() });
+  }
+
+  /** A linked contact's read of the owner's shared fields. 404 for every reason it may not answer, including "nothing shared". */
+  async getSharedProfile(incidentId: string): Promise<SharedProfile> {
+    return this.send(`/api/v1/incidents/${encodeURIComponent(incidentId)}/profile`, { headers: this.getHeaders() });
   }
 
   async mintEmergencyToken(deviceKey: string): Promise<EmergencyToken> {

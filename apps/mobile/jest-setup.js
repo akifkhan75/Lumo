@@ -102,3 +102,6 @@ jest.mock('expo-notifications', () => ({
 }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { extra: {} }, easConfig: undefined } }));
 jest.mock('expo-device', () => ({ isDevice: true }));
+
+// The shared emergency profile must not be screenshot (PRO-6). The hook is a native FLAG_SECURE on Android; nothing to do under test.
+jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }));

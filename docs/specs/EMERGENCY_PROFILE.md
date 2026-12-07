@@ -1,11 +1,10 @@
 # Emergency profile (PRO-6)
 
-> **Status (2026-12-07): decisions taken, server side BUILT behind a flag that is off everywhere; no app screen, no api-client method.**
+> **Status (2026-12-07): decisions taken; server AND app BUILT, behind a flag that is off everywhere; never run on a device.**
 > Decisions: (1) blood type and allergies only; (2) a contact reads only after pressing "I'm responding" themselves; (3) a 2-hour tail after an
 > incident closes, none after a cancelled one; (4) sharing ships without PRO-8, because access is event-bound; (5) no market is on, and one is
 > switched on by writing its region code in `PROFILE_SHARING_REGIONS` once counsel has reviewed it; (6) built as rules 1-6 and 10 behind that flag.
-> Built: `ProfileShare`, `ProfileAccess` (append-only), `IncidentResponder`, `apps/api/src/profile/`, `test/profile.e2e-spec.ts`. Not built: the
-> owner's sharing screen, the contact's read screen (secure flag on Android), per-field "entered on" dates (only "not checked by Lumo" is returned).
+> Built: `ProfileShare`, `ProfileAccess` (append-only), `IncidentResponder`, `apps/api/src/profile/`, `test/profile.e2e-spec.ts`. App: Settings → "Share medical details" (`ProfileSharingScreen`; the row exists only where the server answers, so it is absent while the market is off), and the contact's read, shown on the alert screen after they press "I'm responding" and marked secure with `expo-screen-capture` (Android; iOS cannot prevent screenshots and the screen says so). Not built: per-field "entered on" dates (only "not checked by Lumo" is returned).
 > The rest of this document is the design it was built from.
 >
 > ~~Status: DESIGN. Nothing in this document is built.~~ It exists so that the decisions below are made on purpose, with the person who owns

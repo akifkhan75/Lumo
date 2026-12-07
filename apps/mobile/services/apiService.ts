@@ -1,5 +1,5 @@
 import { NativeModules } from 'react-native';
-import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, Incident, RaiseSosInput, CreateJourneyInput, JourneyFix, CreateJourneyLinkInput } from '@lumo/types';
+import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, Incident, RaiseSosInput, CreateJourneyInput, JourneyFix, CreateJourneyLinkInput, ProfileFieldName } from '@lumo/types';
 import { ApiClient } from '@lumo/api-client';
 import * as tokenStorage from './tokenStorage';
 import { agreedForCache } from './offlineText';
@@ -114,6 +114,13 @@ export const revokePushDevice = async (): Promise<void> => {
 };
 export const claimContactInvite = (token: string) => apiClient.claimContactInvite(token);
 export const postNotificationReceipt = (attemptId: string, kind: 'delivered' | 'acknowledged') => apiClient.postNotificationReceipt(attemptId, kind);
+
+// Emergency profile sharing (PRO-6). Each rejects with a 404 ApiError while the market is off.
+export const getProfileSharing = () => apiClient.getProfileSharing();
+export const setProfileSharing = (contactId: string, fields: ProfileFieldName[]) => apiClient.setProfileSharing(contactId, fields);
+export const revokeAllProfileSharing = () => apiClient.revokeAllProfileSharing();
+export const getProfileAccessLog = () => apiClient.getProfileAccessLog();
+export const getSharedProfile = (incidentId: string) => apiClient.getSharedProfile(incidentId);
 
 // Incidents (docs/specs/INCIDENTS.md). The emergency token is tried FIRST for raising an SOS, so it never
 // depends on the login being valid; reading falls back the other way to get contact names when a login exists.

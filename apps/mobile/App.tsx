@@ -19,6 +19,7 @@ import EmergencyScreen from './components/EmergencyModal';
 import PracticeScreen from './components/PracticeScreen';
 import HistoryScreen from './components/HistoryScreen';
 import IncidentTimelineScreen from './components/IncidentTimelineScreen';
+import ProfileSharingScreen from './components/ProfileSharingScreen';
 import FakeCallScreen from './components/FakeCallScreen';
 import SettingsScreen from './components/settings/SettingsModal';
 import ProfileSettingsScreen from './components/settings/ProfileSettings';
@@ -408,6 +409,7 @@ const App = () => {
                             <MainStack.Screen name="Practice" component={PracticeScreen} />
                             <MainStack.Screen name="History" component={HistoryScreen} />
                             <MainStack.Screen name="IncidentTimeline" component={IncidentTimelineScreen} />
+                            <MainStack.Screen name="ProfileSharing" component={ProfileSharingScreen} />
                             <MainStack.Screen name="FakeCall" component={FakeCallScreen} />
                             <MainStack.Screen name="ReportHazard" component={ReportHazardScreen} />
                             <MainStack.Screen name="SafetyAssistant" component={SafetyAssistantScreen} />

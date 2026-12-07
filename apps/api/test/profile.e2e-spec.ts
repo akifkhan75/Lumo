@@ -231,6 +231,25 @@ describe('the rules', () => {
   });
 });
 
+describe('the real app path', () => {
+  it('"I\'m responding" pressed on the push alert (the device receipt) is what opens it, and the receipt names the incident', async () => {
+    const o = await setup('receipt');
+    await api().post('/api/v1/devices').set(auth(o.contact.token)).send({ platform: 'android', osVersion: '14', pushToken: `ExponentPushToken[${randomUUID()}]` }).expect(201);
+    await share(o, ['bloodType']).expect(200);
+    const made = await sos(o.token).expect(201);
+    const id = made.body.id as string;
+    await prisma.emergencyIncident.update({ where: { id }, data: { regionProfileId: 'PK' } });
+    const attempt = await prisma.notificationAttempt.findFirstOrThrow({ where: { incidentId: id, recipientId: o.contactId, channel: 'push' } });
+    await prisma.notificationAttempt.update({ where: { id: attempt.id }, data: { sentAt: new Date() } });
+    await read(o.contact.token, id).expect(404);
+    const r = await api().post(`/api/v1/notifications/${attempt.id}/receipt`).set(auth(o.contact.token)).send({ kind: 'delivered' }).expect(200);
+    expect(r.body.incidentId).toBe(id);
+    await read(o.contact.token, id).expect(404); // delivered is not responding
+    await api().post(`/api/v1/notifications/${attempt.id}/receipt`).set(auth(o.contact.token)).send({ kind: 'acknowledged' }).expect(200);
+    await read(o.contact.token, id).expect(200);
+  });
+});
+
 describe('the value is nowhere else', () => {
   it('is in no incident view, history, timeline, export, journey page, or the contact\'s ack', async () => {
     const o = await setup('leak');

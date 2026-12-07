@@ -228,6 +228,15 @@ export interface TimelineEntry {
 }
 export interface IncidentTimeline { incident: IncidentSummary; entries: TimelineEntry[] }
 
+// Emergency profile sharing (PRO-6, docs/specs/EMERGENCY_PROFILE.md). Every route 404s until a market is switched on server side.
+export type ProfileFieldName = 'bloodType' | 'allergies';
+export const PROFILE_FIELD_NAMES: readonly ProfileFieldName[] = ['bloodType', 'allergies'];
+export interface ProfileSharing { sharing: { contactId: string; fields: ProfileFieldName[] }[] }
+/** Field NAMES only: the log never holds a value. */
+export interface ProfileAccessLog { reads: { viewer: string; incidentId: string; fields: ProfileFieldName[]; at: string }[] }
+/** What a linked contact may read, after pressing "I'm responding". `notVerified` is always true: Lumo checks none of it. */
+export interface SharedProfile { from: string; fields: { field: ProfileFieldName; value: string }[]; notVerified: true }
+
 export interface RaiseSosInput {
   triggerType: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash' | 'fall';
   triggeredAt: string;

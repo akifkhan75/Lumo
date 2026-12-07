@@ -25,7 +25,7 @@ All login-only (never an emergency token) and **404 until `PROFILE_SHARING_REGIO
 linked, agreed contact), `DELETE /api/v1/profile/sharing` (stop everyone, 204, nobody is told), `GET /api/v1/profile/access` (reads of the owner's
 profile: viewer, incident, field names, time; never values). `GET /api/v1/incidents/:id/profile`: a linked contact's read; **404 for every reason it
 may not answer** (market off, rehearsal, not linked or agreed, not alerted, has not pressed "I'm responding", withdrew, outside the 2 h tail, cancelled,
-nothing granted). Returns `{ from, fields: [{ field, value }], notVerified: true }` and records a `ProfileAccess` row. See `specs/EMERGENCY_PROFILE.md`.
+nothing granted). Returns `{ from, fields: [{ field, value }], notVerified: true }` and records a `ProfileAccess` row. The device receipt (`POST /notifications/:attemptId/receipt`) now also returns `incidentId`, and an `acknowledged` receipt records which contact is responding (the profile opens only for that). See `specs/EMERGENCY_PROFILE.md`.
 
 ## Health
 

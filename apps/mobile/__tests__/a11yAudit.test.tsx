@@ -11,6 +11,7 @@ import HistoryScreen from '../components/HistoryScreen';
 import IncidentTimelineScreen from '../components/IncidentTimelineScreen';
 import AuthScreen from '../components/auth/AuthScreen';
 import SettingsScreen from '../components/settings/SettingsModal';
+import ProfileSharingScreen from '../components/ProfileSharingScreen';
 import AlertSettingsScreen from '../components/settings/AlertSettings';
 import ContactSettingsScreen from '../components/settings/ContactSettings';
 import * as apiService from '../services/apiService';
@@ -73,6 +74,8 @@ describe('the accessibility floor on the safety path (PLAT-2)', () => {
   const saved = { currentSettings: full, onSave: jest.fn(), onLogout: jest.fn() };
   it('a contact\'s alert: the "I\'m responding" control', async () => { await show(<ContactAlertScreen />, { attemptId: 'a1', title: 'Lumo alert', body: 'Sam asked Lumo to alert you.', responded: false }); report('Contact alert'); });
   it('settings', async () => { await show(<SettingsScreen />, saved); report('Settings'); });
+  it('settings, with the medical-details row where the feature exists', async () => { (api as any).getProfileSharing.mockResolvedValue({ sharing: [] }); await show(<SettingsScreen />, saved); report('Settings with profile sharing'); });
+  it('sharing medical details', async () => { (api as any).getProfileSharing.mockResolvedValue({ sharing: [{ contactId: 'c1', fields: ['bloodType'] }] }); (api as any).getProfileAccessLog.mockResolvedValue({ reads: [] }); await show(<ProfileSharingScreen />, { settings }); report('Profile sharing'); });
   it('settings: alerts, where the automatic triggers are switched', async () => { await show(<AlertSettingsScreen />, saved); report('Alert settings'); });
   it('settings: contacts', async () => { await show(<ContactSettingsScreen />, saved); report('Contact settings'); });
 

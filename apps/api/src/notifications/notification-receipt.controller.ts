@@ -43,7 +43,20 @@ export class NotificationReceiptController {
         ? [inferAccepted, { event: 'RECEIPT_DELIVERED', by: 'contact', evidence: 'device', reason: 'DEVICE_RECEIPT' }]
         : [inferAccepted, { event: 'ACK', by: 'contact', reason: 'CONTACT_RESPONDING' }];
     const out = await this.ledger.apply(attempt.id, steps);
-    // A duplicate or late report is normal and harmless: say what happened, never an error.
-    return { recorded: out.applied };
+    // WHO is responding is its own record (the emergency profile opens only for a contact who pressed it themselves, PRO-6). Kept for a
+    // duplicate or late press too, and only while the incident is still going.
+    if (body.kind === 'acknowledged') {
+      const inc = await this.prisma.emergencyIncident.findUnique({ where: { id: attempt.incidentId }, select: { state: true, mode: true } });
+      if (inc && inc.mode === 'real' && inc.state !== 'CLOSED' && inc.state !== 'CANCELLED') {
+        const now = new Date();
+        await this.prisma.incidentResponder.upsert({
+          where: { incidentId_contactId: { incidentId: attempt.incidentId, contactId: contact.id } },
+          create: { incidentId: attempt.incidentId, contactId: contact.id, respondedAt: now },
+          update: { withdrawnAt: null, respondedAt: now },
+        });
+      }
+    }
+    // A duplicate or late report is normal and harmless: say what happened, never an error. The incident id is the contact's own alert's.
+    return { recorded: out.applied, incidentId: attempt.incidentId };
   }
 }
