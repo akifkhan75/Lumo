@@ -1253,7 +1253,9 @@ the person's to export. The timeline is what Lumo did, in order, not everything 
 Exporting needs a login, not a re-check. A person who hands over an unlocked phone has handed over their emergency history (T1). Requiring a
 fresh confirmation before an export is the likely fix; biometric lock is Phase 6.
 
-### 🟡 KI-140 — The feature catalog's status column is out of date
+### ✅ KI-140 — The feature catalog's status column was out of date (reconciled 2026-12-07)
+
+_Update: every row was re-read against the code and the milestone commits; Phase 1 rows are capped at 🟨 while nothing has run on a device or against a real provider, and the summary count is recomputed (6 real · 27 partial · 3 mock · 24 absent). `audit/FEATURES.md` rows for contacts, SOS, journeys, the link, push and offline were corrected too. The device run that would lift them is [`PHASE1_EXIT.md`](PHASE1_EXIT.md)._ Original text:
 
 `docs/product/FEATURE_CATALOG.md` still marks features that now exist as ❌ or ⛔ (the delivery ledger, Journey Guardian, Practice Mode and
 others). 1.15a corrected only the two rows it touched (PRO-9, PRO-7). The rest should be reconciled against the code in one pass, by reading
@@ -1269,4 +1271,3 @@ It lists six decisions that are the owner's and counsel's, not engineering's: th
 incident ends, whether Phase 1 may ship without PRO-8, the first market, and whether to build it behind a flag that stays off until counsel has
 reviewed health-data sharing for that market. Until then the profile is two encrypted fields shown to the owner alone, which is safe, and a
 contact still cannot see any of it, which is the gap. PRO-6 is the one Phase 1 item that should not be rushed.
-

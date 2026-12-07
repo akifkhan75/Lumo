@@ -25,30 +25,30 @@ Verified by reading the code on 2026-10-26.
 
 ## Summary
 
-| Feature                        | ID          | Status     | Where                                                               |
-| ------------------------------ | ----------- | ---------- | ------------------------------------------------------------------- |
-| Email + password auth          | `—`         | ✅ Real    | `AuthModule`, `AuthScreen`                                          |
-| Session persistence            | `KI-4`      | 🟨 Partial | token kept in the keystore and restored on launch; no refresh token |
-| Settings & profile             | `PRO-6`     | ✅ Real    | `SettingsModule`, `settings/*`                                      |
-| Trusted contacts               | `RES-2/7`   | 🟨 Partial | stored; a contact can agree or withdraw via a link; never alerted   |
-| Hazard report feed             | `PREV-2`    | 🟨 Partial | real data, real coordinates, not drawn                              |
-| Device location (read-only)    | `RES-10`    | 🟨 Partial | foreground only, shown with age and accuracy; shared with no one    |
-| Report a hazard                | `PREV-1`    | ⛔ Blocked | location now readable, but no submit UI yet                         |
-| Map                            | `PREV-2`    | 🟨 Partial | real map, shows only your own fix; no hazard pins                   |
-| SOS / Emergency                | `RES-1/2/3` | 🟨 Partial | real incident, countdown, ledger; never sent to a real person yet   |
-| Shake to SOS                   | `DET-3`     | ✅ Real    | `useShakeDetector`                                                  |
-| Voice activation               | `DET-5`     | ✅ Real    | `useVoiceActivation` (dev build only)                               |
-| Crash detection                | `DET-4`     | 🟨 Partial | single 6 G threshold, no sequence analysis                          |
-| Fake call                      | `RES-17`    | ✅ Real    | AI-generated script                                                 |
-| AI safety assistant            | `REC-4`     | 🟨 Partial | works; no conversation memory                                       |
-| Self-defense tips              | `REC-4`     | ✅ Real    | AI with fallback                                                    |
-| Journey / check-in             | `RES-12/13` | 🟨 Partial | server-side deadlines and escalation; no live link for contacts yet |
-| Follow Me link for contacts    | `RES-11`    | ⛔ Absent  | needs the web page (1.11)                                           |
-| Community / Safe Walk          | `RES-20`    | ⛔ Mock    | local state                                                         |
-| Nearby volunteers              | `RES-20`    | ⛔ Mock    | a text label                                                        |
-| Audio/video evidence recording | `PRO-1`     | ⛔ Mock    | `const isRecording = false`                                         |
-| Push notifications             | `RES-5`     | ❌ Absent  | not implemented at all                                              |
-| Offline support                | `RES-16`    | ❌ Absent  | —                                                                   |
+| Feature                        | ID          | Status     | Where                                                                                            |
+| ------------------------------ | ----------- | ---------- | ------------------------------------------------------------------------------------------------ |
+| Email + password auth          | `—`         | ✅ Real    | `AuthModule`, `AuthScreen`                                                                       |
+| Session persistence            | `KI-4`      | 🟨 Partial | token kept in the keystore and restored on launch; no refresh token                              |
+| Settings & profile             | `PRO-6`     | ✅ Real    | `SettingsModule`, `settings/*`                                                                   |
+| Trusted contacts               | `RES-2/7`   | 🟨 Partial | consent, claim and withdrawal; alerted by push and SMS in code, never to a real person yet       |
+| Hazard report feed             | `PREV-2`    | 🟨 Partial | real data, real coordinates, not drawn                                                           |
+| Device location (read-only)    | `RES-10`    | 🟨 Partial | foreground only, shown with age and accuracy; shared with no one                                 |
+| Report a hazard                | `PREV-1`    | ⛔ Blocked | location now readable, but no submit UI yet                                                      |
+| Map                            | `PREV-2`    | 🟨 Partial | real map, shows only your own fix; no hazard pins                                                |
+| SOS / Emergency                | `RES-1/2/3` | 🟨 Partial | real incident, countdown, ledger, offline queue; no live provider account, never run on a device |
+| Shake to SOS                   | `DET-3`     | ✅ Real    | `useShakeDetector`                                                                               |
+| Voice activation               | `DET-5`     | ✅ Real    | `useVoiceActivation` (dev build only)                                                            |
+| Crash detection                | `DET-4`     | 🟨 Partial | single 6 G threshold, no sequence analysis                                                       |
+| Fake call                      | `RES-17`    | ✅ Real    | AI-generated script                                                                              |
+| AI safety assistant            | `REC-4`     | 🟨 Partial | works; no conversation memory                                                                    |
+| Self-defense tips              | `REC-4`     | ✅ Real    | AI with fallback                                                                                 |
+| Journey / check-in             | `RES-12/13` | 🟨 Partial | server-side deadlines and escalation, with a live link for contacts; never run on a device       |
+| Follow Me link for contacts    | `RES-11`    | 🟨 Partial | `apps/web` page built (1.11); not deployed, never opened on a second device                      |
+| Community / Safe Walk          | `RES-20`    | ⛔ Mock    | local state                                                                                      |
+| Nearby volunteers              | `RES-20`    | ⛔ Mock    | a text label                                                                                     |
+| Audio/video evidence recording | `PRO-1`     | ⛔ Mock    | `const isRecording = false`                                                                      |
+| Push notifications             | `RES-2/6`   | 🟨 Partial | Expo path and device receipt built (1.7b, 1.8c); no Expo account, nothing delivered for real     |
+| Offline support                | `RES-16`    | 🟨 Partial | an SOS pressed offline is saved and retried (1.13b); only while Lumo is open (KI-123)            |
 
 ---
 
