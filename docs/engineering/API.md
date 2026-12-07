@@ -344,13 +344,13 @@ Tracked in [ROADMAP.md](../product/ROADMAP.md); listed here so nobody looks for 
 
 ## Journey links (1.11)
 
-| Endpoint | Auth | Notes |
-| --- | --- | --- |
-| `POST /api/v1/safety-sessions/:id/links` | JWT | Mint a link: `{ expiresInMinutes?: 15–10080, pin?: "4–8 digits" }`. Returns `path` (`/j/<token>`) **once**; only a SHA-256 of the token is stored. Max 5 live links per journey. Lumo sends nothing (`sentByLumo: false`). |
-| `GET /api/v1/safety-sessions/:id/links` | JWT | Every link with `viewCount`, `lastViewedAt`, `live`, `hasPin`. Never the token. |
-| `DELETE /api/v1/safety-sessions/:id/links/:linkId` | JWT | Revoke. Idempotent; unknown id is 404. |
-| `GET /api/v1/j/:token` | token (+ optional `x-link-pin`) | The link holder's view: exact keys `who, status, expectedArrivalAt, location, asOf, canRespond, responding`. Unknown, expired and revoked are one 404; a missing or wrong PIN is 401 `{ pinRequired }`. `Cache-Control: no-store`. The PIN locks the link after 10 wrong guesses. |
-| `POST /api/v1/j/:token/respond`, `/unrespond` | token (+ PIN) | "I'm responding": recorded as someone holding the link, halts or resumes escalation. Only while an incident is active. |
+| Endpoint                                           | Auth                            | Notes                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/safety-sessions/:id/links`           | JWT                             | Mint a link: `{ expiresInMinutes?: 15–10080, pin?: "4–8 digits" }`. Returns `path` (`/j/<token>`) **once**; only a SHA-256 of the token is stored. Max 5 live links per journey. Lumo sends nothing (`sentByLumo: false`).                                                        |
+| `GET /api/v1/safety-sessions/:id/links`            | JWT                             | Every link with `viewCount`, `lastViewedAt`, `live`, `hasPin`. Never the token.                                                                                                                                                                                                   |
+| `DELETE /api/v1/safety-sessions/:id/links/:linkId` | JWT                             | Revoke. Idempotent; unknown id is 404.                                                                                                                                                                                                                                            |
+| `GET /api/v1/j/:token`                             | token (+ optional `x-link-pin`) | The link holder's view: exact keys `who, status, expectedArrivalAt, location, asOf, canRespond, responding`. Unknown, expired and revoked are one 404; a missing or wrong PIN is 401 `{ pinRequired }`. `Cache-Control: no-store`. The PIN locks the link after 10 wrong guesses. |
+| `POST /api/v1/j/:token/respond`, `/unrespond`      | token (+ PIN)                   | "I'm responding": recorded as someone holding the link, halts or resumes escalation. Only while an incident is active.                                                                                                                                                            |
 
 When a journey ends (arrived, cancelled, expired or closed), every link of it is capped to expire 30 minutes later, so a contact who opens one just
 after still reads "This journey has ended" and then it stops working. A link already shorter is left alone.
@@ -380,5 +380,7 @@ late arrival is a replay of a cancelled incident and sends nothing. Already gone
 `GET /api/v1/incidents` (login only): the caller's incidents, newest first. Query: `limit` (1–50, default 20), `cursor` (the `nextCursor` of the
 previous page), `mode` (`real`, the default, or `practice`: rehearsals only). Each row: id, mode, state, outcome, trigger, times,
 `lateBySeconds`, and counts of contacts tried/reached/failed, with **no names**. `GET /api/v1/incidents/:id/timeline` (login only): the
-incident and every state change and attempt event in order, with contact names and **no coordinate or phone number**; `?format=csv` or `json`
-downloads it and is written to `AuditLog`. An emergency token is refused (401) on both. See `docs/specs/INCIDENT_HISTORY.md`.
+incident and every state change and attempt event in order, with contact names and **no coordinate or phone number**; viewing is not audited, and `?format=` is
+refused (400). `POST /api/v1/incidents/:id/export` with `{ format: 'csv' | 'json', password }` downloads it: the account password is re-checked by
+the server (403 if wrong, which is not a 401 and does not end the session), the export is written to `AuditLog` as `incident.timeline_exported`
+and a refusal as `incident.timeline_export_refused` (the password is never stored), and it is limited to 5 a minute. An emergency token is refused (401) on both. See `docs/specs/INCIDENT_HISTORY.md`.

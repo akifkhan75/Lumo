@@ -273,12 +273,20 @@ describe('ApiClient', () => {
       await client.listIncidents();
       expect((global.fetch as any).mock.calls[1][0]).toBe(`${baseUrl}/api/v1/incidents`);
     });
-    it('viewing a timeline is not an export; asking for the download form is', async () => {
+    it('viewing a timeline is a plain GET; the export is a POST that carries the password', async () => {
       global.fetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ incident: {}, entries: [] }) });
       await client.getIncidentTimeline('i 1');
       expect((global.fetch as any).mock.calls[0][0]).toBe(`${baseUrl}/api/v1/incidents/i%201/timeline`);
-      await client.getIncidentTimeline('i1', true);
-      expect((global.fetch as any).mock.calls[1][0]).toBe(`${baseUrl}/api/v1/incidents/i1/timeline?format=json`);
+      expect((global.fetch as any).mock.calls[0][1].method).toBeUndefined();
+      await client.exportIncidentTimeline('i1', 'pw');
+      const [url, init] = (global.fetch as any).mock.calls[1];
+      expect(url).toBe(`${baseUrl}/api/v1/incidents/i1/export`);
+      expect(init.method).toBe('POST');
+      expect(JSON.parse(init.body)).toEqual({ format: 'json', password: 'pw' });
+    });
+    it('a wrong export password is a 403, which does not look like an expired session', async () => {
+      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 403, json: () => Promise.resolve({ message: 'That password is not right. Nothing was exported.' }) });
+      await expect(client.exportIncidentTimeline('i1', 'x')).rejects.toMatchObject({ kind: 'http', status: 403, isUnauthorized: false });
     });
   });
 

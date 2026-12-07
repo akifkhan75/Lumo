@@ -1248,7 +1248,9 @@ but the history makes the question real now). Until it is decided the timeline i
 A journey's positions and check-in history are not in an incident's timeline, and a contact's view of the alert (what they saw, when) is not
 the person's to export. The timeline is what Lumo did, in order, not everything that surrounded it.
 
-### 🟡 KI-139 — An export can be shared by anyone who holds the unlocked phone
+### ✅ KI-139 — An export could be shared by anyone who held the unlocked phone (fixed 2026-12-07)
+
+_Update: the export is now `POST /api/v1/incidents/:id/export` with the account password, **checked by the server** (a confirmation tap would not have helped: the person holding the phone can tap). A wrong password is a 403 and an audited refusal; the app asks for the password before it calls the server. Not a biometric: that remains Phase 6. Untested on a device (KI-124). Remaining: the password can be typed by anyone who knows it, which is the owner's own coercion case (T1), not a thing this fixes._ Original text:
 
 Exporting needs a login, not a re-check. A person who hands over an unlocked phone has handed over their emergency history (T1). Requiring a
 fresh confirmation before an export is the likely fix; biometric lock is Phase 6.

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { INCIDENT_TERMINAL, rollupIncident, type AttemptState, type Channel } from '@lumo/safety-domain';
+import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -157,6 +158,18 @@ export class IncidentHistoryService {
       incident: this.summarise(inc, attempts.filter(a => a.purpose === 'ALERT')),
       entries: entries.map(({ _order, ...e }) => e),
     };
+  }
+
+  /** Re-checks the account password for an export (KI-139). False for a wrong password and for an account that cannot be found: one answer. */
+  async confirmPassword(userId: string, password: string): Promise<boolean> {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+    if (!u) return false;
+    try { return await argon2.verify(u.passwordHash, password); } catch { return false; }
+  }
+
+  /** A refused export is on the owner's audit trail too: someone with the phone tried (T1). The password is never recorded. */
+  async recordExportRefused(userId: string, incidentId: string): Promise<void> {
+    await this.prisma.auditLog.create({ data: { actorId: userId, action: 'incident.timeline_export_refused', subjectType: 'EmergencyIncident', subjectId: incidentId, metadata: {} } });
   }
 
   async recordExport(userId: string, incidentId: string, format: 'json' | 'csv'): Promise<void> {

@@ -197,9 +197,17 @@ export class ApiClient {
     return this.send(`/api/v1/incidents${qs ? `?${qs}` : ''}`, { headers: this.getHeaders() });
   }
 
-  /** One incident's timeline. `forExport` asks the server for the download form, which it WRITES TO THE AUDIT LOG; plain viewing is not an export. */
-  async getIncidentTimeline(id: string, forExport = false): Promise<IncidentTimeline> {
-    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/timeline${forExport ? '?format=json' : ''}`, { headers: this.getHeaders() });
+  /** One incident's timeline, to look at. Viewing is not an export and is not audited. */
+  async getIncidentTimeline(id: string): Promise<IncidentTimeline> {
+    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/timeline`, { headers: this.getHeaders() });
+  }
+
+  /**
+   * The download form of a timeline (JSON). It needs the account password again, checked by the server, and WRITES TO THE AUDIT LOG. A wrong
+   * password is a 403, which is not a 401: it never ends the session.
+   */
+  async exportIncidentTimeline(id: string, password: string): Promise<IncidentTimeline> {
+    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/export`, { method: 'POST', headers: this.getHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ format: 'json', password }) });
   }
 
   async cancelIncident(id: string, bearer?: string | null): Promise<Incident> {
