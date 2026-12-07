@@ -215,6 +215,8 @@ export const createContactInvite = async (contactId: string): Promise<{ url: str
     return { url: `${API_BASE_URL}${path}`, expiresAt };
 };
 
+export const confirmMedical = (): Promise<UserSettings> => apiClient.confirmMedical();
+
 export const updateSettings = async (settings: UserSettings): Promise<UserSettings> => {
     const saved = await apiClient.updateSettings(settings);
     rememberContacts(saved);

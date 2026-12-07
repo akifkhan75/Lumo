@@ -64,7 +64,7 @@ export const PK: RegionProfile = {
     regimes: ['PECA-2016', 'PDP-draft'], // the data-protection statute is still evolving — confirm
     locationIsSensitiveCategory: true, // product policy regardless of statute
     minorConsentAge: 18, // conservative default pending review
-    retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 2 },
+    retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 2, practiceDays: 30 },
     erasureSlaDays: 30,
   },
 

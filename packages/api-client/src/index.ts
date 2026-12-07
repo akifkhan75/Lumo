@@ -335,13 +335,19 @@ export class ApiClient {
     });
   }
 
+  /** "My saved blood type and allergies are still right." Moves their dates; changes no value. */
+  async confirmMedical(): Promise<UserSettings> {
+    return this.send('/api/v1/settings/medical/confirm', { method: 'POST', headers: this.getHeaders() });
+  }
+
   async updateSettings(settings: UserSettings): Promise<UserSettings> {
     return this.send('/api/v1/settings', {
       method: 'PUT',
       headers: this.getHeaders({ 'Content-Type': 'application/json' }),
-      // consentStatus is read-only and set by the server; never send it back.
+      // consentStatus and medicalEnteredAt are read-only and set by the server; never send them back.
       body: JSON.stringify({
         ...settings,
+        medicalEnteredAt: undefined,
         trustedContacts: settings.trustedContacts?.map(({ consentStatus: _status, ...contact }) => contact),
       }),
     });

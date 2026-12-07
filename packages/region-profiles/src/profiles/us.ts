@@ -71,7 +71,7 @@ export const US: RegionProfile = {
     regimes: ['CCPA-CPRA', 'state-comprehensive-laws', 'COPPA'],
     locationIsSensitiveCategory: true, // precise geolocation treated as sensitive
     minorConsentAge: 13,
-    retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 7 },
+    retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 7, practiceDays: 30 },
     erasureSlaDays: 45,
   },
 

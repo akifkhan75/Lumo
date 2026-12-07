@@ -190,6 +190,31 @@ describe('the timeline', () => {
     expect(JSON.parse(json).incident.locationAvailable).toBe(true); // that one was available, not where
   });
 
+  it('includes the journey it came from: its steps, and ONE line about positions with no coordinate (KI-138)', async () => {
+    const o = await owner('jny');
+    const j = await api().post('/api/v1/safety-sessions').set(auth(o.token)).send({ kind: 'walk_home', expectedArrivalAt: new Date(Date.now() + 30 * 60_000).toISOString() }).expect(201);
+    const fix = (ago: number) => ({ latitude: 33.684412, longitude: 73.047912, accuracyM: 12, capturedAt: Date.now() - ago, source: 'gps' });
+    await api().post(`/api/v1/safety-sessions/${j.body.id}/location`).set(auth(o.token)).send({ snapshots: [fix(60_000), fix(30_000)] }).expect(200);
+    const made = await sos(o.token, body({ sessionId: j.body.id })).expect(201);
+    const t = (await timeline(o.token, made.body.id).expect(200)).body;
+    const jour = t.entries.filter((e: { kind: string }) => e.kind === 'session');
+    expect(jour.length).toBeGreaterThan(0);
+    expect(jour.some((e: { event: string }) => e.event === 'START')).toBe(true);
+    const pos = jour.find((e: { event: string }) => e.event === 'POSITIONS_SHARED');
+    expect(pos.reason).toMatch(/^2 shared; the last within about 10 m$/);
+    const times = t.entries.map((e: { at: string }) => e.at);
+    expect([...times].sort()).toEqual(times);
+    const csv = (await exportOf(o.token, made.body.id, 'csv').expect(200)).text;
+    for (const out of [JSON.stringify(t), csv]) expect(out).not.toMatch(/33\.6844|73\.0479/);
+  });
+
+  it('a rehearsal, and an alert with no journey, have no journey entries', async () => {
+    const o = await owner('nojny');
+    const made = await sos(o.token).expect(201);
+    const t = (await timeline(o.token, made.body.id).expect(200)).body;
+    expect(t.entries.some((e: { kind: string }) => e.kind === 'session')).toBe(false);
+  });
+
   it('is the caller\'s alone: someone else\'s incident is a 404, not a 403', async () => {
     const a = await owner('tl_a'); const b = await owner('tl_b');
     const made = await sos(a.token).expect(201);

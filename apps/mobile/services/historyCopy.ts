@@ -71,6 +71,11 @@ const STATE_WORDS: Record<string, string> = {
   CLOSED: 'Ended',
   CANCELLED: 'Cancelled',
 };
+const SESSION_WORDS: Record<string, string> = {
+  CREATED: 'Journey set up', ACTIVE: 'Journey under way', CHECK_IN_DUE: 'A check-in was due', GRACE: 'No answer; Lumo waited a little longer',
+  ESCALATING: 'Lumo moved on to its alert steps', ALERTED: 'The alert steps ran (below: who was reached, and who was not)', ARRIVED: 'You arrived', CLOSED: 'Journey ended',
+  SUSPENDED: 'Lost connection; journey paused', CANCELLED: 'Journey cancelled', EXPIRED: 'Journey ran out of time',
+};
 const ACTOR: Record<string, string> = { user: 'you', system: 'Lumo', policy: 'your plan', contact: 'a contact' };
 const ATTEMPT_WORDS: Record<string, string> = {
   QUEUED: 'waiting to send',
@@ -87,6 +92,12 @@ export function entryText(e: TimelineEntry): string {
   if (e.kind === 'incident') {
     const who = e.actor ? ` (${ACTOR[e.actor] ?? e.actor})` : '';
     return `${STATE_WORDS[e.to] ?? e.event}${who}`;
+  }
+  if (e.kind === 'session') {
+    if (e.event === 'POSITIONS_SHARED') return `Position shared with your contacts (${e.reason ?? ''})`;
+    if (e.event === 'START') return 'Journey started';
+    if (e.event === 'USER_RESPONDED') return 'You checked in';
+    return SESSION_WORDS[e.to] ?? e.event;
   }
   const what = e.to === 'FAILED' ? `could not reach: ${reasonText(e.reason)}` : (ATTEMPT_WORDS[e.to] ?? e.to.toLowerCase());
   const kind = e.purpose === 'RESOLVED' ? 'It-ended message' : channelNoun(e.channel ?? '');

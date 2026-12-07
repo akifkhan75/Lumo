@@ -52,7 +52,7 @@ describe('Pakistan, as the spec has it', () => {
       regimes: ['PECA-2016', 'PDP-draft'],
       locationIsSensitiveCategory: true,
       minorConsentAge: 18,
-      retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 2 },
+      retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 2, practiceDays: 30 },
       erasureSlaDays: 30,
     });
   });
@@ -105,7 +105,7 @@ describe('United States, as the spec has it', () => {
       regimes: ['CCPA-CPRA', 'state-comprehensive-laws', 'COPPA'],
       locationIsSensitiveCategory: true,
       minorConsentAge: 13,
-      retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 7 },
+      retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 7, practiceDays: 30 },
       erasureSlaDays: 45,
     });
   });

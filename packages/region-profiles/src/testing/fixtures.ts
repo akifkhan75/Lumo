@@ -39,7 +39,7 @@ export const approvedProfile = (overrides: Partial<RegionProfile> = {}): RegionP
     regimes: ['TEST-ACT'],
     locationIsSensitiveCategory: true,
     minorConsentAge: 16,
-    retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 5 },
+    retention: { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 5, practiceDays: 30 },
     erasureSlaDays: 30,
   },
   locale: { languages: ['en'], default: 'en', rtl: false },

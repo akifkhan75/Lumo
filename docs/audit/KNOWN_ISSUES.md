@@ -1239,13 +1239,17 @@ The routes exist and are tested; the app has no history screen, so a person cann
 
 ### 🟠 KI-137 — No retention for incident rows
 
+_Decision (2026-12-08, owner): **document, do not delete.** The proposed windows stay in the region profiles (PK 2 years, US 7 years, practice runs 30 days: `practiceDays` is new, same in both), and are written into `PRIVACY_AND_CONSENT.md`. No deletion job until counsel has reviewed each market, because it cannot be undone; a person deleting their own history is PRO-5 (Phase 2). Until then every incident and timeline is kept, and no screen or message may say otherwise. Stays open until the job exists._
+
 _Update (2026-12-07): the premise below was half wrong. `@lumo/region-profiles` already carries `privacy.retention.incidentYears` (PK 2, US 7), alongside the media windows, so the value lives where market data belongs. What is true is that **nothing reads it**: no job deletes an incident or its events, and both profiles are `legalReviewStatus: 'pending'`, so the numbers are proposals. `PRIVACY_AND_CONSENT.md` now says exactly that and no longer claims a job enforces them. Decided not to build the deletion job yet: it is irreversible and the window has not been reviewed. Still open, and the owner's/counsel's to decide: the window per market, whether a person can delete their own history sooner (PRO-5, Phase 2), and whether practice runs expire faster than real ones._ Original text:
 
 Incidents and their events are kept indefinitely: nothing deletes them, and the region profiles define retention for positions, not for the
 record that an alert was raised. PRIVACY_AND_CONSENT.md should say how long a timeline lives and how a person deletes theirs (PRO-5 is Phase 2,
 but the history makes the question real now). Until it is decided the timeline is, in effect, permanent.
 
-### 🟡 KI-138 — The timeline stops at the incident
+### ✅ KI-138 — The timeline stopped at the incident (fixed 2026-12-08)
+
+_Update: an alert that came out of a journey now carries that journey's own steps (started, check-in due, no answer, grace, alerted) and **one** line about positions ("12 shared; the last within about 10 m"). Still no coordinate anywhere in a timeline or export. A rehearsal and an SOS with no journey have none. Still true: a contact's view of the alert is not the person's to export._ Original text:
 
 A journey's positions and check-in history are not in an incident's timeline, and a contact's view of the alert (what they saw, when) is not
 the person's to export. The timeline is what Lumo did, in order, not everything that surrounded it.
@@ -1269,7 +1273,7 @@ each, because the honesty rule is that this file must not say something is missi
 
 ### 🟠 KI-141 — PRO-6 (emergency profile sharing): server built behind a flag, no screens, no market on
 
-_Update (2026-12-07): the owner took the six decisions as recommended (see `specs/EMERGENCY_PROFILE.md`). The API is built and tested against Postgres: default nobody, per field, only a linked agreed contact who was alerted and pressed "I'm responding" themselves, 2 h tail, silent instant revoke, an append-only access log of field names, and the value in no timeline, export, log or response beyond the one read. **Every route answers 404 until a region is listed in `PROFILE_SHARING_REGIONS`, which is empty**, and counsel has not reviewed any market. The app is built too (owner screen with the access log; the contact's read on the alert screen, secure on Android; `@lumo/api-client` methods; the Settings row is absent while the market is off). Per-field "entered on" dates are recorded when a value changes and shown to the contact, with a warning after six months (a value entered before this existed shows "date not known"). Still open: the owner is not yet prompted to re-check a stale value, legal review per market, and a **dev-build rebuild** (`expo-screen-capture` is a new native module, KI-124). Untested on a device, so the Android screenshot block and the push-button path are unverified._ Original text:
+_Update (2026-12-07): the owner took the six decisions as recommended (see `specs/EMERGENCY_PROFILE.md`). The API is built and tested against Postgres: default nobody, per field, only a linked agreed contact who was alerted and pressed "I'm responding" themselves, 2 h tail, silent instant revoke, an append-only access log of field names, and the value in no timeline, export, log or response beyond the one read. **Every route answers 404 until a region is listed in `PROFILE_SHARING_REGIONS`, which is empty**, and counsel has not reviewed any market. The app is built too (owner screen with the access log; the contact's read on the alert screen, secure on Android; `@lumo/api-client` methods; the Settings row is absent while the market is off). Per-field "entered on" dates are recorded when a value changes and shown to the contact, with a warning after six months (a value entered before this existed shows "date not known"). The owner is prompted in Update Profile when a value is six months old or undated. Still open: legal review per market, and a **dev-build rebuild** (`expo-screen-capture` is a new native module, KI-124). Untested on a device, so the Android screenshot block and the push-button path are unverified._ Original text:
 
 `docs/specs/EMERGENCY_PROFILE.md` sets out the rules (default nobody; never in a link, SMS, push, timeline or log; only an agreed, linked,
 alerted contact, after "I'm responding"; per field; instant and silent revoke; every read logged for the owner), the model and the threats.

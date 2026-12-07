@@ -39,7 +39,7 @@ export interface IncidentSummary {
 
 export interface TimelineEntry {
   readonly at: string;
-  readonly kind: 'incident' | 'attempt';
+  readonly kind: 'incident' | 'attempt' | 'session';
   readonly event: string;
   readonly from: string | null;
   readonly to: string;
@@ -151,6 +151,27 @@ export class IncidentHistoryService {
       recipient: names.get(a.recipientId) ?? 'A contact who was removed', channel: a.channel, purpose: a.purpose, simulated: practice,
       _order: 100_000 + ai * 100 + ei,
     })));
+    // The journey this alert came out of, if it came out of one (KI-138): its own steps (check-in due, no answer, grace) so the person can see
+    // WHY an alert went. Positions are NOT here: a coordinate never enters a timeline, so they are one line that says how many were shared and
+    // how precise the last was. A rehearsal has no journey.
+    if (!practice && inc.sessionId) {
+      const until = inc.closedAt ?? new Date();
+      const sessionEvents = await this.prisma.sessionEvent.findMany({ where: { sessionId: inc.sessionId, occurredAt: { lte: until } }, orderBy: { seq: 'asc' } });
+      sessionEvents.forEach((e, i) => entries.push({
+        at: e.occurredAt.toISOString(), kind: 'session', event: e.event, from: e.fromState, to: e.toState, actor: e.actor, reason: e.reason,
+        recipient: null, channel: null, purpose: null, simulated: false, _order: 50_000 + i,
+      }));
+      const where = { sessionId: inc.sessionId, capturedAt: { lte: until } };
+      const [count, last] = await Promise.all([
+        this.prisma.locationSnapshot.count({ where }),
+        this.prisma.locationSnapshot.findFirst({ where, orderBy: { capturedAt: 'desc' }, select: { capturedAt: true, accuracyM: true } }),
+      ]);
+      if (last) entries.push({
+        at: last.capturedAt.toISOString(), kind: 'session', event: 'POSITIONS_SHARED', from: null, to: 'POSITIONS', actor: null,
+        reason: `${count} shared; the last within about ${Math.max(5, Math.round(last.accuracyM / 5) * 5)} m`,
+        recipient: null, channel: null, purpose: null, simulated: false, _order: 60_000,
+      });
+    }
     // By when it happened; where two things share a moment, the incident's own step first, then attempts in the order they were made.
     entries.sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : x._order - y._order));
 

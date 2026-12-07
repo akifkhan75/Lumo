@@ -18,6 +18,14 @@ method there over calling `fetch` anywhere else.
 
 ---
 
+## Medical details re-check (PRO-6, rule 7)
+
+`GET /api/v1/settings` also returns `medicalEnteredAt: { bloodType, allergies }` (ISO time, or null when unknown or not set): read-only, and
+**never sent back** (the API refuses it with 400; the client strips it). `POST /api/v1/settings/medical/confirm` (login only) marks the saved values
+as checked today without changing them. A value's date moves when it changes, is cleared when it is cleared, and is kept when the same value is
+re-saved. The incident timeline (`GET /incidents/:id/timeline` and the export) now includes `kind: 'session'` entries for the journey it came from,
+with positions as one `POSITIONS_SHARED` line (a count and precision, no coordinate).
+
 ## Emergency profile sharing (PRO-6)
 
 All login-only (never an emergency token) and **404 until `PROFILE_SHARING_REGIONS` lists a region** (empty by default). `GET /api/v1/profile/sharing`

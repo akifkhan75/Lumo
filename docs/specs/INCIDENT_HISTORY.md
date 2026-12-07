@@ -34,6 +34,8 @@ still says it was never real. (PRACTICE_MODE.md: "cannot be confused with a real
 - **Carries:** every incident state change (`CREATED` … `CLOSED`) with its event, who caused it (user, system, policy, contact) and why;
   every attempt event (`QUEUED`, `SENT`, `DELIVERED`, `FAILED` …) with its channel, purpose and reason; the contact's **name**; how late an alert
   was (`lateBySeconds`); that a position was available (a boolean).
+  If the alert came out of a journey (`kind: 'session'`): that journey's own steps (started, check-in due, no answer, grace, alerted, arrived) and **one**
+  `POSITIONS_SHARED` line, a count and the last position's precision. Not a rehearsal, and not an SOS raised with no journey.
 - **Never carries:** a **coordinate**, a **phone number**, an email, a message body, or a push token. A timeline says what happened and to
   whom by name; where the person was, and how to reach their contacts, are not its business, and an export leaves the app.
 - Order is by the time it happened; where two things share a moment, the incident's own step comes first, then the attempts in the order they

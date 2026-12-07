@@ -4,6 +4,7 @@ import { usePreventScreenCapture } from 'expo-screen-capture';
 import { ApiError } from '@lumo/api-client';
 import ProfileSharingScreen from '../components/ProfileSharingScreen';
 import ContactAlertScreen from '../components/ContactAlert';
+import ProfileSettingsScreen from '../components/settings/ProfileSettings';
 import SettingsScreen from '../components/settings/SettingsModal';
 import * as apiService from '../services/apiService';
 
@@ -173,5 +174,38 @@ describe('the settings entry', () => {
     await act(async () => { tree.unmount(); });
     await show(<SettingsScreen />, params);
     expect(text()).not.toContain('Share medical details');
+  });
+});
+
+describe('the owner\'s re-check prompt', () => {
+  const info = { fullName: 'Sam', bloodType: 'O+', allergies: 'nuts' };
+  const cs = (medicalEnteredAt: any) => ({ currentSettings: { ...settings, personalInfo: info, medicalEnteredAt }, onSave: jest.fn() });
+  const recent = new Date().toISOString();
+  const old = new Date(Date.now() - 400 * 86_400_000).toISOString();
+
+  it('asks about an old or unknown-date value, and says what happens', async () => {
+    await show(<ProfileSettingsScreen />, cs({ bloodType: old, allergies: null }));
+    expect(text()).toContain('Blood type: you last checked this');
+    expect(text()).toContain("Allergies: we don't know when you last checked this");
+    expect(text()).toContain("It's still right");
+  });
+
+  it('is silent when both are recent', async () => {
+    await show(<ProfileSettingsScreen />, cs({ bloodType: recent, allergies: recent }));
+    expect(text()).not.toContain("It's still right");
+  });
+
+  it('goes away only after the server has moved the dates, and stays when it could not', async () => {
+    api.confirmMedical.mockRejectedValueOnce(new ApiError('x', 'network'));
+    await show(<ProfileSettingsScreen />, cs({ bloodType: old, allergies: old }));
+    await act(async () => { control(/^It is still right/).props.onPress(); });
+    await flush();
+    expect(text()).toContain("Couldn't save that");
+    expect(text()).toContain('you last checked this');
+    api.confirmMedical.mockResolvedValueOnce({ ...settings, medicalEnteredAt: { bloodType: recent, allergies: recent } });
+    await act(async () => { control(/^It is still right/).props.onPress(); });
+    await flush();
+    expect(text()).toContain('Marked as checked today');
+    expect(text()).not.toContain('you last checked this');
   });
 });

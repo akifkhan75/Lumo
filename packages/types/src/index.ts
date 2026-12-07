@@ -56,6 +56,8 @@ export interface UserSettings {
   personalInfo: PersonalInfo;
   trustedContacts: TrustedContact[];
   security: SecuritySettings;
+  /** Read-only, set by the server: when each saved medical value last changed or was confirmed. null = unknown or not set. */
+  medicalEnteredAt?: { bloodType: string | null; allergies: string | null };
 }
 
 export interface FakeCallScript {
@@ -214,7 +216,7 @@ export interface IncidentHistoryPage { incidents: IncidentSummary[]; nextCursor:
 /** One thing that happened, in order. Never a coordinate or a phone number. */
 export interface TimelineEntry {
   at: string;
-  kind: 'incident' | 'attempt';
+  kind: 'incident' | 'attempt' | 'session';
   event: string;
   from: string | null;
   to: string;

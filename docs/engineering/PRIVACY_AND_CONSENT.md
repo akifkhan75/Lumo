@@ -40,7 +40,7 @@ Play review — budget the time.
 ## Retention
 
 Per region profile. PK: location 30d, audio 30d, video 90d, incidents 2y, erasure SLA
-30d. US: same media windows, incidents 7y, erasure 45d. **These are proposed values,
+30d. US: same media windows, incidents 7y, erasure 45d. Practice runs: 30 days in both. **Decided 2026-12-08 (owner): document, do not delete.** The windows below are the proposal of record; a person's right to delete their own history is PRO-5 (Phase 2). **These are proposed values,
 not rules the system applies:** both profiles are `legalReviewStatus: 'pending'`, and
 **nothing reads `incidentYears` yet, so no incident or timeline is ever deleted** (KI-137).
 Hazard reports do expire (`expiresAt` is filtered at read). The deletion job for incidents

@@ -72,6 +72,7 @@ interface RegionProfile {
       audioDays: number;
       videoDays: number;
       incidentYears: number;
+      practiceDays: number;
     };
     erasureSlaDays: number;
   };
@@ -145,7 +146,13 @@ privacy:
   minorConsentAge: 18 # conservative default pending review
   dataResidency: null # confirm localisation requirements
   retention:
-    { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 2 }
+    {
+      locationDays: 30,
+      audioDays: 30,
+      videoDays: 90,
+      incidentYears: 2,
+      practiceDays: 30,
+    }
   erasureSlaDays: 30
 
 locale:
@@ -232,7 +239,13 @@ privacy:
   minorConsentAge: 13
   dataResidency: null
   retention:
-    { locationDays: 30, audioDays: 30, videoDays: 90, incidentYears: 7 }
+    {
+      locationDays: 30,
+      audioDays: 30,
+      videoDays: 90,
+      incidentYears: 7,
+      practiceDays: 30,
+    }
   erasureSlaDays: 45
 
 locale:

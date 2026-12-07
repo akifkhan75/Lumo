@@ -102,6 +102,20 @@ describe('a timeline', () => {
     expect(text()).toContain('never includes a position or a phone number');
   });
 
+  it('shows the journey it came from in words, and the positions as one line with no coordinate (KI-138)', async () => {
+    api.getIncidentTimeline.mockResolvedValue(tl({}, [
+      entry({ kind: 'session', event: 'START', from: 'CREATED', to: 'ACTIVE', actor: 'user', recipient: null, channel: null, purpose: null }),
+      entry({ kind: 'session', event: 'POSITIONS_SHARED', from: null, to: 'POSITIONS', reason: '12 shared; the last within about 10 m', recipient: null, channel: null, purpose: null }),
+      entry({ kind: 'session', event: 'CHECK_IN_DEADLINE_REACHED', from: 'ACTIVE', to: 'CHECK_IN_DUE', actor: 'system', recipient: null, channel: null, purpose: null }),
+      entry({ kind: 'session', event: 'NO_RESPONSE', from: 'CHECK_IN_DUE', to: 'GRACE', actor: 'system', recipient: null, channel: null, purpose: null }),
+    ]));
+    await show(<IncidentTimelineScreen />, { id: 'i1' });
+    expect(text()).toContain('Journey started');
+    expect(text()).toContain('Position shared with your contacts (12 shared; the last within about 10 m)');
+    expect(text()).toContain('A check-in was due');
+    expect(text()).toContain('No answer; Lumo waited a little longer');
+  });
+
   it('a rehearsal has the banner and says nobody was contacted', async () => {
     api.getIncidentTimeline.mockResolvedValue(tl({ mode: 'practice' }, [entry({ simulated: true })]));
     await show(<IncidentTimelineScreen />, { id: 'p1' });

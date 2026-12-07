@@ -34,6 +34,11 @@ export class SettingsService {
         bloodType: this.cipher.decryptNullable(user.bloodType, this.cell(userId, 'bloodType')) || '',
         allergies: this.cipher.decryptNullable(user.allergies, this.cell(userId, 'allergies')) || '',
       },
+      // When each medical value last CHANGED or was confirmed (null = unknown or empty). Read-only: the client never sends it back.
+      medicalEnteredAt: {
+        bloodType: user.bloodType ? user.bloodTypeEnteredAt?.toISOString() ?? null : null,
+        allergies: user.allergies ? user.allergiesEnteredAt?.toISOString() ?? null : null,
+      },
       // id, name, phone as always, plus the consent status (additive). "agreed" is the
       // contact's agreement; it does not mean an alert path exists yet.
       trustedContacts: trustedContacts.map(c => ({ id: c.id, name: c.name, phone: c.phone, consentStatus: c.consentStatus })),
@@ -52,6 +57,15 @@ export class SettingsService {
   private sealOptional(value: string | undefined, cell: PiiContext) {
     if (value === undefined) return undefined;
     return value === '' ? null : this.cipher.encrypt(value, cell);
+  }
+
+  /** "It is still right": the person looked at their saved medical details and they stand. Moves the date of each value that is set. */
+  async confirmMedical(userId: string) {
+    const now = new Date();
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { bloodType: true, allergies: true } });
+    if (!u) throw new NotFoundException('User not found');
+    await this.prisma.user.update({ where: { id: userId }, data: { ...(u.bloodType ? { bloodTypeEnteredAt: now } : {}), ...(u.allergies ? { allergiesEnteredAt: now } : {}) } });
+    return this.getSettings(userId);
   }
 
   async updateSettings(userId: string, data: UpdateSettingsDto) {

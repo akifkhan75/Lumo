@@ -1,4 +1,4 @@
-import { enteredText } from '../services/profileCopy';
+import { enteredText, recheckText } from '../services/profileCopy';
 
 const now = new Date('2026-12-07T12:00:00Z');
 const ago = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
@@ -16,5 +16,15 @@ describe('how old a shared medical value is, in words', () => {
   });
   it('an unknown date is said, never shown as fresh', () => {
     expect(enteredText(null, now)).toContain('not known');
+  });
+});
+
+describe('the owner\'s re-check prompt', () => {
+  it('asks about an old value, an unknown date, and not about a recent or empty one', () => {
+    expect(recheckText('Blood type', 'O+', ago(10), now)).toBeNull();
+    expect(recheckText('Blood type', '', ago(900), now)).toBeNull();
+    expect(recheckText('Allergies', 'nuts', ago(400), now)).toContain('13 months ago');
+    expect(recheckText('Allergies', 'nuts', null, now)).toContain("don't know when");
+    expect(recheckText('Allergies', 'nuts', undefined, now)).toContain("don't know when");
   });
 });

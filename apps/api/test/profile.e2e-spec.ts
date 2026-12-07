@@ -250,6 +250,30 @@ describe('rule 7: when it was entered', () => {
   });
 });
 
+describe('the owner\'s own re-check', () => {
+  it('settings say when each value was last changed, and "still right" moves only the dates of values that are set', async () => {
+    const o = await setup('confirm');
+    const get = async () => (await api().get('/api/v1/settings').set(auth(o.token)).expect(200)).body;
+    const first = (await get()).medicalEnteredAt;
+    expect(first.bloodType).toEqual(expect.any(String));
+    // an old value, and one that is empty
+    await prisma.user.update({ where: { id: o.userId }, data: { bloodTypeEnteredAt: new Date(Date.now() - 400 * 86_400_000), allergies: null, allergiesEnteredAt: null } });
+    const old = (await get()).medicalEnteredAt;
+    expect(Date.parse(old.bloodType)).toBeLessThan(Date.now() - 300 * 86_400_000);
+    expect(old.allergies).toBeNull();
+    const after = (await api().post('/api/v1/settings/medical/confirm').set(auth(o.token)).expect(200)).body;
+    expect(Date.now() - Date.parse(after.medicalEnteredAt.bloodType)).toBeLessThan(60_000);
+    expect(after.medicalEnteredAt.allergies).toBeNull(); // nothing set, nothing confirmed
+    expect(after.personalInfo.bloodType).toBe(BLOOD); // no value changed
+    await api().post('/api/v1/settings/medical/confirm').expect(401);
+  });
+
+  it('sending the read-only dates back is refused, so the client must not (the api-client strips them)', async () => {
+    const o = await setup('echo');
+    await api().put('/api/v1/settings').set(auth(o.token)).send({ medicalEnteredAt: { bloodType: null, allergies: null } }).expect(400);
+  });
+});
+
 describe('the real app path', () => {
   it('"I\'m responding" pressed on the push alert (the device receipt) is what opens it, and the receipt names the incident', async () => {
     const o = await setup('receipt');
