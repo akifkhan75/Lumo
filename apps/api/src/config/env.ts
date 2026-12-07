@@ -55,10 +55,11 @@ export function getCorsOrigins(): string[] {
 }
 
 export function getPort(): number {
-  const raw = process.env.API_PORT ?? '3005';
+  // API_PORT wins; a host that assigns a port (Railway sets PORT) is honoured next; 3005 is the local default.
+  const raw = process.env.API_PORT ?? process.env.PORT ?? '3005';
   const port = Number(raw);
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    throw new Error(`API_PORT must be a valid port number, got "${raw}".`);
+    throw new Error(`API_PORT (or PORT) must be a valid port number, got "${raw}".`);
   }
   return port;
 }
