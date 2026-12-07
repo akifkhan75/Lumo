@@ -235,7 +235,7 @@ export interface ProfileSharing { sharing: { contactId: string; fields: ProfileF
 /** Field NAMES only: the log never holds a value. */
 export interface ProfileAccessLog { reads: { viewer: string; incidentId: string; fields: ProfileFieldName[]; at: string }[] }
 /** What a linked contact may read, after pressing "I'm responding". `notVerified` is always true: Lumo checks none of it. */
-export interface SharedProfile { from: string; fields: { field: ProfileFieldName; value: string }[]; notVerified: true }
+export interface SharedProfile { from: string; fields: { field: ProfileFieldName; value: string; enteredAt: string | null }[]; notVerified: true }
 
 export interface RaiseSosInput {
   triggerType: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash' | 'fall';

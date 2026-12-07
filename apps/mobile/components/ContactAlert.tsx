@@ -5,6 +5,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import type { SharedProfile } from '@lumo/types';
 import { reportReceived } from '../services/pushService';
+import { enteredText } from '../services/profileCopy';
 import * as api from '../services/apiService';
 
 const Container = styled(SafeAreaView)`flex: 1; background-color: #1e293b; padding: 24px; justify-content: space-between;`;
@@ -29,9 +30,10 @@ const FIELD_LABEL = { bloodType: 'Blood type', allergies: 'Allergies' } as const
 function SharedDetails({ profile }: { profile: SharedProfile }) {
   usePreventScreenCapture();
   return (
-    <Card accessible accessibilityLabel={`Details ${profile.from} chose to share with you. ${profile.fields.map(f => `${FIELD_LABEL[f.field]}: ${f.value}`).join('. ')}. Entered by them. Lumo has not checked it.`}>
+    <Card accessible accessibilityLabel={`Details ${profile.from} chose to share with you. ${profile.fields.map(f => `${FIELD_LABEL[f.field]}: ${f.value}`).join('. ')}. Entered by them. ${profile.fields.map(f => enteredText(f.enteredAt)).join(' ')} Lumo has not checked it.`}>
       <CardTitle accessibilityRole="header">{`What ${profile.from} chose to share with you`}</CardTitle>
       {profile.fields.map(f => <Field key={f.field} importantForAccessibility="no">{`${FIELD_LABEL[f.field]}: ${f.value}`}</Field>)}
+      {profile.fields.map(f => <Note key={`${f.field}-age`}>{`${FIELD_LABEL[f.field]}: ${enteredText(f.enteredAt)}`}</Note>)}
       <Note>{`Entered by ${profile.from}. Lumo has not checked it, and it is not medical advice. Only you can see this, and only for this alert. It may be screenshotted on an iPhone: please don't.`}</Note>
     </Card>
   );

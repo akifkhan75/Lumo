@@ -118,7 +118,7 @@ describe('the rules', () => {
     await share(o, ['bloodType']).expect(200);
     const id = await alertedAndResponding(o);
     const r = await read(o.contact.token, id).expect(200);
-    expect(r.body.fields).toEqual([{ field: 'bloodType', value: BLOOD }]);
+    expect(r.body.fields).toEqual([{ field: 'bloodType', value: BLOOD, enteredAt: expect.any(String) }]);
     expect(r.body.notVerified).toBe(true);
     expect(JSON.stringify(r.body)).not.toContain(ALLERGY);
   });
@@ -228,6 +228,25 @@ describe('the rules', () => {
     expect(JSON.stringify(log)).not.toContain(ALLERGY);
     expect(JSON.stringify(await prisma.profileAccess.findMany())).not.toContain(ALLERGY);
     await expect(prisma.profileAccess.updateMany({ data: { fields: [] } })).rejects.toThrow(/append-only/);
+  });
+});
+
+describe('rule 7: when it was entered', () => {
+  it('records when a value CHANGED: re-saving the same value keeps its date, a new value moves it, clearing removes it', async () => {
+    const o = await setup('dates');
+    const at = async () => (await prisma.user.findUniqueOrThrow({ where: { id: o.userId }, select: { bloodTypeEnteredAt: true, allergiesEnteredAt: true } }));
+    const first = await at();
+    expect(first.bloodTypeEnteredAt).toBeInstanceOf(Date);
+    await new Promise(r => setTimeout(r, 20));
+    const save = (info: Record<string, string>) => api().put('/api/v1/settings').set(auth(o.token)).send({ personalInfo: { fullName: 'X', ...info } }).expect(200);
+    await save({ bloodType: BLOOD, allergies: ALLERGY }); // the same
+    expect((await at()).bloodTypeEnteredAt).toEqual(first.bloodTypeEnteredAt);
+    await save({ bloodType: 'O+' }); // changed; allergies not sent, so untouched
+    const second = await at();
+    expect(second.bloodTypeEnteredAt!.getTime()).toBeGreaterThan(first.bloodTypeEnteredAt!.getTime());
+    expect(second.allergiesEnteredAt).toEqual(first.allergiesEnteredAt);
+    await save({ allergies: '' });
+    expect((await at()).allergiesEnteredAt).toBeNull();
   });
 });
 

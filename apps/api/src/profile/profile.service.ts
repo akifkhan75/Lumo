@@ -9,7 +9,7 @@ export const PROFILE_TAIL_MS = 2 * 60 * 60 * 1000;
 
 export interface SharedProfile {
   from: string;
-  fields: { field: ProfileFieldName; value: string }[];
+  fields: { field: ProfileFieldName; value: string; /** When the owner last changed it; null if not known. */ enteredAt: string | null }[];
   /** Said on the screen with the values: the profile is the owner's own entry and nothing checks it. */
   notVerified: true;
 }
@@ -103,11 +103,11 @@ export class ProfileService {
     const fields = PROFILE_FIELDS.filter(f => granted.some(g => g.field === f));
     if (fields.length === 0) throw new NotFoundException();
 
-    const user = await this.prisma.user.findUnique({ where: { id: inc.userId }, select: { bloodType: true, allergies: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: inc.userId }, select: { bloodType: true, allergies: true, bloodTypeEnteredAt: true, allergiesEnteredAt: true } });
     const out: SharedProfile['fields'] = [];
     for (const field of fields) {
       const value = this.cipher.decryptNullable(user?.[field] ?? null, { model: 'User', column: field, rowId: inc.userId });
-      if (value) out.push({ field, value });
+      if (value) out.push({ field, value, enteredAt: (field === 'bloodType' ? user?.bloodTypeEnteredAt : user?.allergiesEnteredAt)?.toISOString() ?? null });
     }
     if (out.length === 0) throw new NotFoundException(); // granted, but the owner has entered nothing: same answer, and not a read
     await this.prisma.profileAccess.create({ data: { ownerId: inc.userId, viewerId, incidentId, fields: out.map(o => o.field) } });

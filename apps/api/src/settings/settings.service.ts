@@ -57,6 +57,18 @@ export class SettingsService {
   async updateSettings(userId: string, data: UpdateSettingsDto) {
     const { personalInfo, security, trustedContacts } = data;
 
+    // When a medical value really CHANGED, for the "entered on" the contact is shown (PRO-6). The ciphertext differs on every write, so compare
+    // plaintext; re-saving the same value keeps its date, clearing it clears the date.
+    const before = personalInfo?.bloodType !== undefined || personalInfo?.allergies !== undefined
+      ? await this.prisma.user.findUnique({ where: { id: userId }, select: { bloodType: true, allergies: true } })
+      : null;
+    const now = new Date();
+    const stamp = (field: 'bloodType' | 'allergies', next: string | undefined) => {
+      if (next === undefined) return undefined;
+      const old = this.cipher.decryptNullable(before?.[field] ?? null, this.cell(userId, field)) || '';
+      return next === old ? undefined : next === '' ? null : now;
+    };
+
     // KI-7: contacts used to be replaced with a bare deleteMany then createMany. A
     // failure between the two left the account with no trusted contacts and no sign
     // anything had gone wrong. One transaction: the new set is stored or the old
@@ -69,6 +81,8 @@ export class SettingsService {
           fullName: personalInfo?.fullName,
           bloodType: this.sealOptional(personalInfo?.bloodType, this.cell(userId, 'bloodType')),
           allergies: this.sealOptional(personalInfo?.allergies, this.cell(userId, 'allergies')),
+          bloodTypeEnteredAt: stamp('bloodType', personalInfo?.bloodType),
+          allergiesEnteredAt: stamp('allergies', personalInfo?.allergies),
           locationSharingEnabled: security?.locationSharingEnabled,
           shareLocationOnSos: security?.shareLocationOnSos,
           sendSmsOnSos: security?.sendSmsOnSos,

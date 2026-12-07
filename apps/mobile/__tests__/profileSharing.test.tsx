@@ -121,7 +121,7 @@ describe('the contact\'s alert screen', () => {
 
   it('shows what was shared only after THIS person pressed it, on a screen marked secure, with the not-checked wording', async () => {
     api.postNotificationReceipt.mockResolvedValue({ recorded: true, incidentId: 'i1' } as never);
-    api.getSharedProfile.mockResolvedValue({ from: 'Sam', fields: [{ field: 'bloodType', value: 'O+' }], notVerified: true });
+    api.getSharedProfile.mockResolvedValue({ from: 'Sam', fields: [{ field: 'bloodType', value: 'O+', enteredAt: null }], notVerified: true });
     await open();
     expect(api.getSharedProfile).not.toHaveBeenCalled(); // before pressing, nothing is even asked
     expect(text()).not.toContain('O+');
@@ -132,6 +132,7 @@ describe('the contact\'s alert screen', () => {
     expect(text()).toContain('What Sam chose to share with you');
     expect(text()).toContain('Blood type: O+');
     expect(text()).toContain('Lumo has not checked it');
+    expect(text()).toContain('Date entered not known'); // never looks fresh
     expect(usePreventScreenCapture).toHaveBeenCalled();
   });
 
@@ -148,11 +149,12 @@ describe('the contact\'s alert screen', () => {
 
   it('answered from the notification button: asks again (harmless) to learn the incident, then shows it', async () => {
     api.postNotificationReceipt.mockResolvedValue({ recorded: false, incidentId: 'i9' } as never);
-    api.getSharedProfile.mockResolvedValue({ from: 'Sam', fields: [{ field: 'allergies', value: 'nuts' }], notVerified: true });
+    api.getSharedProfile.mockResolvedValue({ from: 'Sam', fields: [{ field: 'allergies', value: 'nuts', enteredAt: '2020-01-01T00:00:00Z' }], notVerified: true });
     await open({ responded: true });
     expect(api.postNotificationReceipt).toHaveBeenCalledWith('a1', 'acknowledged');
     expect(api.getSharedProfile).toHaveBeenCalledWith('i9');
     expect(text()).toContain('Allergies: nuts');
+    expect(text()).toContain('may be out of date'); // entered in 2020
   });
 });
 
