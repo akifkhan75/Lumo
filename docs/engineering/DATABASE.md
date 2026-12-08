@@ -181,6 +181,11 @@ The same command with no `--script` is the drift check: it must print
 
 ---
 
+## Feature flags (PLAT-6)
+
+`FeatureFlag` (key, enabled, rolloutPercent, reason, updatedAt): overrides only; no row means the registry default. Changed by `flag:set`, which also
+writes `AuditLog` (`flag.changed`). See `specs/KILL_SWITCH.md`.
+
 ## Emergency profile sharing (PRO-6)
 
 `ProfileShare` (one row per user, contact and field; revoking sets `revokedAt`, rows are never edited), `ProfileAccess` (every contact read: owner,

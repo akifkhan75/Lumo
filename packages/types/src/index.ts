@@ -239,6 +239,11 @@ export interface ProfileAccessLog { reads: { viewer: string; incidentId: string;
 /** What a linked contact may read, after pressing "I'm responding". `notVerified` is always true: Lumo checks none of it. */
 export interface SharedProfile { from: string; fields: { field: ProfileFieldName; value: string; enteredAt: string | null }[]; notVerified: true }
 
+// The kill switch (PLAT-6, docs/specs/KILL_SWITCH.md). Only the AUTOMATIC triggers can be switched; the manual SOS path never can.
+export type FeatureFlagKey = 'shake_trigger' | 'voice_trigger' | 'crash_trigger';
+export const FEATURE_FLAG_KEYS: readonly FeatureFlagKey[] = ['shake_trigger', 'voice_trigger', 'crash_trigger'];
+export interface FeatureConfig { flags: Record<FeatureFlagKey, boolean>; fetchedAt: string }
+
 export interface RaiseSosInput {
   triggerType: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash' | 'fall';
   triggeredAt: string;

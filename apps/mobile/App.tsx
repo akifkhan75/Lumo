@@ -6,6 +6,7 @@ import { ActionButton, BottomNavContainer, Container, Header, HeaderActions, Hea
 import { useShakeDetector } from './hooks/useShakeDetector';
 import { useVoiceActivation } from './hooks/useVoiceActivation';
 import { useAccidentDetector } from './hooks/useAccidentDetector';
+import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { ApiError } from '@lumo/api-client';
 import * as apiService from './services/apiService';
 import { IconSettings, IconShield, IconWalk, IconTimer, IconFakeCall, IconSOS, IconAlert, IconMic, IconBot } from './constants';
@@ -145,9 +146,11 @@ const DashboardScreen = () => {
 
   const sharing = useSharingIndicator(true);
 
-  const shakeEnabled = userSettings?.security.shakeToSosEnabled ?? false;
-  const voiceEnabled = userSettings?.security.voiceActivationEnabled ?? false;
-  const accidentEnabled = userSettings?.security.accidentDetectionEnabled ?? false;
+  // The person's own setting AND the server's switch (PLAT-6): a trigger Lumo has paused does nothing, whatever the setting says.
+  const featureFlags = useFeatureFlags();
+  const shakeEnabled = (userSettings?.security.shakeToSosEnabled ?? false) && featureFlags.shake_trigger;
+  const voiceEnabled = (userSettings?.security.voiceActivationEnabled ?? false) && featureFlags.voice_trigger;
+  const accidentEnabled = (userSettings?.security.accidentDetectionEnabled ?? false) && featureFlags.crash_trigger;
 
   useShakeDetector(handleShake, shakeEnabled);
   const { error: voiceError, isListening, clearError: clearVoiceError } = useVoiceActivation(handleVoice, voiceEnabled);

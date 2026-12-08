@@ -686,3 +686,14 @@ model IncidentResponder {
 
   @@id([incidentId, contactId])
 }
+
+// PLAT-6, docs/specs/KILL_SWITCH.md. A row only OVERRIDES the default in src/flags/registry.ts; no row means the default. Changed by
+// `pnpm --filter api flag:set` (which also writes the AuditLog), never over HTTP, so there is no network surface that can switch a feature.
+model FeatureFlag {
+  key            String   @id
+  enabled        Boolean  @default(true)
+  // Staged rollout: 0-100, the share of installs that get it when enabled. A given install always lands in the same place.
+  rolloutPercent Int      @default(100)
+  reason         String?
+  updatedAt      DateTime @updatedAt
+}

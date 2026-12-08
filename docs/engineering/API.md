@@ -18,6 +18,12 @@ method there over calling `fetch` anywhere else.
 
 ---
 
+## Feature switches (PLAT-6)
+
+`GET /api/v1/config?installId=<8-128 chars>` (public, `no-store`): `{ flags: { shake_trigger, voice_trigger, crash_trigger }, fetchedAt }` for that install.
+503 if the flags cannot be read (never the defaults). Nothing about the caller is stored. Flags are changed with `pnpm --filter api flag:set`, not
+over HTTP. See `specs/KILL_SWITCH.md`.
+
 ## Medical details re-check (PRO-6, rule 7)
 
 `GET /api/v1/settings` also returns `medicalEnteredAt: { bloodType, allergies }` (ISO time, or null when unknown or not set): read-only, and

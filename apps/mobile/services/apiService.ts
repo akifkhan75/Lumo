@@ -215,6 +215,8 @@ export const createContactInvite = async (contactId: string): Promise<{ url: str
     return { url: `${API_BASE_URL}${path}`, expiresAt };
 };
 
+export const getFeatureConfig = async () => apiClient.getFeatureConfig(await tokenStorage.loadOrCreateDeviceKey());
+
 export const confirmMedical = (): Promise<UserSettings> => apiClient.confirmMedical();
 
 export const updateSettings = async (settings: UserSettings): Promise<UserSettings> => {

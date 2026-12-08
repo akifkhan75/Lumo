@@ -1281,3 +1281,13 @@ It lists six decisions that are the owner's and counsel's, not engineering's: th
 incident ends, whether Phase 1 may ship without PRO-8, the first market, and whether to build it behind a flag that stays off until counsel has
 reviewed health-data sharing for that market. Until then the profile is two encrypted fields shown to the owner alone, which is safe, and a
 contact still cannot see any of it, which is the gap. PRO-6 is the one Phase 1 item that should not be rushed.
+
+## Found while building milestone 2.0 (the kill switch), 2026-12-08
+
+### 🟠 KI-142: the kill switch covers three triggers, and has never been used on a real incident
+
+Only `shake_trigger`, `voice_trigger` and `crash_trigger` can be switched from a distance (`specs/KILL_SWITCH.md`). Journey links, the AI assistant and
+practice mode cannot: they are added when the app honours a key. A phone that has never reached the server runs the defaults, and a build that
+predates 2.0 does not ask at all, so for those only halting the store rollout helps. The change is a script run by a person with the database
+address, so it is as fast as that person: there is no alert, dashboard or on-call process yet (OBSERVABILITY). It has not been applied to the Railway
+test environment, and nobody has rehearsed the runbook against it.

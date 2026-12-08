@@ -123,6 +123,15 @@ export const loadOfflineContacts = async (): Promise<{ id: string; name: string;
 };
 export const clearOfflineContacts = () => deleteKey(CONTACTS_KEY);
 
+const FLAGS_KEY = 'lumo.featureFlags';
+/** The last feature switches the server gave this install, kept so a dropped connection cannot turn a switched-off feature back on. */
+export const saveFlagCache = (value: Record<string, boolean>) => writeKey(FLAGS_KEY, JSON.stringify(value));
+export const loadFlagCache = async (): Promise<Record<string, boolean> | null> => {
+  const raw = await readKey(FLAGS_KEY);
+  if (!raw) return null;
+  try { const v = JSON.parse(raw); return v && typeof v === 'object' ? v : null; } catch { return null; }
+};
+
 const PUSH_DEVICE_KEY = 'lumo.push.deviceId';
 /** The server-side id of THIS phone's push registration, so logout can revoke it. Not the push token itself. */
 export const savePushDeviceId = (id: string) => writeKey(PUSH_DEVICE_KEY, id);
