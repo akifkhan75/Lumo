@@ -81,24 +81,24 @@
 
 ## Platform
 
-| Feature                      | ID      | Ph  | Now                                                                                                                                   |
-| ---------------------------- | ------- | --- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Region profiles (PK + US)    | PLAT-1  | 1   | 🟨 PK + US as data; a gate refuses incomplete markets; legal review is a separate gate                                                |
-| Accessibility floor          | PLAT-2  | 1   | 🟨 floor checked by a machine (1.14a); no screen-reader, 200%-text or one-handed check on a device (KI-131)                           |
-| Full WCAG 2.2 AA             | PLAT-3  | 6   | ❌                                                                                                                                    |
-| SOS never blocks on auth     | PLAT-4  | 1   | 🟨 see DET-9                                                                                                                          |
-| Spend cap                    | PLAT-5  | 1   | 🟨 daily spend cap (1.7b); unit economics not validated                                                                               |
-| Kill switch + staged rollout | PLAT-6  | 2   | 🟨 the three automatic triggers can be switched or staged from a distance (`specs/KILL_SWITCH.md`); never exercised on a real release |
-| Shared safety domain         | PLAT-7  | 1   | ✅ `@lumo/safety-domain`, pure, 100% branch coverage enforced                                                                         |
-| Observability                | PLAT-8  | 1   | ❌                                                                                                                                    |
-| No fake success              | PLAT-9  | 0   | ✅ CI scans mobile, web, api and packages (a pattern check, not proof)                                                                |
-| Billing + entitlements       | PLAT-10 | 5   | ❌                                                                                                                                    |
-| Localisation (catalogue)     | PLAT-11 | 6   | ❌                                                                                                                                    |
-| Wearables                    | PLAT-12 | 6   | ❌                                                                                                                                    |
+| Feature                      | ID      | Ph  | Now                                                                                                                                                                          |
+| ---------------------------- | ------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Region profiles (PK + US)    | PLAT-1  | 1   | 🟨 PK + US as data; a gate refuses incomplete markets; legal review is a separate gate                                                                                       |
+| Accessibility floor          | PLAT-2  | 1   | 🟨 floor checked by a machine (1.14a); no screen-reader, 200%-text or one-handed check on a device (KI-131)                                                                  |
+| Full WCAG 2.2 AA             | PLAT-3  | 6   | ❌                                                                                                                                                                           |
+| SOS never blocks on auth     | PLAT-4  | 1   | 🟨 see DET-9                                                                                                                                                                 |
+| Spend cap                    | PLAT-5  | 1   | 🟨 daily spend cap (1.7b); unit economics not validated                                                                                                                      |
+| Kill switch + staged rollout | PLAT-6  | 2   | 🟨 the three automatic triggers can be switched or staged from a distance (`specs/KILL_SWITCH.md`); never exercised on a real release                                        |
+| Shared safety domain         | PLAT-7  | 1   | ✅ `@lumo/safety-domain`, pure, 100% branch coverage enforced                                                                                                                |
+| Observability                | PLAT-8  | 1   | 🟨 a tested no-personal-data log invariant, an aggregate ops report from the ledger, and a stable page line; nobody is paged, no dashboards (`engineering/OBSERVABILITY.md`) |
+| No fake success              | PLAT-9  | 0   | ✅ CI scans mobile, web, api and packages (a pattern check, not proof)                                                                                                       |
+| Billing + entitlements       | PLAT-10 | 5   | ❌                                                                                                                                                                           |
+| Localisation (catalogue)     | PLAT-11 | 6   | ❌                                                                                                                                                                           |
+| Wearables                    | PLAT-12 | 6   | ❌                                                                                                                                                                           |
 
 ## Summary
 
-**60 requirements · 6 real · 32 partial · 2 mock · 20 absent.**
+**60 requirements · 6 real · 33 partial · 2 mock · 19 absent.**
 
 Most Phase 1 rows are 🟨 on purpose: the code and tests exist, but no real SMS or push account is connected and nothing has run on a
 device, so none may be called ✅ until the Phase 1 exit has been run ([`../audit/PHASE1_EXIT.md`](../audit/PHASE1_EXIT.md)).

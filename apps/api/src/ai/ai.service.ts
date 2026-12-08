@@ -1,3 +1,4 @@
+import { safeError } from '../common/safe-error';
 import { Injectable, Logger } from '@nestjs/common';
 import { GoogleGenAI } from '@google/genai';
 import { FakeCallScript } from '@lumo/types';
@@ -26,7 +27,7 @@ export class AiService {
     try {
       return JSON.parse(jsonStr) as T;
     } catch (e) {
-      this.logger.error("Failed to parse JSON response:", e, "Raw text:", text);
+      this.logger.error(`Failed to parse a model reply (${text.length} characters): ${safeError(e)}`); // never the text: it can echo what the person typed
       return null;
     }
   }
@@ -54,7 +55,7 @@ export class AiService {
       const script = this.parseJsonResponse<FakeCallScript>(response.text || '');
       return script || fallbackScript;
     } catch (error) {
-      this.logger.error("Error fetching fake call script from Gemini", error);
+      this.logger.error(`Error fetching fake call script from Gemini: ${safeError(error)}`);
       return fallbackScript;
     }
   }
@@ -79,7 +80,7 @@ export class AiService {
       const parsed = this.parseJsonResponse<{tips: string[]}>(response.text || '');
       return parsed?.tips || fallbackTips;
     } catch (error) {
-      this.logger.error("Error fetching self-defense tips from Gemini", error);
+      this.logger.error(`Error fetching self-defense tips from Gemini: ${safeError(error)}`);
       return fallbackTips;
     }
   }
@@ -104,7 +105,7 @@ export class AiService {
         response: response.text?.trim() || fallbackResponse.response,
       };
     } catch (error) {
-      this.logger.error("Error generating safety chat response from Gemini", error);
+      this.logger.error(`Error generating safety chat response from Gemini: ${safeError(error)}`);
       return fallbackResponse;
     }
   }
