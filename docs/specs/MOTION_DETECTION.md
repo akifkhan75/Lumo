@@ -1,0 +1,45 @@
+# Crash and fall detection: the sequence detector (DET-4)
+
+> **Status: built 2026-12-08, thresholds PROVISIONAL, nothing measured (KI-151).** Pure detector: `packages/safety-domain/src/motion.ts`. Judged by the decision engine
+> (`signals.ts`, [`AI_SAFETY_SPEC.md`](AI_SAFETY_SPEC.md) §2). Hook: `apps/mobile/hooks/useAccidentDetector.ts`. Research and options: [`PHASE3_RESEARCH.md`](PHASE3_RESEARCH.md).
+
+## Why
+
+The previous trigger was one accelerometer reading over 6 G. It fired on a dropped phone and on a roller coaster (EDGE_CASES A1, A2). A single peak cannot tell those from a crash;
+a **sequence** can in part: free fall before the impact, how hard and how sharp it is, whether it repeats, and whether the phone is **still afterwards**.
+
+## The behaviour
+
+1. **Owner:** `@lumo/safety-domain` (`detectMotion`, `decideSignals`); the mobile hook feeds it and acts on the decision.
+2. The hook samples at 50 Hz. A reading of 2.5 G or more starts a window; **3 s later** the window (1.5 s before, 3 s after the peak) is judged. The decision therefore arrives about 3 s after the impact.
+3. `detectMotion` returns a **candidate**, never an SOS:
+   - **Repeated pattern** (three separate impacts, or 0.5 s above 2 G): not a candidate (a ride, a sport, a shake).
+   - **Fall:** a near-zero-G run of at least 120 ms ending within 300 ms before an impact of 2.5 G or more. Confidence is capped at 0.75: it can **only ask**.
+   - **Impact:** an impact of 4 G or more with no free fall. Confidence is capped at 0.9.
+   - Stillness after the impact raises confidence; movement lowers it. Too little time after the impact to judge it counts for nothing.
+   - **Too few samples, or a stream slower than about 16 Hz: it abstains** (`TOO_FEW_SAMPLES`, `SAMPLING_TOO_COARSE`), it does not guess.
+4. The engine then decides. An impact counts down only with a **known speed of 6 m/s (about 22 km/h) or more**; with no speed it asks. A fall never counts down. Two cancellations in a day lower a trigger one band.
+5. On **ask or count down** the hook calls the app, which opens the **existing cancellable 10 s countdown**. Nobody is alerted until it runs out. A **15 s cooldown** stops a second prompt.
+6. The existing server switch `crash_trigger` and the person's own setting still gate it.
+
+## The limits (the important part)
+
+- **Foreground only.** On iOS the sensor stops in the background; on Android 14 a background service for it is not built. The screen must not promise always-on crash detection.
+- **A phone cannot reliably tell a person's fall from a phone being dropped.** That is why a fall can only ask.
+- **No speed is wired in yet**, so an impact **never counts down today**; it asks (which, in the app, opens the same countdown: KI-152). A real crash with a hard impact and no speed is still caught; a soft one (under 4 G, no free fall) is **not** (a false negative the old 6 G threshold shared, now at a lower number but with a stricter shape).
+- **Every number is a judgement**, none measured: 2.5/4 G, 120 ms, 300 ms, the stillness band, the confidence weights, the 0.5/0.8 band thresholds. No accuracy figure may be quoted.
+- **Latency of about 3 s** before the countdown starts, by design (it needs to see the stillness).
+- 50 Hz sampling has an **unmeasured battery cost**; the guardrail is under 3% an hour.
+- Low-end phones may deliver samples at a lower rate or with jitter; below about 16 Hz the detector abstains and **no crash detection happens**, silently. KI-151.
+- A person who is unconscious cannot cancel, so the countdown ends in an alert; that is intended. A person who is fine can cancel, and repeated cancellations lower sensitivity (not yet wired to a stored count: KI-152).
+
+## Failure paths
+
+Sensor unavailable or permission missing: the hook does nothing, the manual SOS is unaffected. The app killed or backgrounded: nothing is detected. Server switch off: nothing is detected.
+A candidate for an unmeasured model: the engine ignores it (`UNMEASURED`); the provisional table is what currently allows it, and it is named provisional on purpose.
+
+## Required tests (all present)
+
+Synthetic traces for: a dropped phone, a fall that ends still, a fall followed by movement, a car crash (with and without speed), a ride, a shake, sustained high G, braking and running, a pocket jolt, too few samples,
+too coarse a stream, unordered samples, an old free fall, a short free fall, stillness with too little data. Hook: no SOS from one 6 G reading, an ask for a drop, a countdown only with speed, a pattern ignored, the cooldown, unmount cancels, one subscription across callback changes.
+**These are synthetic traces written to the rules, not recordings: they prove the code does what it says, not that the rules separate real events.**
