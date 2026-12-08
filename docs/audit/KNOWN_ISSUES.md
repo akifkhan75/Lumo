@@ -1310,3 +1310,12 @@ set up (EXTERNAL_SETUP). If that push is lost, their contacts are told after gra
 dies after the app was last open at a healthy level is caught only by the ETA deadline; it fires once per journey; and it has never run on a device. `expo-battery` is a
 new native module (rebuild the dev client; KI-143 lists the others). The `WENT_QUIET` session event is written beside the machine, as `CHECKED_IN` is, not as a
 machine transition, and `SUSPENDED` is still not driven by the server.
+
+## Found while building milestone 2.3 (the channel chain), 2026-12-08
+
+### 🟠 KI-145: the chain waits 60 s on a push that cannot report, and has met no real provider
+
+A missed check-in tries push, then SMS after a failure or 60 s unconfirmed (`ESCALATION_POLICY.md`). On iOS a backgrounded app cannot post a delivery receipt, so a push
+that did arrive reads "unconfirmed" and the contact also gets the SMS; on Android with no FCM key (EXTERNAL_SETUP) every push is unconfirmed. So until the real receipts exist the
+chain mostly behaves like "push, then SMS a minute later", not "push, SMS only if it failed". 60 s is not a measured number. An SOS is deliberately not chained, so nothing here
+slows a real alert. Nothing has been sent through Twilio or Expo, so no leg has ever reached `delivered` in this environment.

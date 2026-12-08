@@ -134,7 +134,7 @@ export class IncidentService implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    this.queue.setHandlers({ countdown: id => this.dispatch(id), step: (id, order) => this.escalation.timeout(id, order) });
+    this.queue.setHandlers({ countdown: id => this.dispatch(id), step: (id, order) => this.escalation.timeout(id, order), fallback: (id, order) => this.escalation.fallback(id, order) });
     // After the ladder moves on its own (a step's timer), bring the incident up to date.
     this.escalation.onAdvanced((id, now) => this.recompute(id, now));
     // After an attempt's state changes (committed), bring the incident up to date.

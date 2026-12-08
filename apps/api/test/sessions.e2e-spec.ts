@@ -12,7 +12,9 @@ import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { EscalationService } from '../src/escalation/escalation.service';
 import { IncidentService } from '../src/incidents/incident.service';
+import { LedgerService } from '../src/notifications/ledger.service';
 import { NotificationQueue } from '../src/notifications/queue';
 import { SendWorker } from '../src/notifications/send-worker';
 import { PUSH_PROVIDER, type PushProvider } from '../src/notifications/push/push-provider';
@@ -640,5 +642,129 @@ describe('the watchdog staged rollout (PLAT-6)', () => {
       expect(fired).toBeGreaterThan(0);
       expect(fired).toBeLessThan(js.length);
     } finally { await prisma.featureFlag.deleteMany({ where: { key: 'battery_watchdog' } }); }
+  });
+});
+
+describe('the channel chain for a missed check-in (RES-5)', () => {
+  const HOUR = 60 * MIN;
+  /** A journey whose first contact CLAIMED their invite and has a push device, so push is a real first channel. */
+  async function chained(label: string) {
+    const ow = await owner(label, { contacts: 1, agree: [false] });
+    const inv = await api().post(`/api/v1/trusted-contacts/${ow.ids[0]}/invite`).set(auth(ow.token)).expect(201);
+    const c = await api().post('/api/v1/auth/signup').send({ name: `Contact ${label}`, email: `${RUN}_${label}_c@example.com`, password: 'password123' }).expect(201);
+    await api().post(`${inv.body.path}/claim`).set(auth(c.body.token)).expect(200);
+    await api().post('/api/v1/devices').set(auth(c.body.token)).send({ platform: 'android', osVersion: '14', pushToken: expoToken() }).expect(201);
+    const r = await start(ow.token).expect(201);
+    const s = await row(r.body.id);
+    return { ...ow, id: r.body.id as string, dueAt: s.checkInDueAt!.getTime(), graceMs: 180_000, contactToken: c.body.token as string };
+  }
+  /** Run the journey to the point the contacts are alerted. */
+  async function escalated(j: Awaited<ReturnType<typeof chained>>) {
+    await sessions.tick(j.id, 'deadline', j.dueAt, new Date(j.dueAt + 1000));
+    await sessions.tick(j.id, 'grace', j.dueAt, new Date(j.dueAt + j.graceMs + 1000));
+    const [inc] = await incidentsOf(j.id);
+    return inc;
+  }
+  const attemptsOf = (incidentId: string) => prisma.notificationAttempt.findMany({ where: { incidentId, purpose: 'ALERT' }, orderBy: { channel: 'asc' } }); // by name: the tests drive the clock by hand, so queue times are not a reliable order
+  let esc: EscalationService;
+  let ledger: LedgerService;
+  beforeAll(() => { esc = app.get(EscalationService); ledger = app.get(LedgerService); });
+
+  it('tries PUSH first and waits: no SMS exists yet', async () => {
+    const inc = await escalated(await chained('ch_first'));
+    expect((await attemptsOf(inc.id)).map((a) => a.channel)).toEqual(['push']);
+  });
+
+  it('after the pause with push still unconfirmed, the SMS is planned as its own attempt, and push is untouched', async () => {
+    const inc = await escalated(await chained('ch_pause'));
+    const queuedAt = (await attemptsOf(inc.id))[0].queuedAt.getTime();
+    await esc.fallback(inc.id, 1, new Date(queuedAt + 61_000));
+    const a = await attemptsOf(inc.id);
+    expect(a.map((x) => x.channel)).toEqual(['push', 'sms']);
+    expect(a[0].state).not.toBe('FAILED'); // history is not rewritten
+    await esc.fallback(inc.id, 1, new Date(queuedAt + 62_000)); // a repeat plans nothing more
+    expect((await attemptsOf(inc.id)).length).toBe(2);
+  });
+
+  it('too early, the pause has not passed: nothing is planned', async () => {
+    const inc = await escalated(await chained('ch_early'));
+    await esc.fallback(inc.id, 1, new Date((await attemptsOf(inc.id))[0].queuedAt.getTime() + 5_000));
+    expect((await attemptsOf(inc.id)).map((x) => x.channel)).toEqual(['push']);
+  });
+
+  it('a push that FAILS moves to SMS at once, before the step is judged failed', async () => {
+    const inc = await escalated(await chained('ch_fail'));
+    const [push1] = await attemptsOf(inc.id);
+    await ledger.apply(push1.id, [{ event: 'PROVIDER_REJECTED', by: 'system', reason: 'PROVIDER_REPORTED_FAILURE' }]);
+    await esc.stepMayHaveFailed(inc.id);
+    const a = await attemptsOf(inc.id);
+    expect(a.map((x) => [x.channel, x.state === 'FAILED'])).toEqual([['push', true], ['sms', false]]);
+    expect((await prisma.emergencyIncident.findUniqueOrThrow({ where: { id: inc.id } })).state).not.toBe('ALL_CHANNELS_FAILED');
+  });
+
+  it('when the whole chain fails, only then is it ALL_CHANNELS_FAILED, naming both rows', async () => {
+    const inc = await escalated(await chained('ch_all'));
+    const [push1] = await attemptsOf(inc.id);
+    await ledger.apply(push1.id, [{ event: 'PROVIDER_REJECTED', by: 'system', reason: 'PROVIDER_REPORTED_FAILURE' }]);
+    await esc.stepMayHaveFailed(inc.id);
+    const sms1 = (await attemptsOf(inc.id)).find((x) => x.channel === 'sms')!;
+    await ledger.apply(sms1.id, [{ event: 'PROVIDER_REJECTED', by: 'system', reason: 'PROVIDER_REPORTED_FAILURE' }]);
+    await esc.stepMayHaveFailed(inc.id);
+    expect((await attemptsOf(inc.id)).map((x) => x.state)).toEqual(['FAILED', 'FAILED']);
+    expect((await prisma.emergencyIncident.findUniqueOrThrow({ where: { id: inc.id } })).ladder).toMatchObject({ phase: 'EXHAUSTED' });
+  });
+
+  it('a push the contact has really received (delivered) is not followed by an SMS', async () => {
+    const inc = await escalated(await chained('ch_delivered'));
+    const [push1] = await attemptsOf(inc.id);
+    await ledger.apply(push1.id, [{ event: 'PROVIDER_ACCEPTED', by: 'system', reason: 'PROVIDER_ACCEPTED' }, { event: 'RECEIPT_DELIVERED', by: 'contact', evidence: 'device', reason: 'DEVICE_RECEIPT' }]);
+    await esc.fallback(inc.id, 1, new Date((await attemptsOf(inc.id))[0].queuedAt.getTime() + HOUR));
+    expect((await attemptsOf(inc.id)).map((x) => x.channel)).toEqual(['push']);
+  });
+
+  it('an acknowledged alert gets no further channel', async () => {
+    const j = await chained('ch_ack');
+    const inc = await escalated(j);
+    await api().post(`/api/v1/incidents/${inc.id}/ack`).set(auth(j.contactToken)).expect(200);
+    await esc.fallback(inc.id, 1, new Date((await attemptsOf(inc.id))[0].queuedAt.getTime() + HOUR));
+    expect((await attemptsOf(inc.id)).map((x) => x.channel)).toEqual(['push']);
+  });
+
+  it('a contact with NO push address goes straight to SMS: the skipped push is ledgered with its reason, and nothing waits', async () => {
+    const j = await journey('ch_nopush'); // contacts agreed by link, never claimed: no app
+    const inc = await escalated(j as any);
+    const a = await attemptsOf(inc.id);
+    const first = a.filter((x) => x.recipientId === j.ids[0]);
+    expect(first.map((x) => [x.channel, x.state, x.stateReason])).toEqual([['push', 'FAILED', 'NO_ADDRESS'], ['sms', 'QUEUED', null]]);
+  });
+
+  it('an SOS is NOT chained: every channel is planned at once, never waiting on a push that may be silent', async () => {
+    const ow = await owner('ch_sos', { contacts: 1, agree: [false] });
+    const inv = await api().post(`/api/v1/trusted-contacts/${ow.ids[0]}/invite`).set(auth(ow.token)).expect(201);
+    const c = await api().post('/api/v1/auth/signup').send({ name: 'Contact', email: `${RUN}_ch_sos_c@example.com`, password: 'password123' }).expect(201);
+    await api().post(`${inv.body.path}/claim`).set(auth(c.body.token)).expect(200);
+    await api().post('/api/v1/devices').set(auth(c.body.token)).send({ platform: 'android', osVersion: '14', pushToken: expoToken() }).expect(201);
+    const made = await api().post('/api/v1/sos').set(auth(ow.token)).set('Idempotency-Key', `k-${randomUUID()}`).send({ triggerType: 'manual', triggeredAt: new Date().toISOString() }).expect(201);
+    expect((await attemptsOf(made.body.id)).map((x) => x.channel).sort()).toEqual(['push', 'sms']);
+  });
+});
+
+describe('the chain backstop (RES-5)', () => {
+  it('if the fallback job is lost, the step timeout still gives the contact their SMS before the step is given up on', async () => {
+    const ow = await owner('ch_backstop', { contacts: 1, agree: [false] });
+    const inv = await api().post(`/api/v1/trusted-contacts/${ow.ids[0]}/invite`).set(auth(ow.token)).expect(201);
+    const c = await api().post('/api/v1/auth/signup').send({ name: 'Contact', email: `${RUN}_ch_backstop_c@example.com`, password: 'password123' }).expect(201);
+    await api().post(`${inv.body.path}/claim`).set(auth(c.body.token)).expect(200);
+    await api().post('/api/v1/devices').set(auth(c.body.token)).send({ platform: 'android', osVersion: '14', pushToken: expoToken() }).expect(201);
+    const r = await start(ow.token).expect(201);
+    const s = await row(r.body.id);
+    const due = s.checkInDueAt!.getTime();
+    await sessions.tick(r.body.id, 'deadline', due, new Date(due + 1000));
+    await sessions.tick(r.body.id, 'grace', due, new Date(due + 181_000));
+    const [inc] = await incidentsOf(r.body.id);
+    const before = await prisma.notificationAttempt.findMany({ where: { incidentId: inc.id, purpose: 'ALERT' } });
+    expect(before.map((a) => a.channel)).toEqual(['push']);
+    await app.get(EscalationService).timeout(inc.id, 1, new Date(before[0].queuedAt.getTime() + 121_000));
+    expect((await prisma.notificationAttempt.findMany({ where: { incidentId: inc.id, purpose: 'ALERT' } })).map((a) => a.channel).sort()).toEqual(['push', 'sms']);
   });
 });
