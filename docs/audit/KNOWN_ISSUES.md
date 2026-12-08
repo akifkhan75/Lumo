@@ -498,7 +498,7 @@ any recording indicator on the device under duress. Either capture happens witho
 legally required notice, or there is no capture during a duress incident. **Needs
 counsel.** Default until answered: **no capture during a duress incident.** Gates Phase 2.
 
-### 🟠 KI-29 — `HazardReport.description` is required free text
+### 🟠 KI-29 — `HazardReport.description` is required free text (**closed 2026-12-08, 4.1:** no free text is accepted or served; old rows keep theirs in the database, unserved)
 
 `PREV-6` prohibits free-text naming of individuals and businesses. The DTO rejects contact
 details but not a business name, and the column is a required `String`. Constrain to
@@ -1422,3 +1422,7 @@ Shake and crash detection used to each set the accelerometer's GLOBAL update int
 Confirmations count **accounts**, accounts are free and unverified, and a confirmer need not be near the place, so one person can create a report and confirm it from two more accounts and reach the floor that lets a community report "influence routing" (nothing consumes that yet, which is the only reason it is not exploitable today). `THEFT_REPORTED`, `HARASSMENT_REPORTED` and `AGGRESSION_REPORTED` describe what **people** did, against PREV-1's "a condition, never a judgement". The nearby query is "newest 50 anywhere" (no radius), the server keeps the reporter's id beside exact coordinates, and there is no per-user create limit, duplicate clustering or flag action. See `specs/PHASE4_RESEARCH.md`. Related: KI-29.
 
 **Update (4.2):** the nearby query now exists (radius, paging, labels), so the "anywhere" gap is closed for the Hub; the old `GET /hazard-reports` still returns the newest anywhere. Confirmations are still not independent, so the `confirmed` label means three accounts, not three people standing there.
+
+### 🟠 KI-158: hidden reports have no review, and flags can be brigaded
+
+Three different people hide a hazard report and **nobody reviews it** (`specs/HAZARD_MODERATION.md`): there is no moderation tool, no reviewer and no restore path, so a wrongly hidden report is lost to the map. Three three-day-old accounts can hide a true report silently, nothing detects a coordinated flag campaign, and the same three accounts near a place can still make a false report `confirmed` (KI-157). The thresholds (3 days, 3 an hour, 50 m, 200 m, three flags) are guesses. The three owner decisions behind 4.1 (remove the people-behaviour types, no free text, auto-hide with no reviewer) were taken on my recommendation and are awaiting confirmation.

@@ -1,4 +1,4 @@
-import { UserSettings, HazardReport, NearbyHazardPage, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, ContactReview, FeatureConfig, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
+import { UserSettings, HazardReport, HazardFlagReason, NearbyHazardPage, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, ContactReview, FeatureConfig, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
 
 export interface AuthResponse {
   user: PersonalInfo;
@@ -470,10 +470,21 @@ export class ApiClient {
     });
   }
 
-  async confirmHazardReport(id: string): Promise<HazardReport> {
+  /** Confirm a condition you are standing in front of: the server checks the position is near the place and does not keep it. */
+  async confirmHazardReport(id: string, at: { latitude: number; longitude: number }): Promise<HazardReport> {
     return this.send(`/api/v1/hazard-reports/${id}/confirm`, {
       method: 'POST',
-      headers: this.getHeaders(),
+      headers: this.getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(at),
+    });
+  }
+
+  /** Flag a report with a reason from a fixed list. Three different people hide it pending review. */
+  async flagHazardReport(id: string, reason: HazardFlagReason): Promise<{ flagged: true }> {
+    return this.send(`/api/v1/hazard-reports/${id}/flag`, {
+      method: 'POST',
+      headers: this.getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ reason }),
     });
   }
 

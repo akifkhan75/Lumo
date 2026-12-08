@@ -327,6 +327,39 @@ describe('Feature and Modal Screens', () => {
       unmount(r);
     });
 
+    const press = (r: any, label: RegExp) => act(async () => {
+      r.root.findAll((n: any) => typeof n.props.accessibilityLabel === 'string' && label.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function')[0].props.onPress();
+      await Promise.resolve();
+    });
+
+    it('a report can be flagged with a reason from a fixed list, and says only that it was sent', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(page(nearbyReport()));
+      (apiService.flagHazardReport as jest.Mock).mockResolvedValue({ flagged: true });
+      const r = await openHazardReports();
+      expect(JSON.stringify(r.toJSON())).not.toContain('Streetlight out'); // no free text is shown
+      await press(r, /Flag this report as a problem/);
+      const text = JSON.stringify(r.toJSON());
+      for (const label of ['It is wrong or out of date', 'It is not a condition of a place', 'It points at a person', 'It is abusive or false', 'Something else']) expect(text).toContain(label);
+      await press(r, /Flag: It points at a person/);
+      expect(apiService.flagHazardReport).toHaveBeenCalledWith('report-1', 'names_a_person');
+      expect(JSON.stringify(r.toJSON())).toContain('Your flag was sent');
+      unmount(r);
+    });
+
+    it('a refused flag shows the server\'s reason, never a success', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(page(nearbyReport()));
+      (apiService.flagHazardReport as jest.Mock).mockRejectedValue(new Error('Your account is too new to take part yet. Try again in 2 days.'));
+      const r = await openHazardReports();
+      await press(r, /Flag this report as a problem/);
+      await press(r, /Flag: Something else/);
+      const text = JSON.stringify(r.toJSON());
+      expect(text).toContain('too new to take part yet');
+      expect(text).not.toContain('Your flag was sent');
+      unmount(r);
+    });
+
     it('a report nobody else has confirmed is one person\'s observation, said as such', async () => {
       withPosition();
       (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(page(nearbyReport({ confirmationCount: 0 })));

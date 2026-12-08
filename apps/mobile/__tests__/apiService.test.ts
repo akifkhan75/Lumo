@@ -167,8 +167,19 @@ describe('apiService', () => {
         json: async () => ({ id: 'report-1', confirmationCount: 2 }),
       });
 
-      const result = await apiService.confirmHazardReport('report-1');
+      const result = await apiService.confirmHazardReport('report-1', { latitude: 1, longitude: 2 });
       expect(result).toHaveProperty('confirmationCount', 2);
+      const [url, init] = mockFetch.mock.calls.at(-1)!;
+      expect(String(url)).toContain('/api/v1/hazard-reports/report-1/confirm');
+      expect(JSON.parse(init.body)).toEqual({ latitude: 1, longitude: 2 });
+    });
+
+    it('flags a report with a reason from the fixed list', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ flagged: true }) });
+      expect(await apiService.flagHazardReport('report-1', 'abusive')).toEqual({ flagged: true });
+      const [url, init] = mockFetch.mock.calls.at(-1)!;
+      expect(String(url)).toContain('/api/v1/hazard-reports/report-1/flag');
+      expect(JSON.parse(init.body)).toEqual({ reason: 'abusive' });
     });
 
     it('fetches fake call script', async () => {

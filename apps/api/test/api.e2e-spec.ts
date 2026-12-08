@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { PrismaClient } from '@prisma/client';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 
@@ -135,11 +136,26 @@ describe('Lumo API (e2e integration)', () => {
   });
 
   describe('Hazard Reports Flow (/api/v1/hazard-reports)', () => {
+    // A report needs an account at least 3 days old (docs/specs/HAZARD_MODERATION.md), so this test user is backdated, as a real one would be by then.
+    beforeAll(async () => {
+      const db = new PrismaClient();
+      await db.user.update({ where: { email: testUser.email }, data: { createdAt: new Date(Date.now() - 10 * 24 * 3600_000) } });
+      await db.$disconnect();
+    });
+
+    // A fresh position every run: the same observation is not created twice (a live report of the same type within 50 m is a 409), and earlier runs leave reports behind.
+    const lat = Math.round((20 + Math.random() * 40) * 1e4) / 1e4;
+    const lng = Math.round((100 + Math.random() * 60) * 1e4) / 1e4;
+    afterAll(async () => {
+      const db = new PrismaClient();
+      await db.hazardReport.deleteMany({ where: { latitude: lat, longitude: lng } });
+      await db.$disconnect();
+    });
+
     const validReport = {
       type: 'POOR_LIGHTING',
-      description: 'Streetlight out on the footbridge',
-      latitude: 51.5074,
-      longitude: -0.1278,
+      latitude: lat,
+      longitude: lng,
       accuracyMetres: 12.5,
     };
     let createdId: string;
@@ -171,7 +187,7 @@ describe('Lumo API (e2e integration)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/hazard-reports')
         .set('Authorization', `Bearer ${authToken}`)
-        .send({ type: 'POOR_LIGHTING', description: 'Streetlight out' })
+        .send({ type: 'POOR_LIGHTING' })
         .expect(400);
     });
 
@@ -183,12 +199,24 @@ describe('Lumo API (e2e integration)', () => {
         .expect(400);
     });
 
-    it('POST /api/v1/hazard-reports rejects contact details in the description', async () => {
-      await request(app.getHttpServer())
-        .post('/api/v1/hazard-reports')
-        .set('Authorization', `Bearer ${authToken}`)
-        .send({ ...validReport, description: 'ask for him on +44 7700 900123' })
-        .expect(400);
+    it('POST /api/v1/hazard-reports refuses ANY free text, not just contact details', async () => {
+      for (const description of ['ask for him on +44 7700 900123', 'Pat the shopkeeper sells stolen goods', 'a harmless note']) {
+        await request(app.getHttpServer())
+          .post('/api/v1/hazard-reports')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({ ...validReport, description })
+          .expect(400);
+      }
+    });
+
+    it('POST /api/v1/hazard-reports refuses what people did: it is not a condition of a place', async () => {
+      for (const type of ['THEFT_REPORTED', 'HARASSMENT_REPORTED', 'AGGRESSION_REPORTED']) {
+        await request(app.getHttpServer())
+          .post('/api/v1/hazard-reports')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({ ...validReport, type })
+          .expect(400);
+      }
     });
 
     it('GET /api/v1/hazard-reports lists live reports', async () => {
@@ -208,6 +236,7 @@ describe('Lumo API (e2e integration)', () => {
       await request(app.getHttpServer())
         .post(`/api/v1/hazard-reports/${createdId}/confirm`)
         .set('Authorization', `Bearer ${authToken}`)
+        .send({ latitude: validReport.latitude, longitude: validReport.longitude })
         .expect(409);
     });
 
@@ -215,6 +244,7 @@ describe('Lumo API (e2e integration)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/hazard-reports/11111111-1111-4111-8111-111111111111/confirm')
         .set('Authorization', `Bearer ${authToken}`)
+        .send({ latitude: 1, longitude: 2 })
         .expect(404);
     });
   });

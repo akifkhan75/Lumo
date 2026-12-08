@@ -16,12 +16,12 @@
 - **Newest first**, ties broken by id, with an **opaque cursor** (`<reportedAt ms>_<id>`): no gaps, no repeats.
 - Each report carries what a person needs to weigh it: **distance** (rounded to 10 m), **age** (minutes), its **source**, the **confirmation count**, `influencesRouting` (the server's decision), and a **confidence label**: `verified` (a verified partner or official feed), `confirmed` (several different people: the floor), or `unconfirmed` (fewer). **A label, never a score**: nothing in the response or the screen says an area is unsafe.
 - **At most 500 reports in the box are examined.** If there were more, `truncated` is true and the screen says there are more than it can show: **it never implies it showed everything.** `nextCursor` is set when the page was full.
-- The reporter's id is **never** returned.
+- The reporter's id is **never** returned, no free text is served, and a report **hidden by flags** is not served ([`HAZARD_MODERATION.md`](HAZARD_MODERATION.md)).
 
 ## The limits (the important part)
 
 - **The reports are only as good as who reports** ([`PHASE4_RESEARCH.md`](PHASE4_RESEARCH.md) §2): few reports near you means nobody reported, not that nothing is wrong, and the screen says so. **Confirmations are not independent** (accounts are free, and a confirmer need not be near the place: KI-157), so `confirmed` means "three accounts said so", not "three people stood there". Treat it as an observation either way.
-- **The description is still free text** (KI-29) and three of the types describe people's behaviour (KI-157). This milestone does not change either; they come first in 4.1, and **it should not be shown to the public in a pilot until they do.**
+- **Free text and the people-behaviour types are gone** ([`HAZARD_MODERATION.md`](HAZARD_MODERATION.md), 4.1): no description is stored or served, and theft, harassment and aggression are neither creatable nor served. Old rows stay in the database, unserved.
 - **The position is the device's, in the request**: the server sees the centre of every query. It is not stored by this endpoint, but it is in the request path and any access log (the log-privacy test covers the API's own logging; a proxy's logs are outside it).
 - **No pins, no paging control, no radius control** in the app yet: it asks for the default 2 km once, when the first position arrives. "Only the newest reports are shown" is all it says when there is a next page.
 - A radius over 10 km, and a hazard type filter, are not offered.

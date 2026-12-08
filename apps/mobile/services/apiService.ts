@@ -1,5 +1,5 @@
 import { NativeModules } from 'react-native';
-import { UserSettings, HazardReport, NearbyHazardPage, CreateHazardReportInput, FakeCallScript, PersonalInfo, Incident, RaiseSosInput, CreateJourneyInput, JourneyFix, CreateJourneyLinkInput, ProfileFieldName } from '@lumo/types';
+import { UserSettings, HazardReport, HazardFlagReason, NearbyHazardPage, CreateHazardReportInput, FakeCallScript, PersonalInfo, Incident, RaiseSosInput, CreateJourneyInput, JourneyFix, CreateJourneyLinkInput, ProfileFieldName } from '@lumo/types';
 import { ApiClient, ApiError, type SessionRefresher } from '@lumo/api-client';
 import * as tokenStorage from './tokenStorage';
 import { agreedForCache } from './offlineText';
@@ -276,12 +276,16 @@ export const getNearbyHazardReports = async (q: { latitude: number; longitude: n
     return apiClient.getNearbyHazardReports(q);
 };
 
+export const flagHazardReport = async (id: string, reason: HazardFlagReason): Promise<{ flagged: true }> => {
+    return apiClient.flagHazardReport(id, reason);
+};
+
 export const reportHazard = async (details: CreateHazardReportInput): Promise<HazardReport> => {
     return apiClient.reportHazard(details);
 };
 
-export const confirmHazardReport = async (id: string): Promise<HazardReport> => {
-    return apiClient.confirmHazardReport(id);
+export const confirmHazardReport = async (id: string, at: { latitude: number; longitude: number }): Promise<HazardReport> => {
+    return apiClient.confirmHazardReport(id, at);
 };
 
 // AI Services
