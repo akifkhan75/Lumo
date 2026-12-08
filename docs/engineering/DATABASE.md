@@ -193,6 +193,10 @@ or when none was sent; only a newer fix overwrites it), `quietAdvancedAt` (set o
 
 `ConsentRecord.reconfirmedAt` (when the person last said "still right"; null if never) and `reconfirmDueAt` (when they are next asked; null on consent given before this existed, which then counts from `grantedAt`). `AuditLog` `contact.reconfirmed`. See `specs/CONSENT_RECONFIRMATION.md`.
 
+## Refresh tokens (KI-4)
+
+`RefreshToken` (userId, familyId, tokenHash unique, expiresAt, familyStartedAt, usedAt, revokedAt): the SHA-256 of an opaque token, never the token. A used token is kept a week for replay detection, then deleted. See `specs/SESSIONS.md`.
+
 ## Feature flags (PLAT-6)
 
 `FeatureFlag` (key, enabled, rolloutPercent, reason, updatedAt): overrides only; no row means the registry default. Changed by `flag:set`, which also

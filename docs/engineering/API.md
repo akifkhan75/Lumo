@@ -69,8 +69,10 @@ a liveness check.
 
 ## Authentication — `/api/v1/auth`
 
-Public. Both endpoints return a signed JWT (`{ email, sub: userId }`, **7-day
-expiry**, HS256, secret from `JWT_SECRET`). Passwords are hashed with **argon2id**.
+Public. Login and signup return a signed JWT (`{ email, sub: userId }`, **1-hour
+expiry**, HS256, secret from `JWT_SECRET`) **and a `refreshToken`** (opaque, 90 days sliding, 1 year absolute) that renews it: see `specs/SESSIONS.md`. Passwords are hashed with **argon2id**.
+
+`POST /api/v1/auth/refresh` `{ refreshToken }` → `200 { token, refreshToken }` (the old refresh token is used up); every failure is one 401; replay after a 30 s grace revokes the whole login. `POST /api/v1/auth/logout` `{ refreshToken }` → `204`, always. Both are public (the refresh token is the credential) and throttled to 20 a minute.
 
 ### `POST /api/v1/auth/login` → `200 OK`
 

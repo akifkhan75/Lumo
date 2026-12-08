@@ -132,6 +132,8 @@ session on boot, clear-on-logout, a refresh token, and a 401 interceptor in
 > a real `401` ends a session — a timeout, a dropped connection or a 5xx does not.
 > **Still open:** no refresh token (a 7-day token still expires into a login screen), and
 > the prefilled `josim@example.com` / `password` in `AuthScreen.tsx`.
+>
+> **Resolved — 2026-12-08:** a 1-hour access token with a rotating refresh token that renews it silently, ends with sign-out, and revokes a login whose token is replayed ([`SESSIONS.md`](../specs/SESSIONS.md)); the prefilled credentials are gone from both login screens. Not run on a device; see the limits there.
 
 ---
 
@@ -1346,3 +1348,11 @@ There are no dashboards, no latency or error-rate alerts, and no client-side sig
 An unanswered check leaves alerts going to every contact (chosen on purpose: `specs/CONSENT_RECONFIRMATION.md`), so against the stalkerware case it works by being **seen**, and a person who is watched, coerced into
 tapping "still right", or never opens the app is not helped. There is no push reminder (push does not work yet), the contact is not asked, and 90 days, 14 days and 30 days are judgement, not measurement. Never run
 on a device.
+
+## Found while building milestone 3.1 (the decision engine), 2026-12-08
+
+### 🟠 KI-150: the decision engine exists and nothing uses it
+
+`decideSignals` (AI_SAFETY_SPEC §2) is built and tested, but the wake word and the crash detector still raise an SOS directly, so none of its guarantees (an unmeasured model does nothing, an audio event
+never escalates, a cancellation lowers sensitivity, every escalation is reconstructible) hold for the product yet. It has no threshold table and no model: until a detector is routed through it (milestone
+3.2) and thresholds are supplied, it decides nothing. Its provisional numbers (6 m/s impact plausibility, two cancellations in a day) are judgement.
