@@ -1341,6 +1341,14 @@ both are fixed and the test now guards every path it exercises. It guards only t
 unless a scenario reaches it, so a reviewer must still look. **The page line exists but nothing matches it**, so `ALL_CHANNELS_FAILED` for a real person reaches no human today (EXTERNAL_SETUP).
 There are no dashboards, no latency or error-rate alerts, and no client-side signals. The report cannot show upload failure (not built) and says null, not zero.
 
+## Found while building PRO-8 (consent re-confirmation), 2026-12-08
+
+### 🟠 KI-149: re-confirmation shows an unwanted contact; it does not stop them, and nothing reminds a person who never opens the app
+
+An unanswered check leaves alerts going to every contact (chosen on purpose: `specs/CONSENT_RECONFIRMATION.md`), so against the stalkerware case it works by being **seen**, and a person who is watched, coerced into
+tapping "still right", or never opens the app is not helped. There is no push reminder (push does not work yet), the contact is not asked, and 90 days, 14 days and 30 days are judgement, not measurement. Never run
+on a device.
+
 ## Found while building milestone 3.1 (the decision engine), 2026-12-08
 
 ### 🟠 KI-150: the decision engine exists and nothing uses it

@@ -23,6 +23,9 @@ import IncidentTimelineScreen from './components/IncidentTimelineScreen';
 import ProfileSharingScreen from './components/ProfileSharingScreen';
 import AlarmScreen from './components/AlarmScreen';
 import CancelPinScreen from './components/CancelPinScreen';
+import ContactReviewScreen from './components/ContactReviewScreen';
+import ReviewStrip from './components/ReviewStrip';
+import { useContactReview } from './hooks/useContactReview';
 import { primeCancelPin } from './services/cancelPin';
 import FakeCallScreen from './components/FakeCallScreen';
 import SettingsScreen from './components/settings/SettingsModal';
@@ -148,6 +151,7 @@ const DashboardScreen = () => {
   }, []);
 
   const sharing = useSharingIndicator(true);
+  const review = useContactReview();
 
   // The person's own setting AND the server's switch (PLAT-6): a trigger Lumo has paused does nothing, whatever the setting says.
   const featureFlags = useFeatureFlags();
@@ -265,6 +269,7 @@ const DashboardScreen = () => {
         </SettingsStatusStrip>
       )}
       <SharingStrip count={sharing.count} onPress={() => navigation.navigate('Journey')} />
+      <ReviewStrip count={review.needReview} onPress={() => navigation.navigate('ContactReview')} />
       <BottomNavContainer>
             <NavItemContainer onPress={() => navigation.navigate('CommunitySafety')} accessibilityRole="button" accessibilityLabel="Open community safety reports">
                 <IconShield size={28} color="#4b5563" />
@@ -420,6 +425,7 @@ const App = () => {
                             <MainStack.Screen name="IncidentTimeline" component={IncidentTimelineScreen} />
                             <MainStack.Screen name="ProfileSharing" component={ProfileSharingScreen} />
                             <MainStack.Screen name="CancelPin" component={CancelPinScreen} />
+                            <MainStack.Screen name="ContactReview" component={ContactReviewScreen} />
                             <MainStack.Screen name="FakeCall" component={FakeCallScreen} />
                             <MainStack.Screen name="ReportHazard" component={ReportHazardScreen} />
                             <MainStack.Screen name="SafetyAssistant" component={SafetyAssistantScreen} />

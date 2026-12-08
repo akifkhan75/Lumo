@@ -58,17 +58,17 @@
 
 ## Protect
 
-| Feature                    | ID    | Ph  | Tier | Now                                                                                                                                                                                              |
-| -------------------------- | ----- | --- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Authorised capture         | PRO-1 | 2   | F    | ⛔ `isRecording = false`                                                                                                                                                                         |
-| Encrypted resumable upload | PRO-2 | 2   | P    | ❌                                                                                                                                                                                               |
-| Evidence Integrity Report  | PRO-3 | 2   | P    | ❌                                                                                                                                                                                               |
-| Evidence authorisation     | PRO-4 | 2   | F    | ❌                                                                                                                                                                                               |
-| Retention + deletion       | PRO-5 | 2   | F    | ❌                                                                                                                                                                                               |
-| Emergency profile          | PRO-6 | 1   | F    | 🟨 two encrypted fields, shown to the owner only; contact sharing is built (API and app) behind a flag that is off in every market; never run on a device (`specs/EMERGENCY_PROFILE.md`, KI-141) |
-| Sharing transparency       | PRO-7 | 1   | F    | 🟨 journey links only (1.11c): live links, opens, revoke, always-visible indicator; nothing else is shared yet                                                                                   |
-| Consent re-confirmation    | PRO-8 | 2   | F    | ❌                                                                                                                                                                                               |
-| Incident timeline          | PRO-9 | 1   | F    | ✅ list + timeline in the app, shareable; CSV/JSON export is audited (1.15a/b). No retention rule yet (KI-137)                                                                                   |
+| Feature                    | ID    | Ph  | Tier | Now                                                                                                                                                                                                                                  |
+| -------------------------- | ----- | --- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Authorised capture         | PRO-1 | 2   | F    | ⛔ `isRecording = false`                                                                                                                                                                                                             |
+| Encrypted resumable upload | PRO-2 | 2   | P    | ❌                                                                                                                                                                                                                                   |
+| Evidence Integrity Report  | PRO-3 | 2   | P    | ❌                                                                                                                                                                                                                                   |
+| Evidence authorisation     | PRO-4 | 2   | F    | ❌                                                                                                                                                                                                                                   |
+| Retention + deletion       | PRO-5 | 2   | F    | ❌                                                                                                                                                                                                                                   |
+| Emergency profile          | PRO-6 | 1   | F    | 🟨 two encrypted fields, shown to the owner only; contact sharing is built (API and app) behind a flag that is off in every market; never run on a device (`specs/EMERGENCY_PROFILE.md`, KI-141)                                     |
+| Sharing transparency       | PRO-7 | 1   | F    | 🟨 journey links only (1.11c): live links, opens, revoke, always-visible indicator; nothing else is shared yet                                                                                                                       |
+| Consent re-confirmation    | PRO-8 | 2   | F    | 🟨 the person is asked every 90 days, per contact, shown what each receives; an unanswered check never stops an alert, only pauses optional medical details after a month; never run on a device (`specs/CONSENT_RECONFIRMATION.md`) |
+| Incident timeline          | PRO-9 | 1   | F    | ✅ list + timeline in the app, shareable; CSV/JSON export is audited (1.15a/b). No retention rule yet (KI-137)                                                                                                                       |
 
 ## Recover
 
@@ -98,7 +98,7 @@
 
 ## Summary
 
-**60 requirements · 6 real · 33 partial · 2 mock · 19 absent.**
+**60 requirements · 6 real · 34 partial · 2 mock · 18 absent.**
 
 Most Phase 1 rows are 🟨 on purpose: the code and tests exist, but no real SMS or push account is connected and nothing has run on a
 device, so none may be called ✅ until the Phase 1 exit has been run ([`../audit/PHASE1_EXIT.md`](../audit/PHASE1_EXIT.md)).

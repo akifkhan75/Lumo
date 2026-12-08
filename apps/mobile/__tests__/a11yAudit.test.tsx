@@ -13,6 +13,8 @@ import AuthScreen from '../components/auth/AuthScreen';
 import SettingsScreen from '../components/settings/SettingsModal';
 import ProfileSharingScreen from '../components/ProfileSharingScreen';
 import AlarmScreen from '../components/AlarmScreen';
+import ContactReviewScreen from '../components/ContactReviewScreen';
+import ReviewStrip from '../components/ReviewStrip';
 import CancelPinScreen from '../components/CancelPinScreen';
 import CancelPinPad from '../components/CancelPinPad';
 import AlertSettingsScreen from '../components/settings/AlertSettings';
@@ -81,6 +83,8 @@ describe('the accessibility floor on the safety path (PLAT-2)', () => {
   it('sharing medical details', async () => { (api as any).getProfileSharing.mockResolvedValue({ sharing: [{ contactId: 'c1', fields: ['bloodType'] }] }); (api as any).getProfileAccessLog.mockResolvedValue({ reads: [] }); await show(<ProfileSharingScreen />, { settings }); report('Profile sharing'); });
   it('the cancel PIN setup', async () => { await show(<CancelPinScreen />, {}); report('Cancel PIN setup'); });
   it('the cancel PIN pad', async () => { await show(<CancelPinPad onFirst={() => undefined} onSecond={() => undefined} onDismiss={() => undefined} />, {}); report('Cancel PIN pad'); });
+  it('who can reach you', async () => { (api as any).getContactReview.mockResolvedValue({ alertsIncludePosition: true, needReview: 1, contacts: [{ id: 'c1', name: 'Maya', state: 'overdue', dueAt: T, lastConfirmedAt: T, profileFields: ['bloodType'], profilePaused: true }, { id: 'c2', name: 'Dad', state: 'ok', dueAt: T, lastConfirmedAt: T, profileFields: [], profilePaused: false }] }); await show(<ContactReviewScreen />, {}); report('Who can reach you'); });
+  it('the review nudge', async () => { await show(<ReviewStrip count={2} onPress={() => undefined} />, {}); report('Review nudge'); });
   it('the loud alarm', async () => { await show(<AlarmScreen />, {}); report('Alarm'); });
   it('settings: alerts, where the automatic triggers are switched', async () => { await show(<AlertSettingsScreen />, saved); report('Alert settings'); });
   it('settings: contacts', async () => { await show(<ContactSettingsScreen />, saved); report('Contact settings'); });
