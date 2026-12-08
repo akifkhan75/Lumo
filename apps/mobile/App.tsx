@@ -95,6 +95,8 @@ const DashboardScreen = () => {
   const handleActivateEmergency = useCallback(() => activate('manual'), [activate]);
   const handleShake = useCallback(() => activate('shake'), [activate]);
   const handleVoice = useCallback(() => activate('voice'), [activate]);
+  // The sequence detector (DET-4) has already judged this. Both "ask" and "count down" open the existing cancellable countdown (the app has no separate "are you OK?" prompt yet, KI-152);
+  // nobody is alerted until that countdown runs out.
   const handleCrash = useCallback(() => activate('crash'), [activate]);
 
   // Keep the emergency token fresh whenever the app opens signed in (PLAT-4), so an SOS never depends on the
@@ -161,7 +163,7 @@ const DashboardScreen = () => {
 
   useShakeDetector(handleShake, shakeEnabled);
   const { error: voiceError, isListening, clearError: clearVoiceError } = useVoiceActivation(handleVoice, voiceEnabled);
-  useAccidentDetector(handleCrash, accidentEnabled);
+  useAccidentDetector(handleCrash, accidentEnabled);  // the decision is not needed: the countdown it opens is the question
 
   // Read inside the effect below without making it a dependency. Saving
   // settings replaces this object, and an effect that both depends on it and

@@ -25,3 +25,4 @@ export * from './practice';
 export * from './watchdog';
 export * from './deviation';
 export * from './signals';
+export * from './motion';

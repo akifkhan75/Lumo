@@ -137,7 +137,9 @@ function actionFor(kind: SignalKind, band: Band, context: SignalContext): Action
     case 'audio_event':
       return band === 'high' ? 'CONFIRM' : band === 'medium' ? 'RAISE_SENSITIVITY' : 'LOG';
     case 'impact':
-      return band === 'high' ? (impactPlausible(context) ? 'COUNTDOWN' : 'CONFIRM') : 'LOG';
+      // High: a countdown only where a crash is plausible, else a question. Medium: a question where a crash is plausible (so a person lowered a band by earlier cancellations is
+      // still ASKED after a hard impact at vehicle speed, not silently ignored), else only logged.
+      return band === 'high' ? (impactPlausible(context) ? 'COUNTDOWN' : 'CONFIRM') : band === 'medium' && impactPlausible(context) ? 'CONFIRM' : 'LOG';
   }
 }
 

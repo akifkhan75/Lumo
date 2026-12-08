@@ -1360,8 +1360,21 @@ on a device.
 
 ## Found while building milestone 3.1 (the decision engine), 2026-12-08
 
-### 🟠 KI-150: the decision engine exists and nothing uses it
+### 🟠 KI-150: the decision engine is used by crash and fall only
 
 `decideSignals` (AI_SAFETY_SPEC §2) is built and tested, but the wake word and the crash detector still raise an SOS directly, so none of its guarantees (an unmeasured model does nothing, an audio event
 never escalates, a cancellation lowers sensitivity, every escalation is reconstructible) hold for the product yet. It has no threshold table and no model: until a detector is routed through it (milestone
 3.2) and thresholds are supplied, it decides nothing. Its provisional numbers (6 m/s impact plausibility, two cancellations in a day) are judgement.
+
+**Update (milestone 3.2):** the crash and fall detector now goes through it. The wake word (`useVoiceActivation`) still raises an SOS directly and has none of the engine's guarantees.
+
+### 🟠 KI-151: the crash and fall thresholds are judgement, not measurement
+
+Every number in `motion.ts` (peak levels, free-fall length, stillness band, confidence weights, band thresholds) is provisional and unmeasured; the tests are synthetic traces written to the rules, not recordings.
+There is no data on real falls, drops, rides or braking on real devices, so no detection or false-alarm rate may be quoted. The 50 Hz sampling's battery cost is unmeasured. Below about 16 Hz the detector abstains and
+crash detection silently does not happen. Foreground only. Fix: the evaluation harness and a consented data set (PHASE3_RESEARCH 3.3).
+
+### 🟠 KI-152: no speed, no "are you OK?" prompt, no stored cancellation count
+
+The detector is given no speed, so an impact can never count down; and the app has no separate "are you OK?" prompt, so both ask and countdown open the existing cancellable 10 s countdown.
+The count of the person's cancellations that lowers sensitivity is not stored or passed in. Until these exist, a crash candidate behaves as the old trigger did (a countdown), but from a far narrower pattern.

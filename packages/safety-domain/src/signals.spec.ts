@@ -93,7 +93,8 @@ describe('the table of AI_SAFETY_SPEC section 2, one signal at a time', () => {
     expect(at('impact', HIGH, FAST)).toBe('COUNTDOWN');
     expect(at('impact', HIGH, ctx())).toBe('CONFIRM'); // no speed known
     expect(at('impact', HIGH, ctx({ speedMps: CRASH_PLAUSIBLE_SPEED_MPS - 0.1 }))).toBe('CONFIRM');
-    expect(at('impact', MED, FAST)).toBe('LOG');
+    expect(at('impact', MED, FAST)).toBe('CONFIRM'); // plausible at vehicle speed: asks
+    expect(at('impact', MED, ctx())).toBe('LOG'); // no speed: only logged
     expect(at('impact', LOW, FAST)).toBe('LOG');
     expect(impactPlausible(ctx())).toBe(false);
   });
@@ -180,7 +181,7 @@ describe('every decision can be reconstructed', () => {
   it('carries each signal, its model and version, confidence, the thresholds used, and both bands', () => {
     const d = run([sig('impact', 0.85, { label: 'crash', modelId: 'seq-v1', context: FAST })], { regionId: 'PK' });
     expect(d.basis[0]).toMatchObject({ kind: 'impact', label: 'crash', modelId: 'seq-v1', confidence: 0.85, status: 'COUNTED', thresholds: { medium: 0.6, high: 0.9 }, band: 'medium', usedBand: 'medium' });
-    expect(d.action).toBe('LOG'); // medium impact is only logged
+    expect(d.action).toBe('CONFIRM'); // a medium impact at vehicle speed asks
   });
   it('explains an escalation in one line with no position, audio or text in it', () => {
     const d = run([sig('fall', 0.85, { label: 'free_fall' })]);
