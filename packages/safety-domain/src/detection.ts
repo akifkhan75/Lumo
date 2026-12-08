@@ -53,3 +53,16 @@ export function explainDetection(r: DetectionRecord): string {
   const what = parts.length > 0 ? parts.join('; ') : 'An automatic trigger fired';
   return `${what}.${r.promoted ? ' Two independent signals agreed.' : ''}${r.askedFirst ? ' You were asked first.' : ''}`;
 }
+
+const PLAIN: Record<SignalKind, string> = {
+  wake_word: 'your wake word was heard', distress_phrase: 'a call for help was heard', safeword: 'your safeword was heard', audio_event: 'a loud sound was heard', impact: 'a hard impact was felt', fall: 'a fall was detected',
+};
+
+/**
+ * What the PERSON sees on the emergency screen when an automatic trigger started it: plain words, no model id or number. The technical line is `explainDetection`.
+ * It says "may", not "was": a detector is a guess, and the screen has a Cancel right next to it.
+ */
+export function plainDetection(r: DetectionRecord): string {
+  const what = r.signals.length > 0 ? r.signals.map(s => PLAIN[s.kind]).join(' and ') : 'something that looked like an emergency';
+  return `Started automatically because ${what}. This may be a mistake.${r.askedFirst ? ' You were asked first.' : ''}`;
+}

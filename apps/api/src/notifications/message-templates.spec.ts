@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { alertBody, lateSentence, locationLine, pushBody, resolvedBody, voiceScript } from './message-templates';
+import { alertBody, baseLine, lateSentence, locationLine, pushBody, resolvedBody, voiceScript } from './message-templates';
 
 const NOW = Date.UTC(2026, 10, 18, 12, 30);
 const loc = (ageMs: number, accuracyM = 18) => ({ latitude: 33.6844, longitude: 73.0479, accuracyM, capturedAt: NOW - ageMs });
@@ -89,5 +89,30 @@ describe('lateSentence (docs/specs/OFFLINE_SOS.md)', () => {
   it('leaves an on-time message exactly as it was', () => {
     expect(alertBody('Sam', null, 0, 'sos')).toBe(alertBody('Sam', null, 0, 'sos', 0));
     expect(pushBody('Sam')).toBe('Sam asked Lumo to alert you.');
+  });
+});
+
+describe('an automatic detection is not worded as a request (docs/specs/DETECTION_RECORD.md)', () => {
+  it('says what the phone detected, that the alert was not cancelled, and that it may be a false alarm, in every channel', () => {
+    for (const [kind, what] of [['detected_fall', /may be a fall/], ['detected_crash', /hard impact or crash/]] as const) {
+      for (const text of [alertBody('Sam', null, NOW, kind), pushBody('Sam', kind), voiceScript('Sam', kind)]) {
+        expect(text).toMatch(what);
+        expect(text).toContain("Sam's phone detected");
+        expect(text).toContain('was not cancelled');
+        expect(text).toMatch(/false alarm/);
+        expect(text).not.toContain('asked Lumo to alert you');
+      }
+    }
+  });
+  it('a press and a safeword are still worded as the person asking', () => {
+    expect(alertBody('Sam', null, NOW, 'sos')).toContain('Sam asked Lumo to alert you.');
+    expect(baseLine('Sam', 'sos')).toBe('Sam asked Lumo to alert you.');
+  });
+  it('the check-in wording is unchanged per channel', () => {
+    expect(baseLine('Sam', 'missed_check_in', 'sms')).toContain('had a Lumo check-in due');
+    expect(baseLine('Sam', 'missed_check_in', 'push')).toBe('Sam has not answered a Lumo check-in.');
+  });
+  it('names no model, number, or detail: only what the phone detected', () => {
+    expect(alertBody('Sam', null, NOW, 'detected_fall')).not.toMatch(/motion-rules|confidence|threshold|0\.\d/);
   });
 });

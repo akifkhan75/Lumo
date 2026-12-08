@@ -662,3 +662,33 @@ describe('the detection record (docs/specs/DETECTION_RECORD.md)', () => {
     expect(((await row(first.body.id)).detection as { action: string }).action).toBe('COUNTDOWN');
   });
 });
+
+describe('what a contact is told about an automatic trigger', () => {
+  const sentBody = async (id: string) => {
+    sms.calls = [];
+    await incidents.dispatch(id, new Date(Date.now() + 60_000));
+    const a = (await attemptsOf(id)).find((x) => x.channel === 'sms')!;
+    await worker.send(a.id);
+    return sms.calls[0].body;
+  };
+
+  it('a fall or a crash that nobody cancelled says what was detected, not that the person asked', async () => {
+    const o = await owner('wording1', { sms: true });
+    for (const [trigger, what] of [['fall', /may be a fall/], ['crash', /hard impact or crash/]] as const) {
+      const r = await sos(o.token, key(), body({ triggerType: trigger })).expect(201);
+      const text = await sentBody(r.body.id);
+      expect(text).toMatch(what);
+      expect(text).toContain('was not cancelled');
+      expect(text).not.toContain('asked Lumo to alert you');
+    }
+  });
+
+  it('a press, a safeword and a shake are still worded as the person asking', async () => {
+    const o = await owner('wording2', { sms: true });
+    for (const trigger of ['manual', 'safeword', 'shake', 'voice']) {
+      const r = await sos(o.token, key(), body({ triggerType: trigger })).expect(201);
+      const text = trigger === 'manual' ? await (async () => { sms.calls = []; await worker.send((await attemptsOf(r.body.id)).find((x) => x.channel === 'sms')!.id); return sms.calls[0].body; })() : await sentBody(r.body.id);
+      expect(text).toContain('asked Lumo to alert you');
+    }
+  });
+});

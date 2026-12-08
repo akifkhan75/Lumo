@@ -53,13 +53,13 @@ export function quietSentence(senderName: string, q: QuietFact | null): string {
  * understood, and nothing here asks the listener to press anything (a call is not an acknowledgement).
  */
 export function voiceScript(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null, duress = false, deviationMinutes: number | null = null): string {
-  const what = kind === 'missed_check_in' ? `${senderName} has not answered a Lumo check-in.` : `${senderName} asked Lumo to alert you.`;
+  const what = baseLine(senderName, kind, 'voice');
   return `This is an automated call from Lumo. ${what}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)}${deviationSentence(senderName, deviationMinutes)} ${duress ? DURESS_SPOKEN : 'Please check your messages or call them.'} This message is automated and cannot take a reply.`;
 }
 
 /** The push notification text. Ids and the sender's name only: it crosses third parties and shows on a lock screen. */
 export function pushBody(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null, duress = false, deviationMinutes: number | null = null): string {
-  const base = kind === 'missed_check_in' ? `${senderName} has not answered a Lumo check-in.` : `${senderName} asked Lumo to alert you.`;
+  const base = baseLine(senderName, kind, 'push');
   return `${base}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)}${deviationSentence(senderName, deviationMinutes)}${duress ? ` ${DURESS_LINE}` : ''}`;
 }
 
@@ -90,16 +90,32 @@ export function locationLine(loc: AlertLocation, now: number): string {
     : `Location (${how}): ${where}`;
 }
 
-export type AlertKind = 'sos' | 'missed_check_in';
+/**
+ * `detected_fall` and `detected_crash`: an AUTOMATIC trigger fired and was not cancelled. The person did not "ask" for anything, so the words must not say they did (docs/specs/DETECTION_RECORD.md).
+ * They say what the phone detected, that it is a detector's guess, and that the person may be unable to respond: a contact weighs it as what it is.
+ */
+export type AlertKind = 'sos' | 'missed_check_in' | 'detected_fall' | 'detected_crash';
+
+/** The first sentence of every alert, in every channel, so SMS, push and voice cannot drift apart. */
+export function baseLine(senderName: string, kind: AlertKind, channel: 'sms' | 'push' | 'voice' = 'sms'): string {
+  switch (kind) {
+    case 'missed_check_in':
+      return channel === 'sms' ? `${senderName} had a Lumo check-in due and has not answered it. They may have forgotten or have no signal.` : `${senderName} has not answered a Lumo check-in.`;
+    case 'detected_fall':
+      return `${senderName}'s phone detected what may be a fall, and the alert was not cancelled. It may be a false alarm, or they may be unable to respond.`;
+    case 'detected_crash':
+      return `${senderName}'s phone detected what may be a hard impact or crash, and the alert was not cancelled. It may be a false alarm, or they may be unable to respond.`;
+    default:
+      return `${senderName} asked Lumo to alert you.`;
+  }
+}
 
 /**
  * A missed check-in is NOT someone asking for help: they had a check-in due and did not answer. The words say exactly that and no
  * more (they may simply have forgotten, or have no signal), so a contact weighs it as what it is.
  */
 export function alertBody(senderName: string, location: AlertLocation | null = null, now: number = Date.now(), kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null, duress = false, deviationMinutes: number | null = null): string {
-  const base = kind === 'missed_check_in'
-    ? `${senderName} had a Lumo check-in due and has not answered it. They may have forgotten or have no signal.`
-    : `${senderName} asked Lumo to alert you.`;
+  const base = baseLine(senderName, kind, 'sms');
   const where = location ? ` ${locationLine(location, now)}.` : ' Their location was not available.';
   return `${base}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)}${deviationSentence(senderName, deviationMinutes)}${duress ? ` ${DURESS_LINE}` : ''}${where} This is an automated message and replies are not read.`;
 }

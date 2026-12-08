@@ -1403,7 +1403,7 @@ restart loop's battery cost is unmeasured. Fix: 3.4b, then a measured set (EVALU
 
 ## Found while building milestone 3.7a (the detection record), 2026-12-08
 
-### 🟠 KI-155: the record is stored, but nobody is shown it and contacts are not told how it was detected
+### 🟠 KI-155: the record is a claim by the device; the contact wording is untested with real people
 
-Each automatic escalation now records which signals, model and version, confidence and thresholds raised it (`specs/DETECTION_RECORD.md`), so it is reconstructible by a reviewer. But the app does not show the owner `explainDetection` after an alert, **contacts' messages do not say how
-it was detected** (explainable notifications are not built; the wording needs care for SMS length and so a duress incident reveals nothing different), and the record is only as honest as the device that sent it (a modified app could claim any confidence; nothing decides on it). A resumed SOS carries no record. The thresholds recorded are the provisional ones.
+Each automatic escalation records which signals, model and version, confidence and thresholds raised it (`specs/DETECTION_RECORD.md`), the person is told on the emergency screen in plain words, and contacts are told when a fall or crash fired and was not cancelled (not "X asked Lumo to alert you"). Open: the server checks the record's shape, **not that the numbers are true**
+(a modified app could claim any confidence; nothing decides on it); the contact wording ("may be a false alarm, or they may be unable to respond") is a judgement not reviewed by counsel or tried with real contacts, and shake and voice triggers still read as the person asking; a resumed SOS sends no record; the thresholds recorded are the provisional ones.

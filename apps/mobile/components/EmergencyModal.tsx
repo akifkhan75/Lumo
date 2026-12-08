@@ -5,6 +5,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import CancelPinPad from './CancelPinPad';
 import { cancelPinIsSet } from '../services/cancelPin';
 import { UserSettings, DetectionRecord } from '../types';
+import { plainDetection } from '@lumo/safety-domain';
 import { getSelfDefenseTips } from '../services/apiService';
 import { IconArrowLeft, IconVolumeUp, IconZap } from '../constants';
 import { emergencyNumbersFor, PROFILES, resolveRegion } from '@lumo/region-profiles';
@@ -56,6 +57,14 @@ const Description = styled(Text)`
   margin-top: 8px;
   font-size: 16px;
   color: rgba(255, 255, 255, 0.8);
+  max-width: 90%;
+`;
+
+const Why = styled(Text)`
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
   max-width: 90%;
 `;
 
@@ -397,6 +406,7 @@ const EmergencyScreen = () => {
           <Subtitle>SOS</Subtitle>
           <Title accessibilityRole="header" accessibilityLiveRegion="polite">{title}</Title>
           <Description accessibilityLiveRegion="polite">{description}</Description>
+          {detection ? <Why>{plainDetection(detection)}</Why> : null}
         </TitleContainer>
       </Header>
 
