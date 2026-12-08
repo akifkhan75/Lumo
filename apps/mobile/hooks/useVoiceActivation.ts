@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NativeModules } from 'react-native';
+import { voiceBus } from '../services/voiceBus';
 import { PROVISIONAL_SPEECH_THRESHOLDS, decideSignals, speechSignals, type SignalDecision, type SignalKind } from '@lumo/safety-domain';
 
 // The matching moved to @lumo/safety-domain (speech.ts, docs/specs/SPEECH_TRIGGERS.md) so it is pure, tested, and judged by the same decision engine as the crash detector.
@@ -65,8 +66,12 @@ export const useVoiceActivation = (
             // Every alternative the recogniser returns, best first: a coined wake word is often ranked second or third. The pure matcher
             // turns them into signals and the decision engine decides; a confident-looking transcript is not, by itself, a reason to alert anyone.
             const alternatives: string[] = Array.isArray(e?.value) ? e.value.filter((v: unknown) => typeof v === 'string') : [];
+            if (alternatives.length === 0) return;
+            voiceBus.publish(alternatives);
+            // The safeword test screen is open: it may listen, and NOTHING may be raised, so saying the word to try it cannot start a real emergency.
+            if (voiceBus.isSuspended()) return;
             const now = Date.now();
-            if (alternatives.length === 0 || now < quietUntilRef.current) return;
+            if (now < quietUntilRef.current) return;
             const decision = decideSignals({
                 signals: speechSignals(alternatives, { safeword: safewordRef.current, at: now, context: { sessionActive: false, isNight: false } }),
                 thresholds: PROVISIONAL_SPEECH_THRESHOLDS,
@@ -106,6 +111,7 @@ export const useVoiceActivation = (
             try {
                 await Voice.start('en-US');
                 if (disposed) return;
+                voiceBus.setListening(true);
                 setIsListening(true);
                 setError(null);
             } catch (e: any) {
@@ -135,6 +141,7 @@ export const useVoiceActivation = (
 
         return () => {
             disposed = true;
+            voiceBus.setListening(false);
             if (restartTimer) clearTimeout(restartTimer);
             try {
                 Voice.destroy().then(Voice.removeAllListeners).catch((e: any) => console.error("Error destroying voice listener", e));

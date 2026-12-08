@@ -154,6 +154,7 @@ const SettingsScreen = () => {
                 {profileSharingAvailable ? <SettingItem icon={<IconProfile size={24} color="#16a34a" />} title="Share medical details" description="Choose who sees your blood type and allergies during an alert" onPress={() => (navigation as any).navigate('ProfileSharing', { settings: currentSettings })} /> : null}
                 <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Cancel PIN" description="Ask for a PIN to cancel an alert" onPress={() => (navigation as any).navigate('CancelPin')} />
                 <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Practise an emergency" description="Try the SOS path. Nobody is contacted" onPress={() => (navigation as any).navigate('Practice', { settings: currentSettings })} />
+                <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Safeword" description="A word that starts an alert. Set it, test it, remove it" onPress={() => (navigation as any).navigate('Safeword')} />
                 {__DEV__ && <SettingItem icon={<IconAlert size={24} color="#92400e" />} title="Record a motion trace (developer)" description="For testing crash detection. Motion only; not in release builds" onPress={() => (navigation as any).navigate('TraceRecorder')} />}
                 <View style={{marginTop: 16, borderTopWidth: 1, borderColor: '#e5e7eb', paddingTop: 8}} />
                 <SettingItem icon={<IconLogout size={24} color="#16a34a" />} title="Logout" description="Click here to logout" onPress={() => {
