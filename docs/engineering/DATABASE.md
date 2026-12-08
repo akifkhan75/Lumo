@@ -243,6 +243,14 @@ development and must be removed before any public build.
 
 `EmergencyIncident.detection` (JSONB, nullable): how an automatic trigger decided (`DetectionRecord`: `v`, `action`, `askedFirst`, `promoted`, up to 4 signals of kind, label, model id with version, confidence, band, used band, and the thresholds in force). Rebuilt on the server from a whitelist; null for a press. Categories and numbers only: no audio, transcript, position or sensor data. See `specs/DETECTION_RECORD.md`.
 
+## Hazard moderation
+
+`HazardReport.moderation` (`VISIBLE` or `HIDDEN`, default `VISIBLE`) and `HazardFlag` (report, user, a reason from a fixed list, a time; unique per report and user; cascades). Three distinct flags set `HIDDEN`: never served, never deleted. `HazardReport.description` is still a required column but holds an empty string for new reports and is **never served**. See `specs/HAZARD_MODERATION.md`.
+
+## Hazard nearby index
+
+`HazardReport (latitude, longitude)` (migration `hazard_nearby_index`): the nearby query pre-filters on a bounding box before checking exact distance. See `specs/HAZARD_NEARBY.md`.
+
 ## Indexes and performance
 
 Beyond the implicit ones (primary keys, the unique index on `User.email`,

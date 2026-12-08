@@ -1,4 +1,4 @@
-import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, ContactReview, FeatureConfig, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
+import { UserSettings, HazardReport, HazardFlagReason, NearbyHazardPage, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, ContactReview, FeatureConfig, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
 
 export interface AuthResponse {
   user: PersonalInfo;
@@ -453,6 +453,15 @@ export class ApiClient {
     return this.send(`/api/v1/hazard-reports${query}`, { headers: this.getHeaders() });
   }
 
+  /** Reports within a radius of a point, newest first (PREV-2). */
+  async getNearbyHazardReports(q: { latitude: number; longitude: number; radiusM?: number; limit?: number; cursor?: string }): Promise<NearbyHazardPage> {
+    const params = new URLSearchParams({ lat: String(q.latitude), lng: String(q.longitude) });
+    if (q.radiusM !== undefined) params.set('radiusM', String(q.radiusM));
+    if (q.limit !== undefined) params.set('limit', String(q.limit));
+    if (q.cursor !== undefined) params.set('cursor', q.cursor);
+    return this.send(`/api/v1/hazard-reports/nearby?${params.toString()}`, { headers: this.getHeaders() });
+  }
+
   async reportHazard(details: CreateHazardReportInput): Promise<HazardReport> {
     return this.send('/api/v1/hazard-reports', {
       method: 'POST',
@@ -461,10 +470,21 @@ export class ApiClient {
     });
   }
 
-  async confirmHazardReport(id: string): Promise<HazardReport> {
+  /** Confirm a condition you are standing in front of: the server checks the position is near the place and does not keep it. */
+  async confirmHazardReport(id: string, at: { latitude: number; longitude: number }): Promise<HazardReport> {
     return this.send(`/api/v1/hazard-reports/${id}/confirm`, {
       method: 'POST',
-      headers: this.getHeaders(),
+      headers: this.getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(at),
+    });
+  }
+
+  /** Flag a report with a reason from a fixed list. Three different people hide it pending review. */
+  async flagHazardReport(id: string, reason: HazardFlagReason): Promise<{ flagged: true }> {
+    return this.send(`/api/v1/hazard-reports/${id}/flag`, {
+      method: 'POST',
+      headers: this.getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ reason }),
     });
   }
 

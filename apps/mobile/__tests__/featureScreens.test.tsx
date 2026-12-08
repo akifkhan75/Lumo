@@ -273,89 +273,158 @@ describe('Feature and Modal Screens', () => {
       return testRenderer;
     };
 
-    it('says there are no reports rather than inventing examples', async () => {
-      (apiService.getHazardReports as jest.Mock).mockResolvedValue([]);
+    // The view READS the position and never asks on its own: a granted permission and a fix make it load; anything else must show NOTHING from the server.
+    const withPosition = (granted = true) => {
+      const Location = require('expo-location');
+      Location.getForegroundPermissionsAsync.mockResolvedValue(granted ? { status: 'granted', granted: true, canAskAgain: true } : { status: 'undetermined', granted: false, canAskAgain: true });
+      Location.watchPositionAsync.mockImplementation(async (_o: unknown, cb: (l: unknown) => void) => {
+        cb({ coords: { latitude: 33.6844, longitude: 73.0479, accuracy: 12 }, timestamp: Date.now() });
+        return { remove: jest.fn() };
+      });
+    };
+    const empty = { radiusM: 2000, truncated: false, nextCursor: null, reports: [] };
+    const nearbyReport = (over: Record<string, unknown> = {}) => ({
+      id: 'report-1', type: 'POOR_LIGHTING', source: 'COMMUNITY', description: 'Streetlight out on the footbridge',
+      coordinates: { latitude: 51.5074, longitude: -0.1278, accuracyMetres: 12 },
+      reportedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), expiresAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
+      confirmationCount: 1, influencesRouting: false, distanceM: 450, ageMinutes: 2880, confidence: 'unconfirmed', ...over,
+    });
+    const page = (...reports: unknown[]) => ({ ...empty, reports });
+    const unmount = (r: any) => act(() => { r.unmount(); });
 
-      const testRenderer = await openHazardReports();
-      const text = JSON.stringify(testRenderer.toJSON());
+    it('asks the server about the person\'s own position, not the whole world', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(empty);
+      const r = await openHazardReports();
+      expect(apiService.getNearbyHazardReports).toHaveBeenCalledWith({ latitude: 33.6844, longitude: 73.0479 });
+      expect(apiService.getHazardReports).not.toHaveBeenCalled();
+      unmount(r);
+    });
 
+    it('says there are no reports rather than inventing examples, and that nobody having reported is not the same as nothing being wrong', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(empty);
+      const r = await openHazardReports();
+      const text = JSON.stringify(r.toJSON());
       expect(text).toContain('No reports.');
-      // The two fabricated rows this view used to ship with.
+      expect(text).toContain('it means nobody has reported it here');
       expect(text).not.toContain('Elm Street Park');
       expect(text).not.toContain('Downtown Station');
-
-      act(() => {
-        testRenderer.unmount();
-      });
+      unmount(r);
     });
 
-    it('renders a report with its age and confirmation count, and no severity', async () => {
-      (apiService.getHazardReports as jest.Mock).mockResolvedValue([
-        {
-          id: 'report-1',
-          type: 'POOR_LIGHTING',
-          source: 'COMMUNITY',
-          description: 'Streetlight out on the footbridge',
-          coordinates: { latitude: 51.5074, longitude: -0.1278, accuracyMetres: 12 },
-          reportedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-          expiresAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
-          confirmationCount: 1,
-          influencesRouting: false,
-        },
-      ]);
-
-      const testRenderer = await openHazardReports();
-      const text = JSON.stringify(testRenderer.toJSON());
-
+    it('renders a report with its distance, age and a confidence label, and no severity', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(page(nearbyReport()));
+      const r = await openHazardReports();
+      const text = JSON.stringify(r.toJSON());
       expect(text).toContain('Lighting out');
+      expect(text).toContain('450 m away');
       expect(text).toContain('reported 2 days ago');
-      expect(text).toContain('1 confirmation');
+      expect(text).toContain('1 confirmation, not enough to act on');
       expect(text).toContain('Unconfirmed');
-      expect(text.toLowerCase()).not.toContain('severity');
-
-      act(() => {
-        testRenderer.unmount();
-      });
+      expect(text.toLowerCase()).not.toMatch(/severity|risk|dangerous|unsafe/);
+      unmount(r);
     });
 
-    it('does not mark an unconfirmed report as acted upon', async () => {
-      (apiService.getHazardReports as jest.Mock).mockResolvedValue([
-        {
-          id: 'report-2',
-          type: 'OBSTRUCTED_PATH',
-          source: 'COMMUNITY',
-          description: 'Scaffolding across the pavement',
-          coordinates: { latitude: 51.5, longitude: -0.1, accuracyMetres: null },
-          reportedAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 86400000).toISOString(),
-          confirmationCount: 5,
-          influencesRouting: true,
-        },
-      ]);
+    const press = (r: any, label: RegExp) => act(async () => {
+      r.root.findAll((n: any) => typeof n.props.accessibilityLabel === 'string' && label.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function')[0].props.onPress();
+      await Promise.resolve();
+    });
 
-      const testRenderer = await openHazardReports();
-      const text = JSON.stringify(testRenderer.toJSON());
+    it('a report can be flagged with a reason from a fixed list, and says only that it was sent', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(page(nearbyReport()));
+      (apiService.flagHazardReport as jest.Mock).mockResolvedValue({ flagged: true });
+      const r = await openHazardReports();
+      expect(JSON.stringify(r.toJSON())).not.toContain('Streetlight out'); // no free text is shown
+      await press(r, /Flag this report as a problem/);
+      const text = JSON.stringify(r.toJSON());
+      for (const label of ['It is wrong or out of date', 'It is not a condition of a place', 'It points at a person', 'It is abusive or false', 'Something else']) expect(text).toContain(label);
+      await press(r, /Flag: It points at a person/);
+      expect(apiService.flagHazardReport).toHaveBeenCalledWith('report-1', 'names_a_person');
+      expect(JSON.stringify(r.toJSON())).toContain('Your flag was sent');
+      unmount(r);
+    });
 
-      expect(text).toContain('5 confirmations');
+    it('a refused flag shows the server\'s reason, never a success', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(page(nearbyReport()));
+      (apiService.flagHazardReport as jest.Mock).mockRejectedValue(new Error('Your account is too new to take part yet. Try again in 2 days.'));
+      const r = await openHazardReports();
+      await press(r, /Flag this report as a problem/);
+      await press(r, /Flag: Something else/);
+      const text = JSON.stringify(r.toJSON());
+      expect(text).toContain('too new to take part yet');
+      expect(text).not.toContain('Your flag was sent');
+      unmount(r);
+    });
+
+    it('a report nobody else has confirmed is one person\'s observation, said as such', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(page(nearbyReport({ confirmationCount: 0 })));
+      const r = await openHazardReports();
+      expect(JSON.stringify(r.toJSON())).toContain("One person's observation, not confirmed");
+      unmount(r);
+    });
+
+    it('labels a confirmed report and a verified one differently, and shows distance in km when far', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue(page(
+        nearbyReport({ id: 'a', confirmationCount: 5, influencesRouting: true, confidence: 'confirmed', distanceM: 1500 }),
+        nearbyReport({ id: 'b', source: 'OFFICIAL_FEED', confirmationCount: 0, influencesRouting: true, confidence: 'verified', distanceM: 90 }),
+      ));
+      const r = await openHazardReports();
+      const text = JSON.stringify(r.toJSON());
+      expect(text).toContain('Confirmed by 5 people');
+      expect(text).toContain('1.5 km away');
+      expect(text).toContain('From a verified source');
+      expect(text).toContain('90 m away');
       expect(text).not.toContain('Unconfirmed');
+      unmount(r);
+    });
 
-      act(() => {
-        testRenderer.unmount();
-      });
+    it('says when there are more reports than it can show, instead of implying it showed everything', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue({ ...page(nearbyReport()), truncated: true, nextCursor: 'x' });
+      const r = await openHazardReports();
+      const text = JSON.stringify(r.toJSON());
+      expect(text).toContain('more reports in this area than Lumo can show at once');
+      expect(text).toContain('Only the newest reports are shown');
+      unmount(r);
+    });
+
+    it('with no permission it asks only on a tap, and shows NOTHING from the server', async () => {
+      withPosition(false);
+      const r = await openHazardReports();
+      const text = JSON.stringify(r.toJSON());
+      expect(text).toContain('needs your position');
+      expect(apiService.getNearbyHazardReports).not.toHaveBeenCalled();
+      expect(apiService.getHazardReports).not.toHaveBeenCalled();
+      const Location = require('expo-location');
+      expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+      const ask = r.root.findAll((n: any) => n.props.accessibilityLabel && /Allow Lumo to read your position/.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function')[0];
+      await act(async () => { ask.props.onPress(); await Promise.resolve(); });
+      expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+      unmount(r);
     });
 
     it('surfaces a load failure instead of an empty list', async () => {
-      (apiService.getHazardReports as jest.Mock).mockRejectedValue(new Error('offline'));
-
-      const testRenderer = await openHazardReports();
-      const text = JSON.stringify(testRenderer.toJSON());
-
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockRejectedValue(new Error('offline'));
+      const r = await openHazardReports();
+      const text = JSON.stringify(r.toJSON());
       expect(text).toContain('Could not load reports.');
       expect(text).not.toContain('No reports.');
+      unmount(r);
+    });
 
-      act(() => {
-        testRenderer.unmount();
-      });
+    it('a malformed response is "no reports", never a crash', async () => {
+      withPosition();
+      (apiService.getNearbyHazardReports as jest.Mock).mockResolvedValue({ nonsense: true });
+      const r = await openHazardReports();
+      expect(JSON.stringify(r.toJSON())).toContain('No reports.');
+      unmount(r);
     });
   });
 

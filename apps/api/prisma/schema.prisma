@@ -44,6 +44,7 @@ model User {
   profileAccesses     ProfileAccess[]      @relation("ProfileOwner")
   hazardReports       HazardReport[] // conditions this user has reported
   hazardConfirmations HazardConfirmation[] // reports this user has confirmed
+  hazardFlags         HazardFlag[] // reports this user has flagged
 
   sessions           SafetySession[]
   incidents          EmergencyIncident[]
@@ -113,6 +114,12 @@ model TrustedContact {
 // field of any kind — see docs/adr/0010-hazard-reports-replace-danger-zones.md.
 // A severity attached to an area is the redlining primitive, and no amount of
 // moderation policy undoes a schema that invites it.
+// A report that enough different people flagged is HIDDEN pending a review (docs/specs/HAZARD_MODERATION.md): never served, never deleted. There is no review tool yet.
+enum HazardModeration {
+  VISIBLE
+  HIDDEN
+}
+
 enum HazardType {
   POOR_LIGHTING
   OBSTRUCTED_PATH
@@ -148,11 +155,14 @@ model HazardReport {
 
   reportedAt DateTime @default(now())
 
+  moderation HazardModeration @default(VISIBLE)
+
   // Decay is mandatory, not a cleanup job. A condition reported months ago is
   // not evidence about today, and findMany filters on this column.
   expiresAt DateTime
 
   confirmations HazardConfirmation[]
+  flags         HazardFlag[]
 
   userId String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -164,6 +174,9 @@ model HazardReport {
   // The list query filters on expiry and orders by recency.
   @@index([expiresAt])
   @@index([reportedAt])
+  // The nearby query pre-filters on a bounding box (docs/specs/HAZARD_NEARBY.md).
+  @@index([latitude, longitude])
+  @@index([moderation])
 }
 
 // One row per person per report, so a confirmation count cannot be inflated by
@@ -178,6 +191,22 @@ model HazardConfirmation {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  createdAt DateTime @default(now())
+
+  @@unique([reportId, userId])
+  @@index([userId])
+}
+
+// A person's flag on a report, with a reason from a fixed list (never free text). One per person per report. Three distinct flags hide the report pending review.
+model HazardFlag {
+  id       String       @id @default(uuid())
+  reportId String
+  report   HazardReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  reason    String
   createdAt DateTime @default(now())
 
   @@unique([reportId, userId])

@@ -125,7 +125,7 @@ export interface HazardReport {
   id: string;
   type: HazardType;
   source: HazardReportSource;
-  description: string;
+  // No free text: a report is a type and a place (KI-29, docs/specs/HAZARD_MODERATION.md).
   coordinates: HazardCoordinates;
   reportedAt: string;
   expiresAt: string;
@@ -138,9 +138,38 @@ export interface HazardReport {
   influencesRouting: boolean;
 }
 
+/** A label, never a score: who said it and how many people (docs/specs/HAZARD_NEARBY.md). */
+export type HazardConfidence = 'verified' | 'confirmed' | 'unconfirmed';
+
+/** A report from the nearby query: the report, plus how far, how old, and a confidence label. */
+export interface NearbyHazardReport extends HazardReport {
+  /** Metres from the point asked about, rounded to 10. */
+  distanceM: number;
+  ageMinutes: number;
+  confidence: HazardConfidence;
+}
+
+export interface NearbyHazardPage {
+  radiusM: number;
+  /** More reports sat in the area than the server examined: zoom in. It never claims to have shown everything. */
+  truncated: boolean;
+  nextCursor: string | null;
+  reports: NearbyHazardReport[];
+}
+
+/** Why a person flags a report: a fixed list, never free text. */
+export type HazardFlagReason = 'inaccurate' | 'not_a_condition' | 'names_a_person' | 'abusive' | 'other';
+export const HAZARD_FLAG_REASON_LABELS: Record<HazardFlagReason, string> = {
+  inaccurate: 'It is wrong or out of date',
+  not_a_condition: 'It is not a condition of a place',
+  names_a_person: 'It points at a person',
+  abusive: 'It is abusive or false',
+  other: 'Something else',
+};
+
 export interface CreateHazardReportInput {
+  /** A condition of a place only; what people did is refused by the server. */
   type: HazardType;
-  description: string;
   latitude: number;
   longitude: number;
   accuracyMetres?: number;

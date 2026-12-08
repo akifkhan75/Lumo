@@ -23,7 +23,6 @@ describe('HazardReportsController', () => {
     const req = { user: { id: 'user-123' } };
     const body: CreateHazardReportDto = {
       type: 'POOR_LIGHTING' as any,
-      description: 'Streetlight out',
       latitude: 51.5074,
       longitude: -0.1278,
       accuracyMetres: 9,
@@ -40,9 +39,9 @@ describe('HazardReportsController', () => {
     const req = { user: { id: 'user-123' } };
     service.confirm.mockResolvedValue({ id: 'report-1', confirmationCount: 2 });
 
-    const result = await controller.confirm(req, 'report-1');
+    const result = await controller.confirm(req, 'report-1', { latitude: 1, longitude: 2 });
 
     expect(result).toEqual({ id: 'report-1', confirmationCount: 2 });
-    expect(service.confirm).toHaveBeenCalledWith('report-1', 'user-123');
+    expect(service.confirm).toHaveBeenCalledWith('report-1', 'user-123', { latitude: 1, longitude: 2 });
   });
 });
