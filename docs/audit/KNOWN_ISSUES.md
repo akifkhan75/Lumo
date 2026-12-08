@@ -1340,3 +1340,11 @@ The log-privacy test found two real leaks (an unexpected error's message, which 
 both are fixed and the test now guards every path it exercises. It guards only those paths: a new log call that formats a request body or an error message into a line is not caught
 unless a scenario reaches it, so a reviewer must still look. **The page line exists but nothing matches it**, so `ALL_CHANNELS_FAILED` for a real person reaches no human today (EXTERNAL_SETUP).
 There are no dashboards, no latency or error-rate alerts, and no client-side signals. The report cannot show upload failure (not built) and says null, not zero.
+
+## Found while building milestone 3.1 (the decision engine), 2026-12-08
+
+### 🟠 KI-150: the decision engine exists and nothing uses it
+
+`decideSignals` (AI_SAFETY_SPEC §2) is built and tested, but the wake word and the crash detector still raise an SOS directly, so none of its guarantees (an unmeasured model does nothing, an audio event
+never escalates, a cancellation lowers sensitivity, every escalation is reconstructible) hold for the product yet. It has no threshold table and no model: until a detector is routed through it (milestone
+3.2) and thresholds are supplied, it decides nothing. Its provisional numbers (6 m/s impact plausibility, two cancellations in a day) are judgement.
