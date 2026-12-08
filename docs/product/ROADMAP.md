@@ -57,6 +57,9 @@ device reveals nothing · evidence survives an attacker holding the unlocked pho
 
 ## Phase 3 — AI safety intelligence
 
+> **Spike done 2026-12-08:** [`../specs/PHASE3_RESEARCH.md`](../specs/PHASE3_RESEARCH.md) says what is buildable now (the decision engine, a rule-based crash and fall sequence detector), what must be measured
+> first (everything that makes a claim), and what it needs from the owner (a wake-word licence decision, languages, a data-collection and consent plan, devices).
+
 `DET-4…DET-7`
 
 Research spike, then: on-device wake word · distress phrases and safeword · audio-event
