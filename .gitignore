@@ -149,3 +149,6 @@ pnpm-debug.log*
 # Vercel
 .vercel
 .env*.local
+
+# Evaluation data: consented recordings and sensor traces. NEVER commit (docs/specs/EVALUATION_PROTOCOL.md)
+eval-data/
