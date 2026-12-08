@@ -101,6 +101,8 @@ path stays as it is, labelled unvalidated, and no new wake-word claim is made.**
 
 ## 6. What this spike needs from the owner
 
+> **Answered 2026-12-08, see [ADR-0015](../adr/0015-phase-3-owner-decisions.md):** open-source wake word (and the research found the pre-trained openWakeWord models are non-commercial, so we train our own head), English only, a staged consented data protocol ([`EVALUATION_PROTOCOL.md`](EVALUATION_PROTOCOL.md)), an iPhone X and a low-end Android.
+
 1. **A commercial wake-word licence (Porcupine): acceptable or not?** It means an account, an AccessKey in the build, and a licence review. If not, the open path is a port we maintain.
 2. **Languages at launch** (English and Urdu are in the enabled profiles): each unmeasured one ships with the feature off.
 3. **Data collection:** are you willing to run a consented recording and sensor-trace collection, and under what retention and ethics terms (counsel)? Without it, 3.3 onward are claims-free engineering only.

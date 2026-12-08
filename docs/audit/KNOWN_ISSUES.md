@@ -1378,3 +1378,11 @@ crash detection silently does not happen. Foreground only. Fix: the evaluation h
 
 The detector is given no speed, so an impact can never count down; and the app has no separate "are you OK?" prompt, so both ask and countdown open the existing cancellable 10 s countdown.
 The count of the person's cancellations that lowers sensitivity is not stored or passed in. Until these exist, a crash candidate behaves as the old trigger did (a countdown), but from a far narrower pattern.
+
+## Found while starting milestone 3.3 (the evaluation harness), 2026-12-08
+
+### 🟠 KI-153: no data exists, and the way to collect it is not built
+
+`scripts/eval-motion.mjs` runs the real detector over labelled traces and refuses to imply a claim under 30 per group, but **there are no traces**: the dev-only trace recorder (3.3b) is not built, so nothing can be collected yet. The wake word has no
+evaluation path at all: the open-source route needs our own trained model (the pre-trained openWakeWord phrase models are CC BY-NC-SA, so non-commercial), a native ONNX integration and a TTS whose terms permit training use, none of which exist. The Apache
+status of the backbone and the TTS terms are unread (ADR-0015). Voice collection from anyone but the owner waits on counsel.
