@@ -24,3 +24,4 @@ export * from './geo';
 export * from './practice';
 export * from './watchdog';
 export * from './signals';
+export * from './motion';
