@@ -29,7 +29,7 @@ type Phase = 'consent' | 'pick' | 'countdown' | 'recording' | 'done';
 
 /**
  * DEV BUILDS ONLY (docs/specs/EVALUATION_PROTOCOL.md, stage 1): records 10 s of accelerometer for a labelled scenario so the evaluation harness has data.
- * It is registered and linked only when `__DEV__` is true. It records motion ONLY: no sound, no location, no name. Nothing is stored by the app or sent anywhere;
+ * It is registered and linked only in a development build or an internal test build that sets EXPO_PUBLIC_TRACE_RECORDER=1 (services/devTools.ts); never in `production`. It records motion ONLY: no sound, no location, no name. Nothing is stored by the app or sent anywhere;
  * the person shares the file themselves (the share sheet), and the consent text must be agreed to, each time the screen is opened.
  */
 export default function TraceRecorderScreen() {
