@@ -1395,9 +1395,8 @@ status of the backbone and the TTS terms are unread (ADR-0015). Voice collection
 
 ## Found while building milestone 3.4a (speech triggers through the engine), 2026-12-08
 
-### 🟠 KI-154: voice is text matching over an unmeasured transcript; the safeword cannot be set or skip the countdown
+### 🟠 KI-154: voice is text matching over an unmeasured transcript (a safeword can now be set and tested)
 
 Voice goes through the decision engine now (`speech.ts`), but it is still the OS recogniser's transcript matched against strings, English only, with confidence numbers that are a judgement (the recogniser gives none per alternative).
-The wake word, the distress phrases and the safeword have no measured false-negative or false-alarm rate, and a person with an accent, quiet voice or speech difference may not be heard (the manual SOS is the equivalent). **There is no UI to set a
-safeword, and no Practice Mode check that the recogniser hears it**, and the emergency screen has **no zero-countdown path**, so a safeword still opens the 10 s cancellable countdown instead of escalating at once. Voice remains foreground only on both platforms. The recogniser
+The wake word, the distress phrases and the safeword have no measured false-negative or false-alarm rate, and a person with an accent, quiet voice or speech difference may not be heard (the manual SOS is the equivalent). **A safeword can be set, tested and removed (3.4b), but a passing test is one try:** it does not mean the phone will hear it under stress. A safeword starts a **3-second** cancellable countdown, not zero (an owner decision to lower). The test screen needs voice running (a development or native build) and has not been run on a device, with a screen reader, at 200% text or in RTL. Voice remains foreground only on both platforms. The recogniser
 restart loop's battery cost is unmeasured. Fix: 3.4b, then a measured set (EVALUATION_PROTOCOL stage 2), then the trained model (ADR-0015).

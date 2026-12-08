@@ -19,6 +19,7 @@ import BootScreen from './components/BootScreen';
 import EmergencyScreen from './components/EmergencyModal';
 import PracticeScreen from './components/PracticeScreen';
 import TraceRecorderScreen from './components/TraceRecorderScreen';
+import SafewordScreen from './components/SafewordScreen';
 import HistoryScreen from './components/HistoryScreen';
 import IncidentTimelineScreen from './components/IncidentTimelineScreen';
 import ProfileSharingScreen from './components/ProfileSharingScreen';
@@ -36,6 +37,7 @@ import AlertSettingsScreen from './components/settings/AlertSettings';
 import JourneyScreen from './components/JourneyScreen';
 import SharingStrip from './components/SharingStrip';
 import { useSharingIndicator } from './hooks/useSharingIndicator';
+import { useSafeword } from './hooks/useSafeword';
 import { useCrashSpeed } from './hooks/useCrashSpeed';
 import CrashLocationStrip from './components/CrashLocationStrip';
 import AreYouOkPrompt from './components/AreYouOkPrompt';
@@ -95,7 +97,7 @@ const DashboardScreen = () => {
 
   // Works with or without settings. It used to return early when they had not
   // loaded, which made the button and every automatic trigger do nothing.
-  const activate = useCallback((trigger: 'manual' | 'shake' | 'voice' | 'crash') => {
+  const activate = useCallback((trigger: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash') => {
     navigation.navigate('Emergency', { settings: userSettings ?? undefined, trigger });
   }, [userSettings, navigation]);
   const handleActivateEmergency = useCallback(() => activate('manual'), [activate]);
@@ -118,10 +120,10 @@ const DashboardScreen = () => {
     else activate('crash');
   }, [activate]);
   // Voice goes through the same engine. Ask first when the transcript was only a weak match; otherwise the existing cancellable countdown
-  // (a safeword also lands there for now: there is no zero-countdown path yet, KI-154).
+  // A safeword (ESCALATE_NOW) starts the emergency screen with the short deliberate-act countdown (3 s, cancellable), not the automatic 10 s.
   const handleVoice = useCallback((decision?: SignalDecision) => {
     if (decision?.action === 'CONFIRM') { askedKind.current = decision.basis.find(b => b.status === 'COUNTED')?.kind ?? 'wake_word'; setHeard('voice'); setAsking(true); }
-    else activate('voice');
+    else activate(decision?.action === 'ESCALATE_NOW' ? 'safeword' : 'voice');
   }, [activate]);
   const startCrashCountdown = useCallback(() => { setAsking(false); activate('crash'); }, [activate]);
 
@@ -178,6 +180,7 @@ const DashboardScreen = () => {
     }
   }, []);
 
+  const safeword = useSafeword();
   const sharing = useSharingIndicator(true);
   const review = useContactReview();
 
@@ -188,7 +191,7 @@ const DashboardScreen = () => {
   const accidentEnabled = (userSettings?.security.accidentDetectionEnabled ?? false) && featureFlags.crash_trigger;
 
   useShakeDetector(handleShake, shakeEnabled);
-  const { error: voiceError, isListening, clearError: clearVoiceError } = useVoiceActivation(handleVoice, voiceEnabled, null, () => countsLastDay(cancellations.current, Date.now()));
+  const { error: voiceError, isListening, clearError: clearVoiceError } = useVoiceActivation(handleVoice, voiceEnabled, safeword, () => countsLastDay(cancellations.current, Date.now()));
   const crashSpeed = useCrashSpeed(accidentEnabled);
   useAccidentDetector(handleCrash, accidentEnabled, crashSpeed.contextAt, () => countsLastDay(cancellations.current, Date.now())); // the decision is not needed: the countdown it opens is the question
   const turnOffCrashDetection = useCallback(() => {
@@ -455,6 +458,7 @@ const App = () => {
                             <MainStack.Screen name="CommunitySafety" component={CommunitySafetyScreen} />
                             <MainStack.Screen name="Journey" component={JourneyScreen} />
                             <MainStack.Screen name="Practice" component={PracticeScreen} />
+                            <MainStack.Screen name="Safeword" component={SafewordScreen} />
                             {__DEV__ && <MainStack.Screen name="TraceRecorder" component={TraceRecorderScreen} />}
                             <MainStack.Screen name="History" component={HistoryScreen} />
                             <MainStack.Screen name="IncidentTimeline" component={IncidentTimelineScreen} />
