@@ -1400,3 +1400,10 @@ status of the backbone and the TTS terms are unread (ADR-0015). Voice collection
 Voice goes through the decision engine now (`speech.ts`), but it is still the OS recogniser's transcript matched against strings, English only, with confidence numbers that are a judgement (the recogniser gives none per alternative).
 The wake word, the distress phrases and the safeword have no measured false-negative or false-alarm rate, and a person with an accent, quiet voice or speech difference may not be heard (the manual SOS is the equivalent). **A safeword can be set, tested and removed (3.4b), but a passing test is one try:** it does not mean the phone will hear it under stress. A safeword starts a **3-second** cancellable countdown, not zero (an owner decision to lower). The test screen needs voice running (a development or native build) and has not been run on a device, with a screen reader, at 200% text or in RTL. Voice remains foreground only on both platforms. The recogniser
 restart loop's battery cost is unmeasured. Fix: 3.4b, then a measured set (EVALUATION_PROTOCOL stage 2), then the trained model (ADR-0015).
+
+## Found while building milestone 3.7a (the detection record), 2026-12-08
+
+### 🟠 KI-155: the record is stored, but nobody is shown it and contacts are not told how it was detected
+
+Each automatic escalation now records which signals, model and version, confidence and thresholds raised it (`specs/DETECTION_RECORD.md`), so it is reconstructible by a reviewer. But the app does not show the owner `explainDetection` after an alert, **contacts' messages do not say how
+it was detected** (explainable notifications are not built; the wording needs care for SMS length and so a duress incident reveals nothing different), and the record is only as honest as the device that sent it (a modified app could claim any confidence; nothing decides on it). A resumed SOS carries no record. The thresholds recorded are the provisional ones.

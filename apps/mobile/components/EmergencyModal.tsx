@@ -4,7 +4,7 @@ import styled from 'styled-components/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import CancelPinPad from './CancelPinPad';
 import { cancelPinIsSet } from '../services/cancelPin';
-import { UserSettings } from '../types';
+import { UserSettings, DetectionRecord } from '../types';
 import { getSelfDefenseTips } from '../services/apiService';
 import { IconArrowLeft, IconVolumeUp, IconZap } from '../constants';
 import { emergencyNumbersFor, PROFILES, resolveRegion } from '@lumo/region-profiles';
@@ -202,7 +202,7 @@ const clockOf = (ms: number | null) => (ms ? new Date(ms).toLocaleTimeString([],
 const EmergencyScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const params = route.params as { settings?: UserSettings; trigger?: SosTrigger; resume?: boolean; incidentId?: string } | undefined;
+  const params = route.params as { settings?: UserSettings; trigger?: SosTrigger; detection?: DetectionRecord; resume?: boolean; incidentId?: string } | undefined;
   const settings = params?.settings;
 
   const [showDefenseGuide, setShowDefenseGuide] = useState(false);
@@ -215,14 +215,17 @@ const EmergencyScreen = () => {
   const location = useLocation(true);
   const shareLocation = settings?.security?.shareLocationOnSos !== false;
 
+  const detection = params?.detection;
   const buildInput = useCallback(() => {
     const fix = location.fix;
-    if (!fix || !shareLocation) return {};
+    // How an automatic trigger decided travels with every attempt (a retry carries it too). Never anything from audio, speech or sensors.
+    const why = detection ? { detection } : {};
+    if (!fix || !shareLocation) return why;
     const place = location.geocoded?.ok && location.geocoded.place.country
       ? { country: location.geocoded.place.country, subdivision: location.geocoded.place.subdivision ?? null }
       : undefined;
-    return { location: { latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM, capturedAt: fix.capturedAt }, ...(place ? { place } : {}) };
-  }, [location.fix, location.geocoded, shareLocation]);
+    return { ...why, location: { latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM, capturedAt: fix.capturedAt }, ...(place ? { place } : {}) };
+  }, [location.fix, location.geocoded, shareLocation, detection]);
 
   const sos = useSos({ buildInput });
   const { state } = sos;

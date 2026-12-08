@@ -99,6 +99,8 @@ path stays as it is, labelled unvalidated, and no new wake-word claim is made.**
 | 3.5 | Wake-word decision (platform, Porcupine or openWakeWord) from a measurement                                                                                                                    | 3.3, and **accounts and licence review if Porcupine** | DET-5 on a measured footing                                                                                                                                                                                          |
 | 3.6 | Audio-event classifier as a sensitivity nudge only                                                                                                                                             | 3.1, 3.3, a native module                             | DET-7                                                                                                                                                                                                                |
 
+> **Also built (3.7a):** the per-escalation record ([`DETECTION_RECORD.md`](DETECTION_RECORD.md)), the Phase 3 "reconstructible" exit item. Explainable notifications to contacts are not.
+
 ## 6. What this spike needs from the owner
 
 > **Answered 2026-12-08, see [ADR-0015](../adr/0015-phase-3-owner-decisions.md):** open-source wake word (and the research found the pre-trained openWakeWord models are non-commercial, so we train our own head), English only, a staged consented data protocol ([`EVALUATION_PROTOCOL.md`](EVALUATION_PROTOCOL.md)), an iPhone X and a low-end Android.

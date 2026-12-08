@@ -3,7 +3,7 @@
  * the right number before the server answers. The SERVER is the authority: it clamps whatever is asked, owns the
  * deadline, and dispatches even if this app is killed. This only decides what to ASK for and what to display.
  */
-export type SosTrigger = 'manual' | 'shake' | 'voice' | 'safeword' | 'crash';
+export type SosTrigger = 'manual' | 'shake' | 'voice' | 'safeword' | 'crash' | 'fall';
 
 export const MANUAL_COUNTDOWN_SECONDS = 3;
 export const AUTOMATIC_COUNTDOWN_SECONDS = 10;

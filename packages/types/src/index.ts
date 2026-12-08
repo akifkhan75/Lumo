@@ -178,6 +178,8 @@ export interface Incident {
   /** `practice`: a rehearsal. Nothing was sent. Absent means real (an older server). */
   mode?: 'real' | 'practice';
   triggerType: string;
+  /** How an automatic trigger decided: the owner only, absent for a press or an older server. */
+  detection?: DetectionRecord | null;
   countdownEndsAt: string | null;
   /** Seconds between when the alert should have gone and when Lumo got it. 0 or absent for an ordinary SOS. */
   lateBySeconds?: number;
@@ -249,9 +251,29 @@ export type FeatureFlagKey = 'shake_trigger' | 'voice_trigger' | 'crash_trigger'
 export const FEATURE_FLAG_KEYS: readonly FeatureFlagKey[] = ['shake_trigger', 'voice_trigger', 'crash_trigger', 'battery_watchdog', 'route_deviation'];
 export interface FeatureConfig { flags: Record<FeatureFlagKey, boolean>; fetchedAt: string }
 
+/** Mirrors `DetectionRecord` in @lumo/safety-domain (the server's sanitiser is tested against the real one). */
+export interface DetectionRecord {
+  readonly v: 1;
+  readonly action: 'IGNORE' | 'LOG' | 'RAISE_SENSITIVITY' | 'CONFIRM' | 'COUNTDOWN' | 'ESCALATE_NOW';
+  readonly askedFirst: boolean;
+  readonly promoted: boolean;
+  readonly signals: readonly {
+    readonly kind: 'wake_word' | 'distress_phrase' | 'safeword' | 'audio_event' | 'impact' | 'fall';
+    readonly label: string;
+    readonly modelId: string;
+    readonly confidence: number;
+    readonly band: 'low' | 'medium' | 'high';
+    readonly usedBand: 'low' | 'medium' | 'high';
+    readonly medium: number;
+    readonly high: number;
+  }[];
+}
+
 export interface RaiseSosInput {
   triggerType: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash' | 'fall';
   triggeredAt: string;
+  /** How an automatic trigger decided (docs/specs/DETECTION_RECORD.md). Categories and numbers only; the server rebuilds it from a whitelist and drops anything that does not fit. */
+  detection?: DetectionRecord;
   countdownSeconds?: number;
   /** How long ago the press was, measured on this device (the server works out the time from its own clock). */
   elapsedSeconds?: number;

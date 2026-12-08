@@ -64,6 +64,29 @@ describe('the SOS screen', () => {
     expect(input).toMatchObject({ triggerType: 'manual', countdownSeconds: 3 });
   });
 
+  it('a safeword asks for its short cancellable window, and a fall for 10 s', async () => {
+    api.raiseSos.mockResolvedValue(inc('CREATED'));
+    await open({ trigger: 'safeword' });
+    expect(api.raiseSos.mock.calls[0][1]).toMatchObject({ triggerType: 'safeword', countdownSeconds: 3 });
+    act(() => tree.unmount());
+    api.raiseSos.mockClear();
+    api.raiseSos.mockResolvedValue(inc('CREATED'));
+    await open({ trigger: 'fall' });
+    expect(api.raiseSos.mock.calls[0][1]).toMatchObject({ triggerType: 'fall', countdownSeconds: 10 });
+  });
+
+  it('an automatic trigger sends HOW it decided, with every request (no transcript, audio or sensor data), and a press sends none', async () => {
+    const detection = { v: 1 as const, action: 'COUNTDOWN' as const, askedFirst: true, promoted: false, signals: [{ kind: 'fall' as const, label: 'free_fall_then_impact', modelId: 'motion-rules-fall-v0', confidence: 0.81, band: 'high' as const, usedBand: 'high' as const, medium: 0.5, high: 0.8 }] };
+    api.raiseSos.mockResolvedValue(inc('CREATED'));
+    await open({ trigger: 'fall', detection });
+    expect(api.raiseSos.mock.calls[0][1]).toMatchObject({ triggerType: 'fall', detection });
+    act(() => tree.unmount());
+    api.raiseSos.mockClear();
+    api.raiseSos.mockResolvedValue(inc('CREATED'));
+    await open({ trigger: 'manual' });
+    expect(api.raiseSos.mock.calls[0][1]).not.toHaveProperty('detection');
+  });
+
   it('shake, voice and crash ask for 10 s', async () => {
     for (const trigger of ['shake', 'voice', 'crash'] as const) {
       api.raiseSos.mockClear();

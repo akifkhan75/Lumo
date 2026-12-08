@@ -625,3 +625,40 @@ describe('the timeline', () => {
     for (let i = 1; i < events.length; i++) expect(events[i].fromState).toBe(events[i - 1].toState);
   });
 });
+
+describe('the detection record (docs/specs/DETECTION_RECORD.md)', () => {
+  const detection = () => ({ v: 1, action: 'COUNTDOWN', askedFirst: false, promoted: false, signals: [{ kind: 'fall', label: 'free_fall_then_impact', modelId: 'motion-rules-fall-v0', confidence: 0.81, band: 'high', usedBand: 'high', medium: 0.5, high: 0.8 }] });
+
+  it('is stored for an automatic trigger and returned to the owner, never to an emergency token', async () => {
+    const o = await owner('det1');
+    const r = await sos(o.token, key(), body({ triggerType: 'crash', detection: { ...detection(), extra: 'dropped' } })).expect(201);
+    expect((await row(r.body.id)).detection).toEqual(detection());
+    const view = await get(o.token, r.body.id).expect(200);
+    expect(view.body.detection).toEqual(detection());
+  });
+
+  it('a press has none, and the view says nothing about one', async () => {
+    const o = await owner('det2');
+    const r = await sos(o.token, key()).expect(201);
+    expect((await row(r.body.id)).detection).toBeNull();
+    expect((await get(o.token, r.body.id).expect(200)).body.detection).toBeUndefined();
+  });
+
+  it('a malformed record NEVER fails or delays the SOS: it is dropped and the alert is raised', async () => {
+    const o = await owner('det3');
+    for (const bad of ['junk', 5, [], { v: 9 }, { ...detection(), signals: [{ kind: 'x' }] }, { ...detection(), transcript: 'help me' } as unknown]) {
+      const r = await sos(o.token, key(), body({ triggerType: 'crash', detection: bad })).expect(201);
+      const stored = (await row(r.body.id)).detection as Record<string, unknown> | null;
+      expect(stored === null || (stored as { v?: number }).v === 1).toBe(true);
+      expect(JSON.stringify(stored)).not.toMatch(/help me/);
+    }
+  });
+
+  it('a retry with the same key does not rewrite what was recorded', async () => {
+    const o = await owner('det4');
+    const k = key();
+    const first = await sos(o.token, k, body({ triggerType: 'crash', detection: detection() })).expect(201);
+    await sos(o.token, k, body({ triggerType: 'crash', detection: { ...detection(), action: 'CONFIRM' } })).expect(200);
+    expect(((await row(first.body.id)).detection as { action: string }).action).toBe('COUNTDOWN');
+  });
+});

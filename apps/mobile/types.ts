@@ -6,6 +6,7 @@
 //
 // Only types that are genuinely mobile-specific — the navigation parameter
 // lists — are declared here.
+import type { DetectionRecord } from '@lumo/types';
 export * from '@lumo/types';
 
 import type { UserSettings } from '@lumo/types';
@@ -35,7 +36,7 @@ export type RootStackParamList = {
   CancelPin: undefined;
   ContactReview: undefined;
   IncidentTimeline: { id: string };
-  Emergency: { settings?: UserSettings; trigger?: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash'; resume?: boolean; incidentId?: string } | undefined;
+  Emergency: { settings?: UserSettings; trigger?: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash' | 'fall'; detection?: DetectionRecord; resume?: boolean; incidentId?: string } | undefined;
 };
 
 export type SettingsStackParamList = {
