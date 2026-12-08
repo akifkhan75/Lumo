@@ -195,17 +195,42 @@ describe('ApiClient', () => {
     }));
   });
 
-  it('confirms a hazard report', async () => {
+  it('confirms a hazard report by sending where the confirmer is (checked by the server, not kept)', async () => {
     client.setToken('auth-token');
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ id: '2', confirmationCount: 1 }),
     } as any);
 
-    const result = await client.confirmHazardReport('2');
+    const result = await client.confirmHazardReport('2', { latitude: 1.5, longitude: 2.5 });
     expect(result).toEqual({ id: '2', confirmationCount: 1 });
     expect(global.fetch).toHaveBeenCalledWith(
-      `${baseUrl}/api/v1/hazard-reports/2/confirm`, expect.objectContaining({ method: 'POST', headers: { Authorization: 'Bearer auth-token' } }));
+      `${baseUrl}/api/v1/hazard-reports/2/confirm`,
+      expect.objectContaining({ method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer auth-token' }, body: JSON.stringify({ latitude: 1.5, longitude: 2.5 }) }));
+  });
+
+  it('flags a hazard report with a reason from the fixed list', async () => {
+    client.setToken('auth-token');
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ flagged: true }) } as any);
+    expect(await client.flagHazardReport('2', 'names_a_person')).toEqual({ flagged: true });
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${baseUrl}/api/v1/hazard-reports/2/flag`,
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ reason: 'names_a_person' }) }));
+  });
+
+  it('asks for reports near a point, sending only the parameters it was given', async () => {
+    client.setToken('auth-token');
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ radiusM: 2000, truncated: false, nextCursor: null, reports: [] }) } as any);
+    await client.getNearbyHazardReports({ latitude: 33.6844, longitude: 73.0479 });
+    expect((global.fetch as any).mock.calls[0][0]).toBe(`${baseUrl}/api/v1/hazard-reports/nearby?lat=33.6844&lng=73.0479`);
+    await client.getNearbyHazardReports({ latitude: 1, longitude: 2, radiusM: 500, limit: 20, cursor: 'abc' });
+    expect((global.fetch as any).mock.calls[1][0]).toBe(`${baseUrl}/api/v1/hazard-reports/nearby?lat=1&lng=2&radiusM=500&limit=20&cursor=abc`);
+  });
+
+  it('surfaces a refusal from the server (403, 409, 429) with its words', async () => {
+    client.setToken('auth-token');
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ message: 'Your account is too new to take part yet. Try again in 2 days.' }) } as any);
+    await expect(client.flagHazardReport('2', 'abusive')).rejects.toThrow(/too new to take part yet/);
   });
 
   it('fetches fake call script from AI endpoint', async () => {
