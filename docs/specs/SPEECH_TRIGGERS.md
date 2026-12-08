@@ -1,6 +1,6 @@
 # Speech triggers by text match: wake word with intent, distress phrases, safeword (DET-5 interim, DET-6)
 
-> **Status: matcher and routing built 2026-12-08 (milestone 3.4a). The safeword has no way to be set yet (3.4b). Nothing here is measured (KI-154).** Pure matcher: `packages/safety-domain/src/speech.ts`.
+> **Status: matcher and routing built 2026-12-08 (3.4a); safeword setup, test and removal built the same day (3.4b). Nothing here is measured (KI-154).** Pure matcher: `packages/safety-domain/src/speech.ts`.
 > Judged by the decision engine ([`AI_SAFETY_SPEC.md`](AI_SAFETY_SPEC.md) §2). Hook: `apps/mobile/hooks/useVoiceActivation.ts`. Decisions: [ADR-0015](../adr/0015-phase-3-owner-decisions.md). Research: [`PHASE3_RESEARCH.md`](PHASE3_RESEARCH.md).
 
 ## What this is, and is not
@@ -30,8 +30,9 @@ same deterministic engine as crash detection, and so the safeword and distress p
 - **Unmeasured.** The confidence numbers are a judgement about how strict the match was; `@react-native-voice/voice` gives no per-alternative confidence. No false-negative or false-alarm rate may be quoted. The evaluation set is [`EVALUATION_PROTOCOL.md`](EVALUATION_PROTOCOL.md) stage 2, which waits on counsel.
 - **A coined word is transcribed unpredictably**, so the wake word may simply not be heard. A person with an accent, a speech impairment or a quiet voice may not trigger it; a person with a hearing or speech disability cannot use it at all. **Every voice trigger has a manual equivalent** (the SOS button).
 - **Over-firing:** a TV or a conversation containing "lumo" and "help" would start a countdown. The countdown is cancellable and nobody is alerted until it runs out.
-- **The safeword does not yet skip the countdown in the app.** The engine says zero seconds, but the emergency screen has no zero-countdown path, so a safeword opens the same cancellable countdown. That is a known gap (KI-154), not the designed behaviour (a duress safeword that waits 10 s defeats its purpose).
-- **No way to set a safeword yet**, and **no Practice Mode check** that the recogniser hears it (3.4b). Until then `useVoiceActivation` is given none.
+- **The safeword gets a 3-second cancellable window, not zero.** The engine says zero, the server allows 0 to 10, and the app asks for **3 seconds** (`SAFEWORD_COUNTDOWN_SECONDS`, the same short window as a manual press) because the recogniser can mishear an unusual word and nothing is measured. **Owner decision:** 0 is allowed by the server and the spec; set it lower only with data. The incident is recorded with trigger `safeword`.
+- **Setting it (Settings → Safeword):** the word is validated (reasons shown), stored on the phone's keychain/keystore only (never sent), **hidden on screen until the person chooses to show it** (someone holding the phone must not read it), and removable; a removal the phone cannot perform says **it is still set**.
+- **Testing it:** the screen listens through the live recogniser and **suspends the live triggers while it is open**, so saying the word to try it cannot start a real alert. It shows what the phone heard (on screen only), says whether the word was the best guess or only a lower one (which in real use would only ask first), times out after 15 s, and says a pass is **one try, not a guarantee**. It needs voice activation to be on and running (a development or native build): otherwise it says there is nothing to test with.
 - The recogniser restarts every half second (a battery cost and, on some Android versions, an audible beep): unchanged and unmeasured.
 - The transcript is held in memory long enough to match and is **never stored, logged or sent**.
 

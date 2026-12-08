@@ -219,6 +219,22 @@ describe('useVoiceActivation', () => {
       expect(g).not.toHaveBeenCalled();
     });
 
+    it('while the safeword test is open the hook decides NOTHING, but still hands the transcript over', async () => {
+      const { voiceBus } = require('../services/voiceBus');
+      const f = jest.fn();
+      const heard = jest.fn();
+      const off = voiceBus.subscribe(heard);
+      const release = voiceBus.suspend();
+      await mount(f, 'purple walrus');
+      say('purple walrus');
+      say('lumo help');
+      expect(f).not.toHaveBeenCalled();
+      expect(heard).toHaveBeenCalledTimes(2);
+      release(); off();
+      say('lumo help');
+      expect(f).toHaveBeenCalledTimes(1);
+    });
+
     it('speaks once, not once per recogniser result: a 15 s cooldown, then it can fire again', async () => {
       const f = jest.fn();
       await mount(f);
