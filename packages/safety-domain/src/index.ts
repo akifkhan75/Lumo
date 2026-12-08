@@ -23,4 +23,5 @@ export * from './hazard';
 export * from './geo';
 export * from './practice';
 export * from './watchdog';
+export * from './deviation';
 export * from './signals';

@@ -359,6 +359,10 @@ model SafetySession {
   lastFixAt          DateTime?
   lastBatteryPct     Int?
   quietAdvancedAt    DateTime?
+  // Route deviation (RES-14, docs/specs/ROUTE_DEVIATION.md): set once, when moving away from the destination for long enough brought the check-in forward. The
+  // minutes are what a contact is told if the person does not answer. Together with quietAdvancedAt it means ONE early question per journey, whatever raised it.
+  deviationAdvancedAt DateTime?
+  deviationForMin    Int?
   startedAt          DateTime?
   endedAt            DateTime?
   createdAt          DateTime         @default(now())

@@ -1332,6 +1332,15 @@ gate, not a secret (4 to 8 digits), and the Settings row shows the feature exist
 Nothing has run on a device: the keystore, the pad under a screen reader and the offline path are unverified. A rehearsal (Practice Mode) does not exercise the second PIN.
 KI-28 stands: **no capture happens during a duress incident**, so evidence (milestone 2.6) must refuse a duress incident.
 
+## Found while building RES-14 (route deviation), 2026-12-08
+
+### 🟠 KI-148: the deviation check rests on guessed thresholds and a destination the person typed
+
+"Moving away from the destination" uses a 400 m or 1000 m margin and an 8 to 10 minute persistence per kind (`ROUTE_DEVIATION.md`): judgement, never measured against real journeys, so it will ask
+people who are fine and could miss someone who is not. It sees only what the app uploads in the foreground, uses straight-line distance, and depends on a destination the phone's geocoder found
+from typed text (offline there is none, and a wrong match is a wrong baseline). Its question reaches the person only by push, which works on neither platform yet, so `route_deviation` must stay
+off. Until the app could set a destination (this change) KI-101's arrival detection was also unreachable from the app. Never run on a device.
+
 ## Found while building PLAT-8 (observability), 2026-12-08
 
 ### 🟠 KI-147: logs were leaking, and nobody is paged when no contact could be reached

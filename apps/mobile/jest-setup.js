@@ -61,6 +61,7 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied', granted: false, canAskAgain: false })),
   watchPositionAsync: jest.fn(async () => ({ remove: jest.fn() })),
   reverseGeocodeAsync: jest.fn(async () => []),
+  geocodeAsync: jest.fn(async () => []),
 }));
 
 // react-native-maps is a native view; render its pieces as plain host components that

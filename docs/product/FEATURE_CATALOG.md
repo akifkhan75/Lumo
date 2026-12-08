@@ -48,7 +48,7 @@
 | Install-free journey link      | RES-11 | 1   | F    | 🟨 `apps/web` page with PIN, revoke, stale-position labelling (1.11); not deployed, never opened on a second device                                                                  |
 | Journey Guardian               | RES-12 | 1   | F    | 🟨 server-side journeys and deadlines (1.10); never run on a device                                                                                                                  |
 | Safety Check templates         | RES-13 | 1   | F    | 🟨 server-side timers; kinds walk_home, date, ride, travel, outdoor, custom                                                                                                          |
-| Route deviation                | RES-14 | 1   | P    | ❌ a grace-period policy field exists; nothing detects a deviation                                                                                                                   |
+| Route deviation                | RES-14 | 1   | P    | 🟨 progress toward a chosen destination, not a route; asks the person first; off by default, never run on a device (`specs/ROUTE_DEVIATION.md`)                                      |
 | Battery-death alert            | RES-15 | 2   | F    | 🟨 a nearly-empty last reading plus long silence brings the check-in forward to ask the PERSON first; off by default, never run on a device (`specs/BATTERY_WATCHDOG.md`)            |
 | Offline behaviour              | RES-16 | 1   | F    | 🟨 SOS queued offline and resumed (1.13b); only while Lumo is open (KI-123); never run on a device                                                                                   |
 | Fake call                      | RES-17 | 1   | F    | ✅                                                                                                                                                                                   |
@@ -98,7 +98,7 @@
 
 ## Summary
 
-**60 requirements · 6 real · 34 partial · 2 mock · 18 absent.**
+**60 requirements · 6 real · 35 partial · 2 mock · 17 absent.**
 
 Most Phase 1 rows are 🟨 on purpose: the code and tests exist, but no real SMS or push account is connected and nothing has run on a
 device, so none may be called ✅ until the Phase 1 exit has been run ([`../audit/PHASE1_EXIT.md`](../audit/PHASE1_EXIT.md)).

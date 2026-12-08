@@ -81,6 +81,7 @@ export class SendWorker implements OnModuleInit {
     const resolved = attempt.purpose === 'RESOLVED';
     const kind: AlertKind = incident?.triggerType === 'missed_check_in' ? 'missed_check_in' : 'sos';
     const quiet = kind === 'missed_check_in' && incident?.sessionId ? await this.quietFact(incident.sessionId) : null;
+    const deviationMinutes = kind === 'missed_check_in' && incident?.sessionId ? await this.deviationMinutes(incident.sessionId) : null;
     // A position goes into a message only if the user allows it, and only for an alert (not for "it ended").
     const location = !resolved && owner?.shareLocationOnSos ? await this.latestLocation(attempt.incidentId) : null;
 
@@ -91,12 +92,12 @@ export class SendWorker implements OnModuleInit {
     });
     if (claimed.count !== 1) return;
 
-    if (attempt.channel === 'push') return this.sendPush(attemptId, tokens.map(t => t.pushToken), name, resolved, kind, now, incident?.lateBySeconds ?? 0, quiet, Boolean(incident?.isDuress));
+    if (attempt.channel === 'push') return this.sendPush(attemptId, tokens.map(t => t.pushToken), name, resolved, kind, now, incident?.lateBySeconds ?? 0, quiet, Boolean(incident?.isDuress), deviationMinutes);
 
     const outcome =
       attempt.channel === 'sms'
-        ? await this.sms.send({ to: contact.phone, body: resolved ? resolvedBody(name) : alertBody(name, location, now.getTime(), kind, incident?.lateBySeconds ?? 0, quiet, Boolean(incident?.isDuress)), attemptId })
-        : await this.voice.call({ to: contact.phone, script: voiceScript(name, kind, incident?.lateBySeconds ?? 0, quiet, Boolean(incident?.isDuress)), attemptId });
+        ? await this.sms.send({ to: contact.phone, body: resolved ? resolvedBody(name) : alertBody(name, location, now.getTime(), kind, incident?.lateBySeconds ?? 0, quiet, Boolean(incident?.isDuress), deviationMinutes), attemptId })
+        : await this.voice.call({ to: contact.phone, script: voiceScript(name, kind, incident?.lateBySeconds ?? 0, quiet, Boolean(incident?.isDuress), deviationMinutes), attemptId });
 
     if (outcome.kind === 'accepted') {
       await this.ledger.apply(
@@ -119,14 +120,20 @@ export class SendWorker implements OnModuleInit {
     return s ? { latitude: s.latitude, longitude: s.longitude, accuracyM: s.accuracyM, capturedAt: s.capturedAt.getTime() } : null;
   }
 
+  /** Present only when moving away from the destination brought the check-in forward (RES-14): for how many minutes. Else null. */
+  private async deviationMinutes(sessionId: string): Promise<number | null> {
+    const s = await this.prisma.safetySession.findUnique({ where: { id: sessionId }, select: { deviationAdvancedAt: true, deviationForMin: true } });
+    return s?.deviationAdvancedAt && s.deviationForMin !== null ? s.deviationForMin : null;
+  }
+
   /** Present only when the watchdog brought this journey's check-in forward: what the server last heard, and the battery then. Else null. */
   private async quietFact(sessionId: string): Promise<QuietFact | null> {
     const s = await this.prisma.safetySession.findUnique({ where: { id: sessionId }, select: { quietAdvancedAt: true, lastHeardAt: true, lastBatteryPct: true } });
     return s?.quietAdvancedAt && s.lastHeardAt && s.lastBatteryPct !== null ? { heardAt: s.lastHeardAt.getTime(), batteryPct: s.lastBatteryPct } : null;
   }
 
-  private async sendPush(attemptId: string, tokens: string[], name: string, resolved: boolean, kind: AlertKind, now: Date, lateBySeconds = 0, quiet: QuietFact | null = null, duress = false): Promise<void> {
-    const outcome = await this.push.send({ tokens, title: resolved ? 'Lumo' : 'Lumo alert', body: resolved ? resolvedBody(name) : pushBody(name, kind, lateBySeconds, quiet, duress), attemptId });
+  private async sendPush(attemptId: string, tokens: string[], name: string, resolved: boolean, kind: AlertKind, now: Date, lateBySeconds = 0, quiet: QuietFact | null = null, duress = false, deviationMinutes: number | null = null): Promise<void> {
+    const outcome = await this.push.send({ tokens, title: resolved ? 'Lumo' : 'Lumo alert', body: resolved ? resolvedBody(name) : pushBody(name, kind, lateBySeconds, quiet, duress, deviationMinutes), attemptId });
     // A token the service says is dead stops receiving anything.
     for (const dead of outcome.kind === 'ambiguous' ? [] : outcome.deadTokens) await this.devices.revokeToken(dead, now);
 

@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import {
   apply,
   atDestination,
+  DEVIATION_RULES,
+  detectDeviation,
   LOW_BATTERY_PCT,
   policyFromTemplate,
   QUIET_AFTER_MS,
@@ -204,8 +206,11 @@ export class SessionService implements OnModuleInit {
       if (r.applied) {
         // The watchdog brought this one forward: say why, so the person is not puzzled by a check-in that is not due yet.
         const early = s.quietAdvancedAt?.getTime() === dueAt;
+        const moving = s.deviationAdvancedAt?.getTime() === dueAt;
         await this.promptUser(s.userId, 'Check-in due', early
           ? 'Your battery was low and Lumo has not heard from your phone. Are you OK? Open Lumo to answer. If you do not, your contacts may be alerted.'
+          : moving
+          ? 'Your position has been moving away from where you said you were going. Are you OK? Open Lumo to answer. If you do not, your contacts may be alerted.'
           : 'Are you OK? Open Lumo to answer. If you do not, your contacts may be alerted.');
         await this.prisma.$transaction(async tx => {
           await this.queue.enqueueSessionTick(tx, sessionId, 'prompt', dueAt, sec(promptMs));
@@ -349,7 +354,48 @@ export class SessionService implements OnModuleInit {
       const r = await this.apply(id, 'ARRIVAL_DETECTED', 'system', 'GEOFENCE', { withinDestinationGeofence: true }, now);
       if (r.applied) { await this.apply(id, 'CLOSE', 'system', 'ARRIVED', {}, now); arrived = true; }
     }
+    // Moving away from where they are going, for long enough (RES-14): asks the person early. Best effort, and never allowed to fail an upload.
+    if (!arrived) await this.checkDeviation(s, now).catch(() => undefined);
     return { ...result, atDestination: here, arrived };
+  }
+
+  /**
+   * RES-14. After new positions, see whether the journey has been making no progress toward its destination (`detectDeviation`, pure, docs/specs/ROUTE_DEVIATION.md).
+   * If so, the machine's own DEVIATION_DETECTED fires and the check-in is brought forward to NOW, which asks the PERSON "are you OK?" through the ordinary
+   * deadline step; the grace period and the escalation after it are unchanged, so a contact hears only if the person does not answer. Off unless the
+   * `route_deviation` switch is on, inert unless the person has a push address, and ONE early question per journey (the watchdog shares the allowance).
+   */
+  private async checkDeviation(s: { id: string; userId: string; kind: SessionKind; state: SessionState; destinationLat: number | null; destinationLng: number | null; quietAdvancedAt: Date | null; deviationAdvancedAt: Date | null }, now: Date): Promise<void> {
+    const rule = DEVIATION_RULES[s.kind];
+    if (!rule || s.destinationLat === null || s.destinationLng === null || s.state !== 'ACTIVE' || s.quietAdvancedAt || s.deviationAdvancedAt || !this.push.configured()) return;
+    const flag = await this.prisma.featureFlag.findUnique({ where: { key: 'route_deviation' } });
+    if (!evaluateFlags(flag ? [flag] : [], s.userId).route_deviation) return;
+
+    const rows = await this.prisma.locationSnapshot.findMany({
+      where: { sessionId: s.id, capturedAt: { gte: new Date(now.getTime() - 3 * 60 * 60 * 1000) } },
+      orderBy: { capturedAt: 'desc' }, take: 200, select: { latitude: true, longitude: true, accuracyM: true, capturedAt: true },
+    });
+    const result = detectDeviation({
+      kind: s.kind, destination: { latitude: s.destinationLat, longitude: s.destinationLng },
+      fixes: rows.map(r => ({ latitude: r.latitude, longitude: r.longitude, accuracyM: r.accuracyM, capturedAt: r.capturedAt.getTime() })), now: now.getTime(),
+    });
+    if (!result.deviated) return;
+    // Only if there is someone to ask: with no push address the person would be "asked" in silence and their contacts told.
+    if ((await this.prisma.device.count({ where: { userId: s.userId, revokedAt: null, pushToken: { not: null } } })) === 0) return;
+
+    await this.prisma.$transaction(async tx => {
+      // Claim first, atomically: two uploads at once cannot both ask.
+      const claimed = await tx.safetySession.updateMany({
+        where: { id: s.id, state: 'ACTIVE', quietAdvancedAt: null, deviationAdvancedAt: null },
+        data: { deviationAdvancedAt: now, deviationForMin: Math.max(1, Math.round(result.deviationForMs / 60_000)), checkInDueAt: now },
+      });
+      if (claimed.count !== 1) return;
+      const fired = await this.apply(s.id, 'DEVIATION_DETECTED', 'system', 'MOVING_AWAY', {
+        deviationForMs: result.deviationForMs, deviationGraceMs: rule.persistMs - 1, offRouteDistanceM: result.offRouteDistanceM, gpsAccuracyM: result.gpsAccuracyM,
+      }, now, tx);
+      if (!fired.applied) throw new Error('DEVIATION_NOT_APPLIED'); // roll the claim back: the machine said no
+      await this.queue.enqueueSessionTick(tx, s.id, 'deadline', now.getTime(), 0);
+    });
   }
 
   /**

@@ -8,7 +8,9 @@ import { useLocation } from '../hooks/useLocation';
 import { useJourney } from '../hooks/useJourney';
 import { useJourneyLocation } from '../hooks/useJourneyLocation';
 import { useJourneyLinks } from '../hooks/useJourneyLinks';
+import * as Location from 'expo-location';
 import { FLAG_DEFAULTS, loadCachedFlags, type Flags } from '../services/featureFlags';
+import { deviationNote, howFar, pickDestination, type Destination } from '../services/destination';
 import * as api from '../services/apiService';
 import { cannotShareNoWebAddress, couldNotHandOver, createdNotice, indicatorTitle, linkLine, liveLinks, mayShareAgainNote, shareMessage, shareUrl, webBaseUrl, whatTheyWillSee } from '../services/journeyLinks';
 import { alertsMayStartAt, clock, WATCHDOG_NOTE, contactsTried, durationLabel, endedText, KIND_OPTIONS, kindOption, phaseOf, planLines, type ContactInfo } from '../services/journeyCopy';
@@ -55,6 +57,10 @@ export default function JourneyScreen() {
   const [kind, setKind] = useState<SessionKindName>(initial);
   const [minutes, setMinutes] = useState<number>(kindOption(initial).minutes[0]);
   const [share, setShare] = useState(true);
+  // Where the journey is going (optional, chosen by the person, never guessed). `typed` is what they wrote; `place` is what the phone's own lookup found for it.
+  const [typed, setTyped] = useState('');
+  const [place, setPlace] = useState<Destination | null>(null);
+  const [lookup, setLookup] = useState<'idle' | 'busy' | 'none' | 'failed'>('idle');
   const [contacts, setContacts] = useState<ContactInfo[] | null>(null);
   const [tick, setTick] = useState(Date.now());
 
@@ -105,7 +111,15 @@ export default function JourneyScreen() {
   const arriveAt = useMemo(() => tick + minutes * 60_000, [tick, minutes]);
   const agreedCount = contacts?.filter(c => c.agreed).length ?? 0;
 
-  const begin = useCallback(async () => { await start({ kind, expectedArrivalAt: new Date(Date.now() + minutes * 60_000).toISOString(), shareLocation: share }); }, [start, kind, minutes, share]);
+  const begin = useCallback(async () => { await start({ kind, expectedArrivalAt: new Date(Date.now() + minutes * 60_000).toISOString(), shareLocation: share, ...(place ? { destination: place } : {}) }); }, [start, kind, minutes, share, place]);
+  const findPlace = useCallback(async () => {
+    if (!typed.trim()) return;
+    setLookup('busy'); setPlace(null);
+    try {
+      const found = pickDestination(typed, await Location.geocodeAsync(typed.trim()));
+      setPlace(found); setLookup(found ? 'idle' : 'none');
+    } catch { setLookup('failed'); }
+  }, [typed]);
   const more = (m: number) => checkIn(Date.now() + m * 60_000);
 
   const close = () => navigation.goBack();
@@ -212,7 +226,18 @@ export default function JourneyScreen() {
               <Quiet onPress={location.request} accessibilityRole="button" accessibilityLabel="Allow Lumo to read your location while the app is open"><QuietText>Allow location</QuietText></Quiet>
             ) : null}
             {share && (location.permission === 'denied' || location.permission === 'blocked') ? <Notice>Location is off, so your position cannot be saved. You can still go.</Notice> : null}
-            <Body>With no destination set, you end the journey yourself with "I've arrived". Lumo will not decide you have arrived from a timer.</Body>
+            <H2 accessibilityRole="header">Where are you going (optional)</H2>
+            <PinInput value={typed} onChangeText={t => { setTyped(t); setPlace(null); setLookup('idle'); }} placeholder="An address or a place" maxLength={120} accessibilityLabel="Where you are going. Optional" returnKeyType="search" onSubmitEditing={findPlace} />
+            <Quiet disabled={lookup === 'busy' || !typed.trim()} onPress={findPlace} accessibilityRole="button" accessibilityLabel="Look this place up"><QuietText>{lookup === 'busy' ? 'Looking…' : 'Find it'}</QuietText></Quiet>
+            {place ? <Body accessibilityLiveRegion="polite">{`Found: ${place.label}${howFar(place, location.fix) ? `, ${howFar(place, location.fix)}` : ''}. Check that this is right before you start.`}</Body> : null}
+            {lookup === 'none' ? <Body accessibilityLiveRegion="polite">Couldn't find that place. Try the street and town, or leave it empty.</Body> : null}
+            {lookup === 'failed' ? <Body accessibilityLiveRegion="polite">Couldn't look that up just now (it needs a connection). You can still go without one.</Body> : null}
+            {place ? (
+              <>
+                <Body>{share ? "When your position puts you at it, Lumo marks you as arrived. You can always end the journey yourself." : "Your position is not being saved, so Lumo cannot tell when you arrive or whether you are moving away. You end the journey yourself."}</Body>
+                {flags.route_deviation && share && deviationNote(kind, place.label) ? <Body>{deviationNote(kind, place.label)}</Body> : null}
+              </>
+            ) : <Body>With no destination set, you end the journey yourself with "I've arrived". Lumo will not decide you have arrived from a timer.</Body>}
             <Big disabled={state.busy || agreedCount === 0} onPress={begin} accessibilityRole="button" accessibilityLabel={`Start the ${kindOption(kind).label.toLowerCase()} journey for ${durationLabel(minutes)}`}>
               <BigText>{state.busy ? 'Starting…' : 'Start journey'}</BigText>
             </Big>
@@ -227,6 +252,7 @@ export default function JourneyScreen() {
             {journey.checkInDueAt ? <Body>You should arrive by {clock(new Date(journey.checkInDueAt).getTime())}.</Body> : null}
             <Body>{`If you have not checked in by then, Lumo will ask you first. If you do not answer within ${Math.round(journey.plan.graceSeconds / 60)} minutes, it will try to alert ${journey.plan.contacts.slice(0, contactsTried(journey.kind)).join(', then ') || 'your contacts'}.`}</Body>
             <Body>Lumo's server keeps this deadline even if your phone dies or the app is closed. Your contacts are not told about the journey itself.</Body>
+            {flags.route_deviation && journey.destination && saveOn && deviationNote(journey.kind, journey.destination.label) ? <Body accessibilityLiveRegion="polite">{deviationNote(journey.kind, journey.destination.label)}</Body> : null}
             {flags.battery_watchdog ? <Body accessibilityLiveRegion="polite">{saveOn ? WATCHDOG_NOTE : "The early check for a very low battery is off, because your position is not being saved."}</Body> : null}
             <H2 accessibilityRole="header">Your position</H2>
             <Body accessibilityLiveRegion="polite">

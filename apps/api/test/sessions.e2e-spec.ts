@@ -768,3 +768,111 @@ describe('the chain backstop (RES-5)', () => {
     expect((await prisma.notificationAttempt.findMany({ where: { incidentId: inc.id, purpose: 'ALERT' } })).map((a) => a.channel).sort()).toEqual(['push', 'sms']);
   });
 });
+
+describe('moving away from the destination (RES-14)', () => {
+  const DEST = { latitude: 33.7, longitude: 73.05 };
+  const north = (metres: number) => ({ latitude: DEST.latitude + metres / 111_195, longitude: DEST.longitude });
+  const flagOn = () => prisma.featureFlag.upsert({ where: { key: 'route_deviation' }, create: { key: 'route_deviation', enabled: true }, update: { enabled: true, rolloutPercent: 100 } });
+  const flagOff = () => prisma.featureFlag.deleteMany({ where: { key: 'route_deviation' } });
+  afterEach(flagOff);
+  /** [metres from the destination, minutes ago]: a walk that was getting closer and then keeps going the other way. */
+  const WRONG_WAY: [number, number][] = [[2000, 40], [1500, 34], [1000, 28], [1900, 14], [2400, 10], [2900, 5], [3300, 1]];
+  const APPROACHING: [number, number][] = [[3000, 40], [2500, 30], [2000, 20], [1500, 10], [1000, 1]];
+  const snapshots = (pts: [number, number][]) => pts.map(([m, ago]) => ({ ...north(m), accuracyM: 12, capturedAt: Date.now() - ago * MIN, source: 'gps' }));
+  const upload = (j: { id: string; token: string }, pts: [number, number][]) => api().post(`/api/v1/safety-sessions/${j.id}/location`).set(auth(j.token)).send({ snapshots: snapshots(pts) }).expect(200);
+  async function walk(label: string, over: Record<string, unknown> = {}) {
+    return journey(label, {}, { destination: { ...DEST, label: 'Home' }, expectedArrivalAt: new Date(Date.now() + 90 * MIN).toISOString(), ...over });
+  }
+
+  it('is OFF unless the switch is on: the same walk changes nothing', async () => {
+    const j = await walk('dv_off');
+    await upload(j, WRONG_WAY);
+    expect((await row(j.id)).deviationAdvancedAt).toBeNull();
+    expect(await events(j.id)).not.toContain('DEVIATION_DETECTED:ACTIVE');
+  });
+
+  it('asks the PERSON early, through the ordinary deadline step, and tells no contact and raises no incident', async () => {
+    await flagOn();
+    const j = await walk('dv_fire');
+    const before = Date.now();
+    await upload(j, WRONG_WAY);
+    const s = await row(j.id);
+    expect(s.deviationAdvancedAt).not.toBeNull();
+    expect(s.deviationForMin).toBeGreaterThanOrEqual(8);
+    expect(s.checkInDueAt!.getTime()).toBeGreaterThanOrEqual(before - 1000);
+    expect(await events(j.id)).toContain('DEVIATION_DETECTED:ACTIVE'); // the machine's own transition, not a direct write
+    const due = s.checkInDueAt!.getTime();
+    await sessions.tick(j.id, 'deadline', due, new Date(due + 1000));
+    expect((await row(j.id)).state).toBe('CHECK_IN_DUE');
+    expect(push.calls.filter((c) => c.attemptId === 'self-prompt').pop()!.body).toContain('moving away from where you said you were going');
+    expect(sms.calls).toEqual([]);
+    expect(await incidentsOf(j.id)).toEqual([]);
+  });
+
+  it('a person who answers ends it, and it cannot ask a second time', async () => {
+    await flagOn();
+    const j = await walk('dv_answer');
+    await upload(j, WRONG_WAY);
+    const due = (await row(j.id)).checkInDueAt!.getTime();
+    await sessions.tick(j.id, 'deadline', due, new Date(due + 1000));
+    await api().post(`/api/v1/safety-sessions/${j.id}/check-in`).set(auth(j.token)).send({ expectedArrivalAt: new Date(Date.now() + 60 * MIN).toISOString() }).expect(200);
+    expect((await row(j.id)).state).toBe('ACTIVE');
+    await upload(j, [[3600, 0]]);
+    expect((await events(j.id)).filter((e) => e === 'DEVIATION_DETECTED:ACTIVE').length).toBe(1);
+    expect(await incidentsOf(j.id)).toEqual([]);
+  });
+
+  it('does nothing without the evidence: getting closer, one stray fix, a kind with no rule, no destination, an old upload', async () => {
+    await flagOn();
+    const closer = await walk('dv_closer'); await upload(closer, APPROACHING);
+    const stray = await walk('dv_stray'); await upload(stray, [[1500, 40], [1200, 30], [900, 20], [6000, 10], [800, 5], [700, 1]]);
+    const outdoor = await walk('dv_outdoor', { kind: 'outdoor' }); await upload(outdoor, WRONG_WAY);
+    const none = await journey('dv_nodest', {}, { expectedArrivalAt: new Date(Date.now() + 90 * MIN).toISOString() }); await upload(none, WRONG_WAY);
+    for (const j of [closer, stray, outdoor, none]) expect((await row(j.id)).deviationAdvancedAt).toBeNull();
+  });
+
+  it('shares ONE early question per journey with the phone-went-quiet watchdog', async () => {
+    await flagOn();
+    const j = await walk('dv_shared');
+    await prisma.safetySession.update({ where: { id: j.id }, data: { quietAdvancedAt: new Date() } });
+    await upload(j, WRONG_WAY);
+    expect((await row(j.id)).deviationAdvancedAt).toBeNull();
+  });
+
+  it('is inert for a person with no push address: there is nobody to ask', async () => {
+    await flagOn();
+    const j = await walk('dv_nopush');
+    await prisma.device.updateMany({ where: { userId: j.userId }, data: { revokedAt: new Date() } });
+    await upload(j, WRONG_WAY);
+    expect((await row(j.id)).deviationAdvancedAt).toBeNull();
+  });
+
+  it('when the person does NOT answer, the contact gets the ordinary missed check-in plus one factual sentence, with no position and no guess at why', async () => {
+    await flagOn();
+    const j = await walk('dv_words');
+    await upload(j, WRONG_WAY);
+    const due = (await row(j.id)).checkInDueAt!.getTime();
+    await sessions.tick(j.id, 'deadline', due, new Date(due + 1000));
+    await sessions.tick(j.id, 'grace', due, new Date(due + j.graceMs + 1000));
+    const [inc] = await incidentsOf(j.id);
+    expect(inc.triggerType).toBe('missed_check_in'); // no new kind of alert
+    const [a] = await prisma.notificationAttempt.findMany({ where: { incidentId: inc.id, state: 'QUEUED', channel: 'sms' } });
+    await worker.send(a.id);
+    const body = sms.calls[0].body;
+    expect(body).toMatch(/had been moving away from where they were going for about \d+ minutes/);
+    expect(body).not.toMatch(/taken|kidnap|lost|wrong way|dangerous|attack/i);
+    // The alert as a whole may carry the journey's last position (the person's own setting); the SENTENCE about moving away carries none.
+    const sentence = body.match(/The positions Lumo has[^.]*\./)![0];
+    expect(sentence).not.toMatch(/\d{2}\.\d{3}/);
+  });
+
+  it('an ordinary missed check-in carries no such sentence', async () => {
+    const j = await walk('dv_plain');
+    await sessions.tick(j.id, 'deadline', j.dueAt, new Date(j.dueAt + 1000));
+    await sessions.tick(j.id, 'grace', j.dueAt, new Date(j.dueAt + j.graceMs + 1000));
+    const [inc] = await incidentsOf(j.id);
+    const [a] = await prisma.notificationAttempt.findMany({ where: { incidentId: inc.id, state: 'QUEUED', channel: 'sms' } });
+    await worker.send(a.id);
+    expect(sms.calls[0].body).not.toContain('moving away');
+  });
+});
