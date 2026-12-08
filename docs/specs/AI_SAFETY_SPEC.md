@@ -86,6 +86,15 @@ unacceptable in a safety product.**
 
 ## 2. The decision engine
 
+> **Built (milestone 3.1): `packages/safety-domain/src/signals.ts`** (`SafetySignal`, `decideSignals`, `explainSignalDecision`), pure and 100% branch covered. **Nothing calls it yet:** the wake word and the crash detector
+> still raise an SOS directly; routing them through it is milestone 3.2 onward. What it adds to the table below: a signal from a model with **no calibrated thresholds is UNMEASURED and does
+> nothing** (the A6 gate, enforced by the engine); a confidence outside 0 to 1, a signal not made on the device, a stale one, or one for a trigger that is not enabled is ignored and says
+> why; an **audio event can never reach COUNTDOWN or ESCALATE_NOW**, alone or combined; only a safeword escalates with no countdown; two independent **kinds** promote one band (two readings
+> of one kind do not); context changes no band (speed only judges whether an impact is plausible, and with no speed an impact asks, never counts down); two cancellations of a trigger in a
+> day lower it one band and the decision reports it, and a safeword is never lowered. Thresholds are **data** keyed `model@region` or `model`, so changing one needs no release. Every decision
+> carries its basis (signal, model and version, confidence, thresholds, bands) and a one-line `explain`. **The impact plausibility speed (6 m/s) and the two-cancellation rule are provisional
+> judgements, not measurements.**
+
 Deterministic, in `packages/safety-domain`, no ML. This is what makes behaviour
 testable and auditable.
 
