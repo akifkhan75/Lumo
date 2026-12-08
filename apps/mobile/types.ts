@@ -27,6 +27,7 @@ export type RootStackParamList = {
   JoinContact: { token?: string } | undefined;
   ContactAlert: { attemptId: string; title: string; body: string; responded: boolean };
   Practice: { settings?: UserSettings } | undefined;
+  TraceRecorder: undefined;
   History: undefined;
   Alarm: undefined;
   ProfileSharing: { settings?: UserSettings } | undefined;
