@@ -1329,3 +1329,12 @@ under coercion after that point cannot end or hide anything. The owner's own his
 gate, not a secret (4 to 8 digits), and the Settings row shows the feature exists. It has no kill switch on purpose. If the queue is down the duress cancel is refused, which could be noticed.
 Nothing has run on a device: the keystore, the pad under a screen reader and the offline path are unverified. A rehearsal (Practice Mode) does not exercise the second PIN.
 KI-28 stands: **no capture happens during a duress incident**, so evidence (milestone 2.6) must refuse a duress incident.
+
+## Found while building PLAT-8 (observability), 2026-12-08
+
+### 🟠 KI-147: logs were leaking, and nobody is paged when no contact could be reached
+
+The log-privacy test found two real leaks (an unexpected error's message, which Prisma-style errors fill with the failed call's arguments, and a model reply that echoes what a person typed);
+both are fixed and the test now guards every path it exercises. It guards only those paths: a new log call that formats a request body or an error message into a line is not caught
+unless a scenario reaches it, so a reviewer must still look. **The page line exists but nothing matches it**, so `ALL_CHANNELS_FAILED` for a real person reaches no human today (EXTERNAL_SETUP).
+There are no dashboards, no latency or error-rate alerts, and no client-side signals. The report cannot show upload failure (not built) and says null, not zero.

@@ -1,3 +1,4 @@
+import { safeError } from '../common/safe-error';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PgBoss, type Db } from 'pg-boss';
 import type { Prisma } from '@prisma/client';
@@ -75,7 +76,7 @@ export class NotificationQueue implements OnModuleInit, OnModuleDestroy {
       schema: process.env.NOTIFICATIONS_QUEUE_SCHEMA ?? 'pgboss',
     });
     // An error on the queue's own connection must not crash the API; it is logged without payloads.
-    boss.on('error', e => this.logger.error(`queue error: ${e.message}`));
+    boss.on('error', e => this.logger.error(`queue error: ${safeError(e)}`));
     await boss.start();
     await boss.createQueue(SEND_QUEUE, { retryLimit: 3, retryDelay: 5, retryBackoff: true });
     await boss.createQueue(EXPIRE_QUEUE, { retryLimit: 5, retryDelay: 10, retryBackoff: true });

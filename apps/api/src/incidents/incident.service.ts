@@ -114,6 +114,10 @@ export type ApplyResult =
   | { applied: true; from: IncidentState; to: IncidentState; effects: readonly string[] }
   | { applied: false; why: 'NOT_FOUND' | Rejection; state?: IncidentState };
 
+/** The stable token a log alert matches to page on-call. Changing it silently turns the alert off, so a test pins it. */
+export const PAGE_ALL_CHANNELS_FAILED = 'LUMO_PAGE ALL_CHANNELS_FAILED';
+const inc_isReal = (row: { mode: string } | null): boolean => row?.mode === 'real';
+
 @Injectable()
 export class IncidentService implements OnModuleInit {
   private readonly logger = new Logger('Incidents');
@@ -174,6 +178,11 @@ export class IncidentService implements OnModuleInit {
         ...(to === 'CLOSED' ? { closedAt: now } : {}),
       },
     });
+    // Nobody could be reached for a REAL incident: the one line an on-call alert matches (docs/engineering/OBSERVABILITY.md). The incident id is an opaque reference;
+    // there is no name, number, position or channel detail, so the line is safe to leave in a log and to forward.
+    if (to === 'ALL_CHANNELS_FAILED' && inc_isReal(await tx.emergencyIncident.findUnique({ where: { id: incidentId }, select: { mode: true } }))) {
+      this.logger.error(`${PAGE_ALL_CHANNELS_FAILED} incident=${incidentId}`);
+    }
     // The machine DECLARES these effects; the ladder is what carries them out, in this same transaction.
     if (event === 'ACK_RECEIVED') await this.escalation.halt(tx, incidentId, now);
     else if (event === 'RESOLVE') await this.escalation.stop(tx, incidentId);
