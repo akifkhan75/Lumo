@@ -1,4 +1,4 @@
-import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, ContactReview, FeatureConfig, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
+import { UserSettings, HazardReport, NearbyHazardPage, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, ContactReview, FeatureConfig, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
 
 export interface AuthResponse {
   user: PersonalInfo;
@@ -451,6 +451,15 @@ export class ApiClient {
   async getHazardReports(take?: number): Promise<HazardReport[]> {
     const query = take === undefined ? '' : `?take=${take}`;
     return this.send(`/api/v1/hazard-reports${query}`, { headers: this.getHeaders() });
+  }
+
+  /** Reports within a radius of a point, newest first (PREV-2). */
+  async getNearbyHazardReports(q: { latitude: number; longitude: number; radiusM?: number; limit?: number; cursor?: string }): Promise<NearbyHazardPage> {
+    const params = new URLSearchParams({ lat: String(q.latitude), lng: String(q.longitude) });
+    if (q.radiusM !== undefined) params.set('radiusM', String(q.radiusM));
+    if (q.limit !== undefined) params.set('limit', String(q.limit));
+    if (q.cursor !== undefined) params.set('cursor', q.cursor);
+    return this.send(`/api/v1/hazard-reports/nearby?${params.toString()}`, { headers: this.getHeaders() });
   }
 
   async reportHazard(details: CreateHazardReportInput): Promise<HazardReport> {

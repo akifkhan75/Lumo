@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { HAZARD_CONFIRMATION_FLOOR as CONFIRMATION_FLOOR, HAZARD_TTL_DAYS } from '@lumo/safety-domain';
+import { HAZARD_CONFIRMATION_FLOOR as CONFIRMATION_FLOOR, HAZARD_TTL_DAYS, NEARBY_CANDIDATE_CAP, NEARBY_RADIUS_MAX_M, NEARBY_RADIUS_MIN_M } from '@lumo/safety-domain';
 import { HazardReportsService, MAX_PAGE_SIZE } from './hazard-reports.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -271,6 +271,55 @@ describe('HazardReportsService', () => {
       expect(prisma.$transaction).toHaveBeenCalledOnce();
       expect(result.confirmationCount).toBe(3);
       expect(result.influencesRouting).toBe(true);
+    });
+  });
+
+  describe('nearby', () => {
+    const at = (lat: number, lng: number, id: string, minsAgo = 1, over: Record<string, any> = {}) =>
+      dbReport({ id, latitude: lat, longitude: lng, reportedAt: new Date(Date.now() - minsAgo * 60_000), ...over });
+
+    it('says it was TRUNCATED when more reports sit in the box than it will examine, and never claims to have shown everything', async () => {
+      prisma.hazardReport.findMany.mockResolvedValue(Array.from({ length: NEARBY_CANDIDATE_CAP + 1 }, (_, i) => at(0, 0, `${String(i).padStart(8, '0')}-0000-0000-0000-000000000000`)));
+      const r = await service.nearby({ lat: 0, lng: 0, radiusM: 1000, limit: 100 });
+      expect(r.truncated).toBe(true);
+      expect(prisma.hazardReport.findMany.mock.calls[0][0].take).toBe(NEARBY_CANDIDATE_CAP + 1);
+    });
+
+    it('is not truncated at exactly the cap', async () => {
+      prisma.hazardReport.findMany.mockResolvedValue(Array.from({ length: NEARBY_CANDIDATE_CAP }, (_, i) => at(0, 0, `${String(i).padStart(8, '0')}-0000-0000-0000-000000000000`)));
+      expect((await service.nearby({ lat: 0, lng: 0 })).truncated).toBe(false);
+    });
+
+    it('clamps the radius and the page size into their ranges instead of trusting the caller', async () => {
+      prisma.hazardReport.findMany.mockResolvedValue([]);
+      expect((await service.nearby({ lat: 0, lng: 0, radiusM: 5 })).radiusM).toBe(NEARBY_RADIUS_MIN_M);
+      expect((await service.nearby({ lat: 0, lng: 0, radiusM: 10 ** 9 })).radiusM).toBe(NEARBY_RADIUS_MAX_M);
+      prisma.hazardReport.findMany.mockResolvedValue(Array.from({ length: 5 }, (_, i) => at(0, 0, `0000000${i}-0000-0000-0000-000000000000`)));
+      expect((await service.nearby({ lat: 0, lng: 0, limit: 0 })).reports).toHaveLength(1);
+      expect((await service.nearby({ lat: 0, lng: 0, limit: 10 ** 6 })).reports).toHaveLength(5);
+    });
+
+    it('refuses a cursor that cannot be read', async () => {
+      prisma.hazardReport.findMany.mockResolvedValue([]);
+      await expect(service.nearby({ lat: 0, lng: 0, cursor: 'garbage' })).rejects.toThrow('cursor is not valid');
+      await expect(service.nearby({ lat: 0, lng: 0, cursor: 'abc_def' })).rejects.toThrow('cursor is not valid');
+    });
+
+    it('asks the database only for live reports in a box, newest first with the id as a tie-break', async () => {
+      prisma.hazardReport.findMany.mockResolvedValue([]);
+      const now = new Date('2026-12-09T10:00:00Z');
+      await service.nearby({ lat: 10, lng: 20, radiusM: 1000 }, now);
+      const arg = prisma.hazardReport.findMany.mock.calls[0][0];
+      expect(arg.where.expiresAt).toEqual({ gt: now });
+      expect(arg.where.latitude.gte).toBeLessThan(10);
+      expect(arg.where.latitude.lte).toBeGreaterThan(10);
+      expect(arg.orderBy).toEqual([{ reportedAt: 'desc' }, { id: 'desc' }]);
+    });
+
+    it('returns an age that never goes negative for a report stamped slightly in the future', async () => {
+      const now = new Date('2026-12-09T10:00:00Z');
+      prisma.hazardReport.findMany.mockResolvedValue([dbReport({ id: '00000001-0000-0000-0000-000000000000', latitude: 0, longitude: 0, reportedAt: new Date(now.getTime() + 5 * 60_000) })]);
+      expect((await service.nearby({ lat: 0, lng: 0 }, now)).reports[0].ageMinutes).toBe(0);
     });
   });
 });

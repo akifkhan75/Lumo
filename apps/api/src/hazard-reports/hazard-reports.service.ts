@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { HazardType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateHazardReportDto } from './dto/create-hazard-report.dto';
@@ -8,7 +8,17 @@ import { CreateHazardReportDto } from './dto/create-hazard-report.dto';
 // (and the floor a second time in @lumo/types), where the device could not see
 // them and the two copies could drift. hazard-type-parity.ts proves, at compile
 // time, that the Prisma enum and that shared policy name the same types.
-import { hazardExpiresAt, hazardInfluencesRouting } from '@lumo/safety-domain';
+import {
+  NEARBY_CANDIDATE_CAP, NEARBY_PAGE_DEFAULT, NEARBY_PAGE_MAX, NEARBY_RADIUS_DEFAULT_M, NEARBY_RADIUS_MAX_M, NEARBY_RADIUS_MIN_M,
+  boundingBox, hazardConfidence, hazardExpiresAt, hazardInfluencesRouting, haversineMetres,
+} from '@lumo/safety-domain';
+
+function parseCursor(raw: string): { at: number; id: string } {
+  const [at, id] = raw.split('_');
+  const ms = Number(at);
+  if (!Number.isFinite(ms) || !id) throw new BadRequestException('cursor is not valid');
+  return { at: ms, id };
+}
 
 /** findAll is unauthenticated-by-area and must never return the whole table. */
 export const MAX_PAGE_SIZE = 200;
@@ -60,6 +70,49 @@ export class HazardReportsService {
       include: { _count: { select: { confirmations: true } } },
     });
     return reports.map(report => this.toApi(report));
+  }
+
+  /**
+   * Live reports within `radiusM` of a point, newest first, with their distance, age and a confidence LABEL (docs/specs/HAZARD_NEARBY.md, PREV-2).
+   * The database narrows by a bounding box; the exact distance is checked here. At most NEARBY_CANDIDATE_CAP reports in the box are examined, and if there were more the answer says
+   * `truncated`: it never claims to have shown everything. A community report is an observation with an age and a count, never a score.
+   */
+  async nearby(q: { lat: number; lng: number; radiusM?: number; limit?: number; cursor?: string }, now: Date = new Date()) {
+    const radiusM = Math.min(Math.max(Math.trunc(q.radiusM ?? NEARBY_RADIUS_DEFAULT_M), NEARBY_RADIUS_MIN_M), NEARBY_RADIUS_MAX_M);
+    const limit = Math.min(Math.max(Math.trunc(q.limit ?? NEARBY_PAGE_DEFAULT), 1), NEARBY_PAGE_MAX);
+    const centre = { latitude: q.lat, longitude: q.lng };
+    const cursor = q.cursor ? parseCursor(q.cursor) : null;
+    const box = boundingBox(centre, radiusM);
+
+    const candidates = await this.prisma.hazardReport.findMany({
+      where: {
+        expiresAt: { gt: now },
+        latitude: { gte: box.minLatitude, lte: box.maxLatitude },
+        OR: box.longitudeRanges.map(([lo, hi]) => ({ longitude: { gte: lo, lte: hi } })),
+      },
+      orderBy: [{ reportedAt: 'desc' }, { id: 'desc' }],
+      take: NEARBY_CANDIDATE_CAP + 1,
+      include: { _count: { select: { confirmations: true } } },
+    });
+    const truncated = candidates.length > NEARBY_CANDIDATE_CAP;
+    const inCircle = candidates.slice(0, NEARBY_CANDIDATE_CAP)
+      .map(r => ({ r, distanceM: haversineMetres(centre, { latitude: r.latitude, longitude: r.longitude }) }))
+      .filter(x => x.distanceM <= radiusM)
+      .filter(x => !cursor || x.r.reportedAt.getTime() < cursor.at || (x.r.reportedAt.getTime() === cursor.at && x.r.id < cursor.id));
+
+    const page = inCircle.slice(0, limit);
+    const last = page[page.length - 1];
+    return {
+      radiusM,
+      truncated,
+      nextCursor: inCircle.length > limit && last ? `${last.r.reportedAt.getTime()}_${last.r.id}` : null,
+      reports: page.map(({ r, distanceM }) => ({
+        ...this.toApi(r),
+        distanceM: Math.round(distanceM / 10) * 10,
+        ageMinutes: Math.max(0, Math.floor((now.getTime() - r.reportedAt.getTime()) / 60_000)),
+        confidence: hazardConfidence(r.source, r._count.confirmations),
+      })),
+    };
   }
 
   async create(data: CreateHazardReportDto, userId: string) {
