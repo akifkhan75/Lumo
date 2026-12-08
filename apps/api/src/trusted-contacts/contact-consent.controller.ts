@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ContactConsentService } from './contact-consent.service';
+import { ContactReviewService } from './contact-review.service';
 import { consentPage } from './consent-page';
 
 /**
@@ -25,7 +26,30 @@ const SECRET_URL_HEADERS = {
 @Controller('api/v1/trusted-contacts')
 @UseGuards(JwtAuthGuard)
 export class ContactInviteController {
-  constructor(private readonly consent: ContactConsentService) {}
+  constructor(private readonly consent: ContactConsentService, private readonly review: ContactReviewService) {}
+
+  /** Who can reach this person, what each receives, and which are due to be confirmed again (PRO-8). Login only: an emergency token cannot read it. */
+  @Get('review')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  getReview(@Request() req: any) {
+    return this.review.review(req.user.id);
+  }
+
+  /** "Everyone is still right." */
+  @Post('reconfirm')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async reconfirmAll(@Request() req: any) {
+    return { confirmed: await this.review.reconfirmAll(req.user.id) };
+  }
+
+  /** "This contact is still right." */
+  @Post(':id/reconfirm')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async reconfirm(@Request() req: any, @Param('id', new ParseUUIDPipe()) id: string) {
+    await this.review.reconfirm(req.user.id, id);
+  }
 
   /**
    * Mint a link. Lumo SENDS NOTHING: the user passes the link on themselves, and the

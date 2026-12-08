@@ -18,6 +18,10 @@ method there over calling `fetch` anywhere else.
 
 ---
 
+## Who can reach you (PRO-8)
+
+Login only (an emergency token is refused). `GET /api/v1/trusted-contacts/review` → `{ alertsIncludePosition, contacts: [{ id, name, state: ok|soon|overdue, dueAt, lastConfirmedAt, profileFields, profilePaused }], needReview }`. `POST /api/v1/trusted-contacts/:id/reconfirm` → 204 (404 for someone else's, a removed one, or one who has not agreed). `POST /api/v1/trusted-contacts/reconfirm` → `{ confirmed }`. `GET /profile/sharing` rows also carry `paused`. See `specs/CONSENT_RECONFIRMATION.md`.
+
 ## The cancel PIN and the countdown (DET-8)
 
 `POST /api/v1/settings/cancel-pin` `{ enabled, password }` (login only, 5 a minute, 204; 403 and nothing changed if the password is wrong): records that a cancel PIN is set, so a

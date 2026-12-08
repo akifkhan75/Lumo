@@ -189,6 +189,10 @@ made: the true record, projected to its owner as a cancelled incident (`specs/DU
 `SafetySession.lastHeardAt` (the server's clock when a position last arrived), `lastFixAt` and `lastBatteryPct` (the newest fix's battery, null while charging
 or when none was sent; only a newer fix overwrites it), `quietAdvancedAt` (set once, when the watchdog brought the check-in forward). See `specs/BATTERY_WATCHDOG.md`.
 
+## Consent re-confirmation (PRO-8)
+
+`ConsentRecord.reconfirmedAt` (when the person last said "still right"; null if never) and `reconfirmDueAt` (when they are next asked; null on consent given before this existed, which then counts from `grantedAt`). `AuditLog` `contact.reconfirmed`. See `specs/CONSENT_RECONFIRMATION.md`.
+
 ## Feature flags (PLAT-6)
 
 `FeatureFlag` (key, enabled, rolloutPercent, reason, updatedAt): overrides only; no row means the registry default. Changed by `flag:set`, which also

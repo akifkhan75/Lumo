@@ -107,9 +107,11 @@ const SettingsScreen = () => {
     // The entry exists only where the server says the feature does (PRO-6 is off in every market until reviewed): a 404, a failure or no
     // answer all mean "not here", and the row is simply absent rather than a promise.
     const [profileSharingAvailable, setProfileSharingAvailable] = useState(false);
+    const [needReview, setNeedReview] = useState(0);
     useEffect(() => {
         let off = false;
         Promise.resolve(api.getProfileSharing()).then(r => { if (!off && r) setProfileSharingAvailable(true); }).catch(() => undefined);
+        Promise.resolve(api.getContactReview()).then(r => { if (!off && r && typeof r.needReview === 'number') setNeedReview(r.needReview); }).catch(() => undefined);
         return () => { off = true; };
     }, []);
 
@@ -137,6 +139,7 @@ const SettingsScreen = () => {
                 <View>
                 <SettingItem icon={<IconProfile size={24} color="#16a34a" />} title="Update Profile" description="View and edit your profile" onPress={() => navigation.navigate('ProfileSettings', { currentSettings, onSave })} />
                 <SettingItem icon={<IconContact size={24} color="#16a34a" />} title="Contact" description="Emergency Contact" onPress={() => navigation.navigate('ContactSettings', { currentSettings, onSave })} />
+                <SettingItem icon={<IconContact size={24} color="#16a34a" />} title="Who can reach you" description={needReview > 0 ? `${needReview} to review: who is alerted about you, and what they get` : 'Who is alerted about you, and what they get'} onPress={() => (navigation as any).navigate('ContactReview')} />
                 <SettingItem icon={<IconContact size={24} color="#16a34a" />} title="Being a contact" description="Alerts on this phone, and join someone's link" onPress={() => navigation.navigate('ContactRole', {})} />
                 <SettingItem 
                     icon={<IconLocation size={24} color="#16a34a" />} 

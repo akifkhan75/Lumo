@@ -290,7 +290,9 @@ model ConsentRecord {
   // Why it was revoked (e.g. CONTACT_CHANGED_NUMBER, CONTACT_REMOVED). Not in the
   // original spec; a revocation with no reason is a gap in the evidence.
   revokedReason   String?
-  // PRO-8: periodic re-confirmation.
+  // PRO-8: periodic re-confirmation (docs/specs/CONSENT_RECONFIRMATION.md). `reconfirmedAt` is when the PERSON last said "still right"; null for a consent that has
+  // never been re-confirmed, which then counts from `grantedAt`. `reconfirmDueAt` is when they will next be asked.
+  reconfirmedAt   DateTime?
   reconfirmDueAt  DateTime?
   regionProfileId String
   version         String

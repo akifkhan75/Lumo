@@ -233,7 +233,12 @@ export interface IncidentTimeline { incident: IncidentSummary; entries: Timeline
 // Emergency profile sharing (PRO-6, docs/specs/EMERGENCY_PROFILE.md). Every route 404s until a market is switched on server side.
 export type ProfileFieldName = 'bloodType' | 'allergies';
 export const PROFILE_FIELD_NAMES: readonly ProfileFieldName[] = ['bloodType', 'allergies'];
-export interface ProfileSharing { sharing: { contactId: string; fields: ProfileFieldName[] }[] }
+export interface ProfileSharing { sharing: { contactId: string; fields: ProfileFieldName[]; /** Paused because that contact has gone a month unconfirmed (PRO-8). The grant is kept. */ paused?: boolean }[] }
+
+// Re-confirming who can reach you (PRO-8, docs/specs/CONSENT_RECONFIRMATION.md).
+export type ContactReviewState = 'ok' | 'soon' | 'overdue';
+export interface ContactReviewRow { id: string; name: string; state: ContactReviewState; dueAt: string; lastConfirmedAt: string; profileFields: ProfileFieldName[]; profilePaused: boolean }
+export interface ContactReview { alertsIncludePosition: boolean; contacts: ContactReviewRow[]; needReview: number }
 /** Field NAMES only: the log never holds a value. */
 export interface ProfileAccessLog { reads: { viewer: string; incidentId: string; fields: ProfileFieldName[]; at: string }[] }
 /** What a linked contact may read, after pressing "I'm responding". `notVerified` is always true: Lumo checks none of it. */

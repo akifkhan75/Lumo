@@ -1,4 +1,4 @@
-import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, FeatureConfig, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
+import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, ContactReview, FeatureConfig, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
 
 export interface AuthResponse {
   user: PersonalInfo;
@@ -335,6 +335,21 @@ export class ApiClient {
       headers: this.getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ deviceKey }),
     });
+  }
+
+  // Re-confirming who can reach you (PRO-8). Login only.
+  async getContactReview(): Promise<ContactReview> {
+    return this.send('/api/v1/trusted-contacts/review', { headers: this.getHeaders() });
+  }
+
+  /** "This contact is still right." */
+  async reconfirmContact(contactId: string): Promise<void> {
+    await this.sendNoBody(`/api/v1/trusted-contacts/${encodeURIComponent(contactId)}/reconfirm`, { method: 'POST', headers: this.getHeaders() });
+  }
+
+  /** "Everyone is still right." Returns how many were confirmed. */
+  async reconfirmAllContacts(): Promise<{ confirmed: number }> {
+    return this.send('/api/v1/trusted-contacts/reconfirm', { method: 'POST', headers: this.getHeaders() });
   }
 
   /** Which features the server has switched on for this install. Public: it works signed out. A failure is for the caller to keep its last answer. */

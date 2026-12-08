@@ -1,3 +1,4 @@
+import { nextDue } from './reconfirm';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
@@ -111,6 +112,7 @@ export class ContactConsentService {
             kind: 'contact_role',
             scope: CONSENT_SCOPE,
             grantedAt: now,
+            reconfirmDueAt: nextDue(now), // the PERSON will be asked to confirm this contact again (PRO-8)
             version: CONSENT_TEXT_VERSION,
             regionProfileId: i.contact.user.regionProfileId ?? 'UNRESOLVED',
           },
