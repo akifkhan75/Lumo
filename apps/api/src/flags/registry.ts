@@ -12,6 +12,9 @@ export const FLAG_REGISTRY = {
   crash_trigger: { defaultOn: true, label: 'Crash detection' },
   // An inferred, automatic escalation (RES-15). OFF by default: until push to the person's own phone is verified end to end it could ask "are you
   // OK?" in a way they never see, and then tell their contacts. Turn it on deliberately, per install percentage, once it is.
+  // Inferred, automatic, and asks the person early (RES-14). OFF by default for the same reason as the watchdog: until push to the person's own phone is verified
+  // it could ask in a way they never see and then tell their contacts. It is also only as good as a destination the person chose.
+  route_deviation: { defaultOn: false, label: 'Moving-away-from-destination check-in' },
   battery_watchdog: { defaultOn: false, label: 'Phone-went-quiet check-in' },
 } as const;
 
