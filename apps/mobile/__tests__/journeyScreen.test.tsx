@@ -319,3 +319,80 @@ describe('the phone-went-quiet check (RES-15) on the running screen', () => {
     expect(text()).not.toMatch(/very low battery|a little early/);
   });
 });
+
+describe('choosing where the journey is going (RES-14)', () => {
+  const withFlag = (on: boolean) => jest.spyOn(require('../services/tokenStorage'), 'loadFlagCache').mockResolvedValue({ route_deviation: on });
+  const type = async (v: string) => { await act(async () => { tree.root.findAll(n => typeof n.props.onChangeText === 'function' && n.props.accessibilityLabel === 'Where you are going. Optional')[0].props.onChangeText(v); }); };
+  const find = async () => { await act(async () => { control('Look this place up').props.onPress(); }); await flush(); await flush(); };
+  afterEach(() => jest.restoreAllMocks());
+
+  it('starts with no destination unless the person chose one, and says they end it themselves', async () => {
+    api.createJourney.mockResolvedValue(journey() as never);
+    await open(null);
+    expect(text()).toContain('With no destination set');
+    await act(async () => { control(/^Start the walk home journey/).props.onPress(); });
+    await flush();
+    expect(api.createJourney.mock.calls[0][0]).not.toHaveProperty('destination');
+  });
+
+  it('looks the place up on the phone, shows it back with how far it is, and starts the journey with it', async () => {
+    (Location.geocodeAsync as jest.Mock).mockResolvedValue([{ latitude: 31.55, longitude: 74.34 }]);
+    api.createJourney.mockResolvedValue(journey() as never);
+    await open(null);
+    await type('12 Mall Road, Lahore'); await find();
+    expect(text()).toContain('Found: 12 Mall Road, Lahore');
+    expect(text()).toContain('Check that this is right before you start');
+    await act(async () => { control(/^Start the walk home journey/).props.onPress(); });
+    await flush();
+    expect(api.createJourney.mock.calls[0][0]).toMatchObject({ destination: { latitude: 31.55, longitude: 74.34, label: '12 Mall Road, Lahore' } });
+  });
+
+  it('says plainly when nothing was found, and when it cannot look (offline), and the journey can still start', async () => {
+    api.createJourney.mockResolvedValue(journey() as never);
+    await open(null);
+    (Location.geocodeAsync as jest.Mock).mockResolvedValueOnce([]);
+    await type('nowhere at all'); await find();
+    expect(text()).toContain("Couldn't find that place");
+    (Location.geocodeAsync as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    await type('somewhere'); await find();
+    expect(text()).toContain("Couldn't look that up just now");
+    await act(async () => { control(/^Start the walk home journey/).props.onPress(); });
+    await flush();
+    expect(api.createJourney.mock.calls[0][0]).not.toHaveProperty('destination');
+  });
+
+  it('changing the text drops the old match, so a stale place is never started', async () => {
+    (Location.geocodeAsync as jest.Mock).mockResolvedValue([{ latitude: 31.55, longitude: 74.34 }]);
+    api.createJourney.mockResolvedValue(journey() as never);
+    await open(null);
+    await type('First place'); await find();
+    await type('Second place');
+    expect(text()).not.toContain('Found:');
+    await act(async () => { control(/^Start the walk home journey/).props.onPress(); });
+    await flush();
+    expect(api.createJourney.mock.calls[0][0]).not.toHaveProperty('destination');
+  });
+
+  it('tells the person about the moving-away check only when the server has it on, positions are saved, and the kind is one it judges', async () => {
+    (Location.geocodeAsync as jest.Mock).mockResolvedValue([{ latitude: 31.55, longitude: 74.34 }]);
+    withFlag(true);
+    await open(null); await flush();
+    await type('Home'); await find();
+    expect(text()).toContain('moving away from Home for about 8 minutes');
+    expect(text()).toContain('Lumo only checks while the app is open');
+    await act(async () => { control('Do not save my position').props.onPress(); });
+    expect(text()).not.toContain('moving away from Home');
+    expect(text()).toContain('cannot tell when you arrive or whether you are moving away');
+    await act(async () => { control('Save my position for this journey').props.onPress(); });
+    await act(async () => { control(/^Outdoors/).props.onPress(); });
+    expect(text()).not.toContain('moving away from Home');
+  });
+
+  it('says nothing about it when the server has it off (the default)', async () => {
+    (Location.geocodeAsync as jest.Mock).mockResolvedValue([{ latitude: 31.55, longitude: 74.34 }]);
+    withFlag(false);
+    await open(null); await flush();
+    await type('Home'); await find();
+    expect(text()).not.toContain('moving away from Home');
+  });
+});

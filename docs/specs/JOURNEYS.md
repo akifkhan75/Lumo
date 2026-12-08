@@ -68,8 +68,7 @@ deadline ─▶ CHECK_IN_DUE ─▶ (prompt window) ─▶ GRACE ─▶ (grace) 
 
 ## Limits
 
-- **No deviation detection** (RES-14, the 6-step algorithm). It needs an expected route; a journey has only a destination. The machine
-  row exists; nothing raises it (KI-101).
+- **Deviation** (RES-14) is progress toward the destination, not distance from a route: [`ROUTE_DEVIATION.md`](ROUTE_DEVIATION.md). Built, off by default (KI-101, KI-148).
 - **Contacts are not told a journey started** (the machine's `notifyContactsSessionStarted` effect is not carried out): nothing
   delivers a live link until 1.11, and an SMS per journey costs money and goes beyond what a contact agreed to (KI-102).
 - **`SUSPENDED` (offline) is not driven**: the server cannot know the phone went offline. Its timers keep running, which is the safe
