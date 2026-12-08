@@ -19,7 +19,7 @@ a **sequence** can in part: free fall before the impact, how hard and how sharp 
    - Stillness after the impact raises confidence; movement lowers it. Too little time after the impact to judge it counts for nothing.
    - **Too few samples, or a stream slower than about 16 Hz: it abstains** (`TOO_FEW_SAMPLES`, `SAMPLING_TOO_COARSE`), it does not guess.
 4. The engine then decides. An impact counts down only with a **known speed of 6 m/s (about 22 km/h) or more**; with no speed it asks. A fall never counts down. Two cancellations in a day lower a trigger one band.
-5. On **ask or count down** the hook calls the app, which opens the **existing cancellable 10 s countdown**. Nobody is alerted until it runs out. A **15 s cooldown** stops a second prompt.
+5. **Count down** (a hard impact at a known vehicle speed) opens the **existing cancellable 10 s emergency countdown** straight away. **Ask** (a fall, or an impact with no speed) shows **"Are you OK?"** (`AreYouOkPrompt`): a full-screen question that vibrates, with two large answers. **"I'm OK"** closes it and alerts no one. **"I need help"**, or **no answer in 15 s**, opens the same cancellable countdown. Nobody is alerted while the question is up, and nobody until that countdown runs out. A **15 s cooldown** stops a second prompt. Worst case a person who cannot answer waits 15 s + 10 s before contacts are alerted.
 6. The existing server switch `crash_trigger` and the person's own setting still gate it.
 
 ## The limits (the important part)
@@ -31,7 +31,11 @@ a **sequence** can in part: free fall before the impact, how hard and how sharp 
 - **Latency of about 3 s** before the countdown starts, by design (it needs to see the stillness).
 - 50 Hz sampling has an **unmeasured battery cost**; the guardrail is under 3% an hour.
 - Low-end phones may deliver samples at a lower rate or with jitter; below about 16 Hz the detector abstains and **no crash detection happens**, silently. KI-151.
-- A person who is unconscious cannot cancel, so the countdown ends in an alert; that is intended. A person who is fine can cancel, and repeated cancellations lower sensitivity (not yet wired to a stored count: KI-152).
+- A person who is unconscious cannot cancel, so the countdown ends in an alert; that is intended. A person who is fine can say "I'm OK", and two of those in a day lower that trigger one band (kept on the phone only; the emergency countdown's own Cancel is not counted). The lowering is reported in the decision, but **the person is not yet told** that sensitivity was lowered (KI-152).
+
+## The prompt's limits
+
+It vibrates and is announced to a screen reader every 5 s, but **plays no sound** (a person with the phone out of reach, in a pocket or in a bag may not notice it; a sound needs an audio asset and a decision about volume). It is **visual and haptic only**, so a deaf-blind or screen-off case relies on the vibration. Answers are large buttons, not gestures. It appears over the dashboard only while the app is open: **foreground only**, like the detector. RTL layout and 200% text scale are not yet checked on a device.
 
 ## Failure paths
 

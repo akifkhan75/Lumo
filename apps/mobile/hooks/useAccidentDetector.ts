@@ -10,6 +10,7 @@ import {
   motionSignal,
   type MotionSample,
   type SignalContext,
+  type SignalKind,
   type SignalDecision,
 } from '@lumo/safety-domain';
 
@@ -35,12 +36,16 @@ export const useAccidentDetector = (
   enabled: boolean = true,
   /** What is known about the person right now. With no speed an impact can ask but can never count down. */
   getContext?: (peakAt: number) => Partial<SignalContext>,
+  /** How many times in the last day the person has said "I'm OK" to each trigger; two lower that trigger's sensitivity. */
+  getCancellations?: () => Partial<Record<SignalKind, number>>,
 ) => {
   // KI-20: held in refs so a change of callback identity does not tear the subscription down. See useShakeDetector.
   const onDecisionRef = useRef(onDecision);
   onDecisionRef.current = onDecision;
   const getContextRef = useRef(getContext);
   getContextRef.current = getContext;
+  const getCancellationsRef = useRef(getCancellations);
+  getCancellationsRef.current = getCancellations;
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -62,6 +67,7 @@ export const useAccidentDetector = (
         thresholds: PROVISIONAL_MOTION_THRESHOLDS,
         regionId: REGION_PLACEHOLDER,
         enabled: { impact: true, fall: true },
+        cancellationsLastDay: getCancellationsRef.current?.(),
         now,
       });
       if (decision.action !== 'CONFIRM' && decision.action !== 'COUNTDOWN' && decision.action !== 'ESCALATE_NOW') return;
