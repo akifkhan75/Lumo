@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectionRecord, explainDetection } from './detection';
+import { detectionRecord, explainDetection, plainDetection } from './detection';
 import { decideSignals, type SafetySignal } from './signals';
 import { PROVISIONAL_SPEECH_THRESHOLDS } from './speech';
 import { PROVISIONAL_MOTION_THRESHOLDS } from './motion';
@@ -51,6 +51,25 @@ describe('explaining it', () => {
   it('names every kind', () => {
     for (const k of ['wake_word', 'distress_phrase', 'safeword', 'audio_event', 'impact', 'fall'] as const) {
       expect(explainDetection({ v: 1, action: 'CONFIRM', askedFirst: false, promoted: false, signals: [{ kind: k, label: 'x', modelId: 'm-v0', confidence: 0.5, band: 'medium', usedBand: 'medium', medium: 0.5, high: 0.8 }] })).toMatch(/was detected/);
+    }
+  });
+});
+
+describe('plain words for the person', () => {
+  it('says what started it, that it may be a mistake, and whether they were asked: no model id, no number', () => {
+    const r = detectionRecord(decide([sig('fall', 0.8, 'motion-rules-fall-v0')]), true);
+    expect(plainDetection(r)).toBe('Started automatically because a fall was detected. This may be a mistake. You were asked first.');
+    expect(plainDetection(r)).not.toMatch(/motion-rules|0\.\d|threshold/);
+    expect(plainDetection(detectionRecord(decide([sig('fall', 0.8, 'motion-rules-fall-v0')]), false))).not.toMatch(/asked first/);
+  });
+  it('joins several and handles none', () => {
+    const r = detectionRecord(decide([sig('fall', 0.6, 'motion-rules-fall-v0'), sig('distress_phrase', 0.6, 'asr-text-match-distress-v0')]), false);
+    expect(plainDetection(r)).toContain('a fall was detected and a call for help was heard');
+    expect(plainDetection({ v: 1, action: 'IGNORE', askedFirst: false, promoted: false, signals: [] })).toContain('something that looked like an emergency');
+  });
+  it('has words for every kind', () => {
+    for (const k of ['wake_word', 'distress_phrase', 'safeword', 'audio_event', 'impact', 'fall'] as const) {
+      expect(plainDetection({ v: 1, action: 'CONFIRM', askedFirst: false, promoted: false, signals: [{ kind: k, label: 'x', modelId: 'm-v0', confidence: 0.5, band: 'medium', usedBand: 'medium', medium: 0.5, high: 0.8 }] })).toMatch(/Started automatically because/);
     }
   });
 });

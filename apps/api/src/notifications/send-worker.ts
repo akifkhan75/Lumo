@@ -79,7 +79,12 @@ export class SendWorker implements OnModuleInit {
     const owner = await this.prisma.user.findUnique({ where: { id: contact.userId }, select: { fullName: true, shareLocationOnSos: true } });
     const name = owner?.fullName ?? 'Someone';
     const resolved = attempt.purpose === 'RESOLVED';
-    const kind: AlertKind = incident?.triggerType === 'missed_check_in' ? 'missed_check_in' : 'sos';
+    // A duress incident is worded exactly as before: nothing about it may read differently (docs/specs/DURESS.md).
+    const kind: AlertKind = incident?.triggerType === 'missed_check_in' ? 'missed_check_in'
+      : incident?.isDuress ? 'sos'
+      : incident?.triggerType === 'fall' ? 'detected_fall'
+      : incident?.triggerType === 'crash' ? 'detected_crash'
+      : 'sos';
     const quiet = kind === 'missed_check_in' && incident?.sessionId ? await this.quietFact(incident.sessionId) : null;
     const deviationMinutes = kind === 'missed_check_in' && incident?.sessionId ? await this.deviationMinutes(incident.sessionId) : null;
     // A position goes into a message only if the user allows it, and only for an alert (not for "it ended").

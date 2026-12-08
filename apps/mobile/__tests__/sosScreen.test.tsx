@@ -80,11 +80,14 @@ describe('the SOS screen', () => {
     api.raiseSos.mockResolvedValue(inc('CREATED'));
     await open({ trigger: 'fall', detection });
     expect(api.raiseSos.mock.calls[0][1]).toMatchObject({ triggerType: 'fall', detection });
+    expect(text()).toContain('Started automatically because a fall was detected. This may be a mistake. You were asked first.');
+    expect(text()).not.toContain('motion-rules');
     act(() => tree.unmount());
     api.raiseSos.mockClear();
     api.raiseSos.mockResolvedValue(inc('CREATED'));
     await open({ trigger: 'manual' });
     expect(api.raiseSos.mock.calls[0][1]).not.toHaveProperty('detection');
+    expect(text()).not.toContain('Started automatically');
   });
 
   it('shake, voice and crash ask for 10 s', async () => {
