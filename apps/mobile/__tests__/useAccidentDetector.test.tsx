@@ -5,7 +5,7 @@ import { useAccidentDetector } from '../hooks/useAccidentDetector';
 
 type Sample = { x: number; y: number; z: number };
 
-function Wrapper({ onDecision, enabled = true, ctx }: { onDecision: (d: unknown) => void; enabled?: boolean; ctx?: () => object }) {
+function Wrapper({ onDecision, enabled = true, ctx }: { onDecision: (d: unknown) => void; enabled?: boolean; ctx?: (peakAt: number) => object }) {
   useAccidentDetector(onDecision as never, enabled, ctx as never);
   return null;
 }
@@ -69,6 +69,16 @@ describe('useAccidentDetector (sequence detector, DET-4)', () => {
     settle(3200);
     expect(onDecision).toHaveBeenCalledTimes(1);
     expect(onDecision.mock.calls[0][0]).toMatchObject({ action: 'CONFIRM' });
+  });
+
+  it('asks for the context at the time of the PEAK, so the speed before the impact is what counts', async () => {
+    const ctx = jest.fn((_peakAt: number) => ({ speedMps: 15 }));
+    await mount(jest.fn(), { ctx });
+    feed([[1500, 1], [60, 7], [3200, 1]]);
+    settle(3200);
+    const peakAt = ctx.mock.calls[0][0];
+    expect(peakAt).toBeGreaterThan(1_000_000 + 1400);
+    expect(peakAt).toBeLessThan(1_000_000 + 1700);
   });
 
   it('a crash at vehicle speed counts down; the same crash with no speed only asks', async () => {

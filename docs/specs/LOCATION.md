@@ -26,6 +26,8 @@ data a stalker wants. So this spec is mostly about what location may **not** cla
 
 ## The behaviour
 
+> **A second reader of location (2026-12-08):** `useCrashSpeed` reads only the **speed** for crash detection ([`MOTION_DETECTION.md`](MOTION_DETECTION.md)), on the phone, while crash detection is on and permission was already granted. It stores and sends nothing, and shows a dashboard strip while it runs.
+
 ### A fix is never shown bare
 
 Every location carries, and every display states, **how old it is** and **how precise it is**:

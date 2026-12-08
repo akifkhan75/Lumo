@@ -34,7 +34,7 @@ export const useAccidentDetector = (
   onDecision: (decision: SignalDecision) => void,
   enabled: boolean = true,
   /** What is known about the person right now. With no speed an impact can ask but can never count down. */
-  getContext?: () => Partial<SignalContext>,
+  getContext?: (peakAt: number) => Partial<SignalContext>,
 ) => {
   // KI-20: held in refs so a change of callback identity does not tear the subscription down. See useShakeDetector.
   const onDecisionRef = useRef(onDecision);
@@ -56,7 +56,7 @@ export const useAccidentDetector = (
       const result = detectMotion(window);
       if (!result.candidate) return;
       const now = Date.now();
-      const context: SignalContext = { sessionActive: false, isNight: false, ...getContextRef.current?.() };
+      const context: SignalContext = { sessionActive: false, isNight: false, ...getContextRef.current?.(peakAt) };
       const decision = decideSignals({
         signals: [motionSignal(result.candidate, now, context)],
         thresholds: PROVISIONAL_MOTION_THRESHOLDS,
