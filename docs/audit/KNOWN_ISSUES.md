@@ -1374,11 +1374,13 @@ Every number in `motion.ts` (peak levels, free-fall length, stillness band, conf
 There is no data on real falls, drops, rides or braking on real devices, so no detection or false-alarm rate may be quoted. The 50 Hz sampling's battery cost is unmeasured. Below about 16 Hz the detector abstains and
 crash detection silently does not happen. Foreground only. Fix: the evaluation harness and a consented data set (PHASE3_RESEARCH 3.3).
 
-### 🟠 KI-152: no sound on the prompt, no stored cancellation count (speed and the prompt are wired)
+### 🟠 KI-152: no sound on the prompt (speed, the prompt and the cancellation count are wired)
 
 **Speed is wired (2026-12-08):** `useCrashSpeed` reads the phone's own location speed while crash detection is on and permission is already granted, with a dashboard indicator and a one-tap off. Its battery cost is unmeasured, and a person who never granted location gets no speed, so an impact only asks.
 
 **The "Are you OK?" prompt is built (2026-12-08):** a fall or an impact with no speed asks first; a crash at speed goes to the countdown. It vibrates but plays **no sound**, and was not checked with a screen reader, at 200% text or in RTL on a device.
 
-Still open (older wording, now partly done): the app had no separate "are you OK?" prompt, so both ask and countdown open the existing cancellable 10 s countdown.
+**The cancellation count is wired (2026-12-08):** each "I'm OK" is kept on the phone (secure store, kinds and times only, a day) and two lower that trigger one band; the countdown's own Cancel is NOT counted, so a person who cancels there does not quiet the trigger. A storage fault means no history, which is full sensitivity.
+
+Still open (older wording, now mostly done): the app had no separate "are you OK?" prompt, so both ask and countdown open the existing cancellable 10 s countdown.
 The count of the person's cancellations that lowers sensitivity is not stored or passed in. Until these exist, a crash candidate behaves as the old trigger did (a countdown), but from a far narrower pattern.

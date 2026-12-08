@@ -5,8 +5,8 @@ import { useAccidentDetector } from '../hooks/useAccidentDetector';
 
 type Sample = { x: number; y: number; z: number };
 
-function Wrapper({ onDecision, enabled = true, ctx }: { onDecision: (d: unknown) => void; enabled?: boolean; ctx?: (peakAt: number) => object }) {
-  useAccidentDetector(onDecision as never, enabled, ctx as never);
+function Wrapper({ onDecision, enabled = true, ctx, cancels }: { onDecision: (d: unknown) => void; enabled?: boolean; ctx?: (peakAt: number) => object; cancels?: () => object }) {
+  useAccidentDetector(onDecision as never, enabled, ctx as never, cancels as never);
   return null;
 }
 
@@ -94,6 +94,14 @@ describe('useAccidentDetector (sequence detector, DET-4)', () => {
     feed([[1500, 1], [60, 7], [3200, 1]]);
     settle(3200);
     expect(unknown.mock.calls[0][0]).toMatchObject({ action: 'CONFIRM' });
+  });
+
+  it('after two cancellations today, a high-confidence crash at speed asks instead of counting down, and the decision says so', async () => {
+    const onDecision = jest.fn();
+    await mount(onDecision, { ctx: () => ({ speedMps: 15 }), cancels: () => ({ impact: 2 }) });
+    feed([[1500, 1], [60, 7], [3200, 1]]);
+    settle(3200);
+    expect(onDecision.mock.calls[0][0]).toMatchObject({ action: 'CONFIRM', sensitivityLowered: ['impact'] });
   });
 
   it('a repeated pattern (a ride) raises nothing', async () => {
