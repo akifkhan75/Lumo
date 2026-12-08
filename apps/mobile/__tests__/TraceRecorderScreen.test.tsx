@@ -2,14 +2,19 @@ import React from 'react';
 import { Share } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import { Accelerometer } from 'expo-sensors';
+import { accelerometerBus } from '../services/accelerometerBus';
 import TraceRecorderScreen from '../components/TraceRecorderScreen';
 
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ goBack: jest.fn() }) }));
+
+/** The shared accelerometer bus starts the sensor a few async steps after mount (it checks availability first). */
+const flushTicks = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 
 describe('TraceRecorderScreen (dev tool)', () => {
   let listener: (s: { x: number; y: number; z: number }) => void;
   let now = 1_000_000;
   beforeEach(() => {
+    accelerometerBus.__resetForTests();
     jest.useFakeTimers();
     now = 1_000_000;
     jest.spyOn(Date, 'now').mockImplementation(() => now);
@@ -44,13 +49,13 @@ describe('TraceRecorderScreen (dev tool)', () => {
     act(() => { t.root.findByProps({ accessibilityLabel: 'Name of this phone' }).props.onChangeText('iPhone X'); });
     press(t, /Phone dropped on a hard floor/);
     expect(text(t)).toMatch(/Recording starts at 0/);
-    for (let i = 0; i < 5; i++) { now += 1000; await act(async () => { jest.advanceTimersByTime(1000); await Promise.resolve(); }); }
+    for (let i = 0; i < 5; i++) { now += 1000; await act(async () => { jest.advanceTimersByTime(1000); await flushTicks(); }); }
     expect(Accelerometer.setUpdateInterval).toHaveBeenCalledWith(20);
     for (let i = 0; i < 500; i++) { now += 20; act(() => { listener({ x: 0, y: 0, z: 1 }); }); }
-    await act(async () => { jest.advanceTimersByTime(10_000); await Promise.resolve(); });
+    await act(async () => { jest.advanceTimersByTime(10_000); await flushTicks(); });
     expect(text(t)).toMatch(/Recorded/);
     expect(text(t)).toMatch(/501 samples|500 samples/);
-    await act(async () => { press(t, /Share this file/); await Promise.resolve(); });
+    await act(async () => { press(t, /Share this file/); await flushTicks(); });
     const arg = share.mock.calls[0][0] as { message: string; title: string };
     const file = JSON.parse(arg.message);
     expect(file).toMatchObject({ label: 'phone_drop_floor', expect: 'fall', device: 'iphone-x' });
@@ -62,9 +67,9 @@ describe('TraceRecorderScreen (dev tool)', () => {
     press(t, /I agree/);
     act(() => { t.root.findByProps({ accessibilityLabel: 'Name of this phone' }).props.onChangeText('slow'); });
     press(t, /Walking/);
-    for (let i = 0; i < 5; i++) { now += 1000; await act(async () => { jest.advanceTimersByTime(1000); await Promise.resolve(); }); }
+    for (let i = 0; i < 5; i++) { now += 1000; await act(async () => { jest.advanceTimersByTime(1000); await flushTicks(); }); }
     for (let i = 0; i < 5; i++) { now += 500; act(() => { listener({ x: 0, y: 0, z: 1 }); }); }
-    await act(async () => { jest.advanceTimersByTime(10_000); await Promise.resolve(); });
+    await act(async () => { jest.advanceTimersByTime(10_000); await flushTicks(); });
     expect(text(t)).toMatch(/Not recorded/);
     expect(text(t)).toMatch(/too short or too slow/);
     expect(text(t)).not.toMatch(/Share this file/);
@@ -76,7 +81,7 @@ describe('TraceRecorderScreen (dev tool)', () => {
     press(t, /I agree/);
     act(() => { t.root.findByProps({ accessibilityLabel: 'Name of this phone' }).props.onChangeText('x'); });
     press(t, /Walking/);
-    for (let i = 0; i < 5; i++) { now += 1000; await act(async () => { jest.advanceTimersByTime(1000); await Promise.resolve(); }); }
+    for (let i = 0; i < 5; i++) { now += 1000; await act(async () => { jest.advanceTimersByTime(1000); await flushTicks(); }); }
     expect(text(t)).toMatch(/no usable motion sensor/);
   });
 
@@ -87,7 +92,7 @@ describe('TraceRecorderScreen (dev tool)', () => {
     press(t, /I agree/);
     act(() => { t.root.findByProps({ accessibilityLabel: 'Name of this phone' }).props.onChangeText('x'); });
     press(t, /Walking/);
-    for (let i = 0; i < 5; i++) { now += 1000; await act(async () => { jest.advanceTimersByTime(1000); await Promise.resolve(); }); }
+    for (let i = 0; i < 5; i++) { now += 1000; await act(async () => { jest.advanceTimersByTime(1000); await flushTicks(); }); }
     act(() => { t.unmount(); });
     expect(remove).toHaveBeenCalled();
   });

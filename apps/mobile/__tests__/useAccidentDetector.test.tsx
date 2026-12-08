@@ -1,6 +1,7 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 import { Accelerometer } from 'expo-sensors';
+import { accelerometerBus } from '../services/accelerometerBus';
 import { useAccidentDetector } from '../hooks/useAccidentDetector';
 
 type Sample = { x: number; y: number; z: number };
@@ -9,6 +10,9 @@ function Wrapper({ onDecision, enabled = true, ctx, cancels }: { onDecision: (d:
   useAccidentDetector(onDecision as never, enabled, ctx as never, cancels as never);
   return null;
 }
+
+/** The shared accelerometer bus starts the sensor a few async steps after mount (it checks availability first). */
+const flushTicks = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 
 describe('useAccidentDetector (sequence detector, DET-4)', () => {
   let listener: (s: Sample) => void;
@@ -26,6 +30,7 @@ describe('useAccidentDetector (sequence detector, DET-4)', () => {
   };
 
   beforeEach(() => {
+    accelerometerBus.__resetForTests();
     jest.clearAllMocks();
     jest.useFakeTimers();
     now = 1_000_000;
@@ -42,7 +47,7 @@ describe('useAccidentDetector (sequence detector, DET-4)', () => {
     let root: renderer.ReactTestRenderer | undefined;
     await act(async () => {
       root = renderer.create(<Wrapper onDecision={onDecision} {...extra} />);
-      await Promise.resolve();
+      await flushTicks();
     });
     return root!;
   };
@@ -147,7 +152,7 @@ describe('useAccidentDetector (sequence detector, DET-4)', () => {
     const root = await mount(jest.fn());
     expect(Accelerometer.addListener).toHaveBeenCalledTimes(1);
     const latest = jest.fn();
-    await act(async () => { root.update(<Wrapper onDecision={latest} />); await Promise.resolve(); });
+    await act(async () => { root.update(<Wrapper onDecision={latest} />); await flushTicks(); });
     expect(Accelerometer.addListener).toHaveBeenCalledTimes(1);
     expect(mockRemove).not.toHaveBeenCalled();
     feed([[1000, 1], [400, 0.05], [40, 8], [3200, 1]]);
