@@ -1374,7 +1374,9 @@ Every number in `motion.ts` (peak levels, free-fall length, stillness band, conf
 There is no data on real falls, drops, rides or braking on real devices, so no detection or false-alarm rate may be quoted. The 50 Hz sampling's battery cost is unmeasured. Below about 16 Hz the detector abstains and
 crash detection silently does not happen. Foreground only. Fix: the evaluation harness and a consented data set (PHASE3_RESEARCH 3.3).
 
-### 🟠 KI-152: no speed, no "are you OK?" prompt, no stored cancellation count
+### 🟠 KI-152: no "are you OK?" prompt, no stored cancellation count (speed now wired)
 
-The detector is given no speed, so an impact can never count down; and the app has no separate "are you OK?" prompt, so both ask and countdown open the existing cancellable 10 s countdown.
+**Speed is wired (2026-12-08):** `useCrashSpeed` reads the phone's own location speed while crash detection is on and permission is already granted, with a dashboard indicator and a one-tap off. Its battery cost is unmeasured, and a person who never granted location gets no speed, so an impact only asks.
+
+Still open: the app has no separate "are you OK?" prompt, so both ask and countdown open the existing cancellable 10 s countdown.
 The count of the person's cancellations that lowers sensitivity is not stored or passed in. Until these exist, a crash candidate behaves as the old trigger did (a countdown), but from a far narrower pattern.

@@ -35,6 +35,8 @@ import AlertSettingsScreen from './components/settings/AlertSettings';
 import JourneyScreen from './components/JourneyScreen';
 import SharingStrip from './components/SharingStrip';
 import { useSharingIndicator } from './hooks/useSharingIndicator';
+import { useCrashSpeed } from './hooks/useCrashSpeed';
+import CrashLocationStrip from './components/CrashLocationStrip';
 import ContactRoleScreen from './components/settings/ContactRole';
 import ContactAlertScreen from './components/ContactAlert';
 import { lastAlertTap, listenForAlerts, prepareNotifications, reportReceived } from './services/pushService';
@@ -163,7 +165,11 @@ const DashboardScreen = () => {
 
   useShakeDetector(handleShake, shakeEnabled);
   const { error: voiceError, isListening, clearError: clearVoiceError } = useVoiceActivation(handleVoice, voiceEnabled);
-  useAccidentDetector(handleCrash, accidentEnabled);  // the decision is not needed: the countdown it opens is the question
+  const crashSpeed = useCrashSpeed(accidentEnabled);
+  useAccidentDetector(handleCrash, accidentEnabled, crashSpeed.contextAt); // the decision is not needed: the countdown it opens is the question
+  const turnOffCrashDetection = useCallback(() => {
+    if (userSettings) handleSaveSettings({ ...userSettings, security: { ...userSettings.security, accidentDetectionEnabled: false } });
+  }, [userSettings, handleSaveSettings]);
 
   // Read inside the effect below without making it a dependency. Saving
   // settings replaces this object, and an effect that both depends on it and
@@ -270,6 +276,7 @@ const DashboardScreen = () => {
           )}
         </SettingsStatusStrip>
       )}
+      <CrashLocationStrip watching={crashSpeed.watching} onTurnOff={turnOffCrashDetection} />
       <SharingStrip count={sharing.count} onPress={() => navigation.navigate('Journey')} />
       <ReviewStrip count={review.needReview} onPress={() => navigation.navigate('ContactReview')} />
       <BottomNavContainer>
