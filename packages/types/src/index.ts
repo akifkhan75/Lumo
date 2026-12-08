@@ -125,7 +125,7 @@ export interface HazardReport {
   id: string;
   type: HazardType;
   source: HazardReportSource;
-  description: string;
+  // No free text: a report is a type and a place (KI-29, docs/specs/HAZARD_MODERATION.md).
   coordinates: HazardCoordinates;
   reportedAt: string;
   expiresAt: string;
@@ -157,9 +157,19 @@ export interface NearbyHazardPage {
   reports: NearbyHazardReport[];
 }
 
+/** Why a person flags a report: a fixed list, never free text. */
+export type HazardFlagReason = 'inaccurate' | 'not_a_condition' | 'names_a_person' | 'abusive' | 'other';
+export const HAZARD_FLAG_REASON_LABELS: Record<HazardFlagReason, string> = {
+  inaccurate: 'It is wrong or out of date',
+  not_a_condition: 'It is not a condition of a place',
+  names_a_person: 'It points at a person',
+  abusive: 'It is abusive or false',
+  other: 'Something else',
+};
+
 export interface CreateHazardReportInput {
+  /** A condition of a place only; what people did is refused by the server. */
   type: HazardType;
-  description: string;
   latitude: number;
   longitude: number;
   accuracyMetres?: number;

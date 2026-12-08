@@ -117,3 +117,26 @@ describe('hazardConfidence', () => {
     expect(hazardConfidence('COMMUNITY', 0)).toBe('unconfirmed');
   });
 });
+
+import { HAZARD_MIN_ACCOUNT_AGE_DAYS, HAZARD_PEOPLE_TYPES, HAZARD_PUBLIC_TYPES, hazardDaysUntilEligible, isPublicHazardType } from './hazard';
+
+describe('anti-abuse policy', () => {
+  it('public and people types partition every type: nothing is in both, nothing is missing', () => {
+    const all = [...HAZARD_PUBLIC_TYPES, ...HAZARD_PEOPLE_TYPES].sort();
+    expect(all).toEqual([...HAZARD_TYPES].sort());
+    expect(HAZARD_PUBLIC_TYPES.filter(t => (HAZARD_PEOPLE_TYPES as readonly string[]).includes(t))).toEqual([]);
+  });
+  it('only conditions of a place are public; what people did is not', () => {
+    expect(isPublicHazardType('POOR_LIGHTING')).toBe(true);
+    for (const t of HAZARD_PEOPLE_TYPES) expect(isPublicHazardType(t)).toBe(false);
+    expect(isPublicHazardType('nonsense')).toBe(false);
+  });
+  it('a new account waits, rounding the wait UP in whole days, and an old enough one does not', () => {
+    const now = 10 * DAY;
+    expect(hazardDaysUntilEligible(now, now)).toBe(HAZARD_MIN_ACCOUNT_AGE_DAYS);
+    expect(hazardDaysUntilEligible(now - DAY, now)).toBe(HAZARD_MIN_ACCOUNT_AGE_DAYS - 1);
+    expect(hazardDaysUntilEligible(now - 2.5 * DAY, now)).toBe(1);
+    expect(hazardDaysUntilEligible(now - HAZARD_MIN_ACCOUNT_AGE_DAYS * DAY, now)).toBe(0);
+    expect(hazardDaysUntilEligible(now - 100 * DAY, now)).toBe(0);
+  });
+});

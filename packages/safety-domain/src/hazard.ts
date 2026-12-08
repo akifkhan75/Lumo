@@ -123,3 +123,35 @@ export function boundingBox(centre: GeoPoint, radiusM: number): BoundingBox {
 export type HazardConfidence = 'verified' | 'confirmed' | 'unconfirmed';
 export const hazardConfidence = (source: HazardSourceKey, confirmationCount: number): HazardConfidence =>
   source !== 'COMMUNITY' ? 'verified' : confirmationCount >= HAZARD_CONFIRMATION_FLOOR ? 'confirmed' : 'unconfirmed';
+
+// ---------------------------------------------------------------------------
+// Anti-abuse policy (PREV-6, docs/specs/HAZARD_MODERATION.md). Every number here is a PROVISIONAL JUDGEMENT, not a measurement, and is shared so the device can explain a refusal in the same words.
+// ---------------------------------------------------------------------------
+
+/** Conditions of a PLACE. The only types a person can report and the only ones served on a public list or map. */
+export const HAZARD_PUBLIC_TYPES = ['POOR_LIGHTING', 'OBSTRUCTED_PATH', 'BROKEN_INFRASTRUCTURE', 'UNSAFE_CROSSING', 'OTHER'] as const;
+/** What PEOPLE did. Not a condition of a place (PREV-1), so not creatable and not served: this is the shape that turns a safety map into profiling. Old rows stay in the database, unserved. */
+export const HAZARD_PEOPLE_TYPES = ['THEFT_REPORTED', 'HARASSMENT_REPORTED', 'AGGRESSION_REPORTED'] as const;
+export const isPublicHazardType = (t: string): t is (typeof HAZARD_PUBLIC_TYPES)[number] => (HAZARD_PUBLIC_TYPES as readonly string[]).includes(t);
+
+/** A new account cannot report, confirm or flag yet: accounts are free, so a fresh one is the cheapest way to fake a crowd. */
+export const HAZARD_MIN_ACCOUNT_AGE_DAYS = 3;
+export const HAZARD_CREATE_PER_HOUR = 3;
+export const HAZARD_CREATE_PER_DAY = 10;
+export const HAZARD_CONFIRM_PER_DAY = 10;
+export const HAZARD_FLAG_PER_DAY = 10;
+/** A live report of the same type this close is the same observation: it is not created twice. */
+export const HAZARD_DUPLICATE_RADIUS_M = 50;
+/** A confirmation must come from near the place. The position is checked and NOT kept. It is the device's own claim, so it raises the cost of faking a crowd; it does not prove presence. */
+export const HAZARD_CONFIRM_RADIUS_M = 200;
+/** Distinct flags that hide a report pending review. */
+export const HAZARD_HIDE_AT_FLAGS = 3;
+export const HAZARD_FLAG_REASONS = ['inaccurate', 'not_a_condition', 'names_a_person', 'abusive', 'other'] as const;
+export type HazardFlagReason = (typeof HAZARD_FLAG_REASONS)[number];
+
+/** Whole days until an account may take part, or 0 when it already may. */
+export function hazardDaysUntilEligible(accountCreatedAtMs: number, nowMs: number): number {
+  const needMs = HAZARD_MIN_ACCOUNT_AGE_DAYS * DAY_MS;
+  const age = nowMs - accountCreatedAtMs;
+  return age >= needMs ? 0 : Math.ceil((needMs - age) / DAY_MS);
+}

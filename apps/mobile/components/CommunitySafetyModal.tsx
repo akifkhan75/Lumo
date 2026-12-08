@@ -7,6 +7,8 @@ import {
   HAZARD_CONFIRMATION_FLOOR,
   HAZARD_SOURCE_LABELS,
   HAZARD_TYPE_LABELS,
+  HAZARD_FLAG_REASON_LABELS,
+  HazardFlagReason,
   NearbyHazardPage,
   NearbyHazardReport,
 } from '../types';
@@ -224,8 +226,24 @@ const CONFIDENCE_LINE = (r: NearbyHazardReport): string =>
 
 const distanceLabel = (m: number): string => (m < 1000 ? `${m} m away` : `${(m / 1000).toFixed(1)} km away`);
 
+const ReasonList = styled(View)`
+    gap: 4px;
+`;
+
+const FLAG_REASONS = Object.keys(HAZARD_FLAG_REASON_LABELS) as HazardFlagReason[];
+
 const HazardReportCard = ({ report }: { report: NearbyHazardReport }) => {
     const verified = report.source !== 'COMMUNITY';
+    const [flag, setFlag] = useState<{ step: 'idle' | 'choosing' | 'sent' } | { step: 'error'; message: string }>({ step: 'idle' });
+    const send = async (reason: HazardFlagReason) => {
+        try {
+            await apiService.flagHazardReport(report.id, reason);
+            setFlag({ step: 'sent' });
+        } catch (err) {
+            // The server says why (an account too new, too many flags, already flagged): show that, never a generic success.
+            setFlag({ step: 'error', message: err instanceof Error && err.message ? err.message : 'Could not send your flag.' });
+        }
+    };
     return (
         <ReportCard>
             <ReportHeaderRow>
@@ -234,7 +252,6 @@ const HazardReportCard = ({ report }: { report: NearbyHazardReport }) => {
                     {HAZARD_SOURCE_LABELS[report.source] ?? report.source}
                 </SourceTag>
             </ReportHeaderRow>
-            <ReportBody>{report.description}</ReportBody>
             <ReportMeta>
                 {distanceLabel(report.distanceM)} · {describeAge(report.reportedAt)}
             </ReportMeta>
@@ -246,6 +263,23 @@ const HazardReportCard = ({ report }: { report: NearbyHazardReport }) => {
                     Unconfirmed: fewer than {HAZARD_CONFIRMATION_FLOOR} people have reported this condition, so Lumo does not act on it.
                 </UnconfirmedNote>
             )}
+            {flag.step === 'idle' && (
+                <TouchableOpacity onPress={() => setFlag({ step: 'choosing' })} accessibilityRole="button" accessibilityLabel="Flag this report as a problem">
+                    <FeatureActionText>Something wrong with this report?</FeatureActionText>
+                </TouchableOpacity>
+            )}
+            {flag.step === 'choosing' && (
+                <ReasonList>
+                    <PlainNote>What is wrong with it?</PlainNote>
+                    {FLAG_REASONS.map(reason => (
+                        <TouchableOpacity key={reason} onPress={() => send(reason)} accessibilityRole="button" accessibilityLabel={`Flag: ${HAZARD_FLAG_REASON_LABELS[reason]}`}>
+                            <FeatureActionText>{HAZARD_FLAG_REASON_LABELS[reason]}</FeatureActionText>
+                        </TouchableOpacity>
+                    ))}
+                </ReasonList>
+            )}
+            {flag.step === 'sent' && <PlainNote>Your flag was sent. When several people flag a report, it is hidden.</PlainNote>}
+            {flag.step === 'error' && <PlainNote>{flag.message}</PlainNote>}
         </ReportCard>
     );
 };
