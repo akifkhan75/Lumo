@@ -36,8 +36,10 @@ export class ApiError extends Error {
   readonly kind: ApiErrorKind;
   /** The server refused an SOS because the press was too long ago to alert anyone (docs/specs/OFFLINE_SOS.md). Nothing was sent. */
   readonly tooLate: boolean;
+  /** The server's JSON body for a refusal, when there was one (for example the existing report a duplicate points to). Untrusted: read it defensively. */
+  readonly body: unknown;
 
-  constructor(message: string, kind: ApiErrorKind, status: number | null = null, tooLate = false) {
+  constructor(message: string, kind: ApiErrorKind, status: number | null = null, tooLate = false, body: unknown = null) {
     super(message);
     // Restores the prototype chain. This package compiles to ES5 (the shared
     // tsconfig sets no target), and ES5 output of a class extending Error loses
@@ -49,6 +51,7 @@ export class ApiError extends Error {
     this.kind = kind;
     this.status = status;
     this.tooLate = tooLate;
+    this.body = body;
   }
 
   /** True only when the server explicitly rejected the credential. */
@@ -140,6 +143,7 @@ export class ApiClient {
         'http',
         response.status,
         error.tooLate === true,
+        error,
       );
     }
     return response.json();
