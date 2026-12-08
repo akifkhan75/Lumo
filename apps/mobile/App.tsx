@@ -41,7 +41,8 @@ import { useSafeword } from './hooks/useSafeword';
 import { useCrashSpeed } from './hooks/useCrashSpeed';
 import CrashLocationStrip from './components/CrashLocationStrip';
 import AreYouOkPrompt from './components/AreYouOkPrompt';
-import type { SignalDecision, SignalKind } from '@lumo/safety-domain';
+import { detectionRecord, type SignalDecision, type SignalKind } from '@lumo/safety-domain';
+import type { DetectionRecord } from '@lumo/types';
 import { countsLastDay, loadCancellations, recordCancellation, saveCancellations, type Cancellation } from './services/cancellations';
 import ContactRoleScreen from './components/settings/ContactRole';
 import ContactAlertScreen from './components/ContactAlert';
@@ -97,35 +98,43 @@ const DashboardScreen = () => {
 
   // Works with or without settings. It used to return early when they had not
   // loaded, which made the button and every automatic trigger do nothing.
-  const activate = useCallback((trigger: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash') => {
-    navigation.navigate('Emergency', { settings: userSettings ?? undefined, trigger });
+  const activate = useCallback((trigger: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash' | 'fall', detection?: DetectionRecord) => {
+    navigation.navigate('Emergency', { settings: userSettings ?? undefined, trigger, ...(detection ? { detection } : {}) });
   }, [userSettings, navigation]);
   const handleActivateEmergency = useCallback(() => activate('manual'), [activate]);
   const handleShake = useCallback(() => activate('shake'), [activate]);
   // The sequence detector (DET-4) has already judged this: a plain question for a fall or an impact with no vehicle speed (AreYouOkPrompt), the cancellable countdown for a crash at speed.
   // Nobody is alerted until that countdown runs out.
   const [asking, setAsking] = useState(false);
+  const pending = useRef<{ decision: SignalDecision; trigger: 'crash' | 'fall' | 'voice' } | null>(null);
   const askedKind = useRef<SignalKind>('fall');
   const cancellations = useRef<Cancellation[]>([]);
   useEffect(() => { loadCancellations().then(l => { cancellations.current = l; }); }, []);
   const answeredOk = useCallback(() => {
     setAsking(false);
+    pending.current = null;
     cancellations.current = recordCancellation(cancellations.current, askedKind.current, Date.now());
     saveCancellations(cancellations.current);
   }, []);
   const [heard, setHeard] = useState<'motion' | 'voice'>('motion');
   const handleCrash = useCallback((decision?: SignalDecision) => {
     // COUNTDOWN: a crash at vehicle speed goes straight to the cancellable countdown. CONFIRM: ask first.
-    if (decision?.action === 'CONFIRM') { askedKind.current = decision.basis.find(b => b.status === 'COUNTED')?.kind ?? 'fall'; setHeard('motion'); setAsking(true); }
-    else activate('crash');
+    if (decision?.action === 'CONFIRM') { askedKind.current = decision.basis.find(b => b.status === 'COUNTED')?.kind ?? 'fall'; pending.current = { decision, trigger: motionTrigger(decision) }; setHeard('motion'); setAsking(true); }
+    else activate(decision ? motionTrigger(decision) : 'crash', decision ? detectionRecord(decision, false) : undefined);
   }, [activate]);
   // Voice goes through the same engine. Ask first when the transcript was only a weak match; otherwise the existing cancellable countdown
   // A safeword (ESCALATE_NOW) starts the emergency screen with the short deliberate-act countdown (3 s, cancellable), not the automatic 10 s.
   const handleVoice = useCallback((decision?: SignalDecision) => {
-    if (decision?.action === 'CONFIRM') { askedKind.current = decision.basis.find(b => b.status === 'COUNTED')?.kind ?? 'wake_word'; setHeard('voice'); setAsking(true); }
-    else activate(decision?.action === 'ESCALATE_NOW' ? 'safeword' : 'voice');
+    if (decision?.action === 'CONFIRM') { askedKind.current = decision.basis.find(b => b.status === 'COUNTED')?.kind ?? 'wake_word'; pending.current = { decision, trigger: 'voice' }; setHeard('voice'); setAsking(true); }
+    else activate(decision?.action === 'ESCALATE_NOW' ? 'safeword' : 'voice', decision ? detectionRecord(decision, false) : undefined);
   }, [activate]);
-  const startCrashCountdown = useCallback(() => { setAsking(false); activate('crash'); }, [activate]);
+  // The person was ASKED and did not say they were OK (no answer, or "I need help"): the record says so.
+  const startCrashCountdown = useCallback(() => {
+    setAsking(false);
+    const p = pending.current;
+    pending.current = null;
+    activate(p?.trigger ?? 'crash', p ? detectionRecord(p.decision, true) : undefined);
+  }, [activate]);
 
   // Keep the emergency token fresh whenever the app opens signed in (PLAT-4), so an SOS never depends on the
   // login still being valid. A failure here is silent and not fatal. And an SOS that was in progress when the
@@ -378,6 +387,8 @@ const MainStack = createNativeStackNavigator<RootStackParamList>();
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 type AuthState = 'restoring' | 'signedIn' | 'signedOut';
+
+const motionTrigger = (d: SignalDecision): 'crash' | 'fall' => (d.basis.find(b => b.status === 'COUNTED')?.kind === 'fall' ? 'fall' : 'crash');
 
 const App = () => {
     // The stored session is read once on launch (KI-4). Until that finishes the

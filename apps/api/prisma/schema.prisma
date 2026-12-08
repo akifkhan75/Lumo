@@ -446,6 +446,8 @@ model EmergencyIncident {
   lateBySeconds     Int            @default(0)
   // The escalation ladder (docs/specs/ESCALATION_POLICY.md): its state, and the policy AS IT WAS when this
   // incident started, so editing a policy mid-incident cannot change what a running incident does.
+  // How an AUTOMATIC trigger decided (docs/specs/DETECTION_RECORD.md): which signals, model and version, confidence, thresholds, and whether the person was asked first. Sanitised on the way in; null for a press.
+  detection         Json?
   ladder            Json?
   policySnapshot    Json?
   dispatchedAt      DateTime?

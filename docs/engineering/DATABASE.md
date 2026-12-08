@@ -239,6 +239,10 @@ development and must be removed before any public build.
 
 ---
 
+## Detection record on an incident
+
+`EmergencyIncident.detection` (JSONB, nullable): how an automatic trigger decided (`DetectionRecord`: `v`, `action`, `askedFirst`, `promoted`, up to 4 signals of kind, label, model id with version, confidence, band, used band, and the thresholds in force). Rebuilt on the server from a whitelist; null for a press. Categories and numbers only: no audio, transcript, position or sensor data. See `specs/DETECTION_RECORD.md`.
+
 ## Indexes and performance
 
 Beyond the implicit ones (primary keys, the unique index on `User.email`,

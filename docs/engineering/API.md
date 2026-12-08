@@ -408,6 +408,8 @@ Every incident view now carries `mode` and each attempt `simulated` (false for a
 
 ## Late SOS (1.13a)
 
+`POST /api/v1/sos` accepts an optional `detection` object (the record of how an automatic trigger decided: signals, model and version, confidence, thresholds, whether the person was asked first; see [`../specs/DETECTION_RECORD.md`](../specs/DETECTION_RECORD.md)). It is **rebuilt from a whitelist and anything malformed is dropped, never an error**, so it can neither fail nor delay an SOS. It is returned as `detection` on `GET /api/v1/incidents/:id` to the owner's login only, never to an emergency token.
+
 `POST /api/v1/sos` accepts `elapsedSeconds` (integer ≥ 0): how long ago the press was, measured on the device. The server derives the press
 time from its own clock. If the countdown has already passed it dispatches at once. Over 6 hours: `400 { message, tooLate: true }`, nothing
 sent. The incident view carries `lateBySeconds` (0 for an ordinary SOS), and any message to a contact says so from two minutes.

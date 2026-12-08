@@ -1,8 +1,9 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Request, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Query } from '@nestjs/common';
-import { Type } from 'class-transformer';
-import { IsBoolean, IsUUID, IsIn, IsInt, IsISO8601, IsNotEmpty, IsNumber, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsUUID, IsIn, IsInt, IsISO8601, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
+import { parseDetection } from './detection';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { EmergencyCredentialService } from './emergency-credential.service';
@@ -36,6 +37,9 @@ export class SosDto {
   // Accepted by the schema only so they can be REFUSED with a clear message (see sos()).
   @IsOptional() @IsIn(['real', 'practice']) mode?: 'real' | 'practice';
   @IsOptional() @IsBoolean() duress?: boolean;
+  // How an automatic trigger decided. Untrusted: `parseDetection` rebuilds it from a whitelist and DROPS anything that does not fit, so it can never fail or delay an SOS.
+  @Transform(({ value }) => (typeof value === 'object' && value !== null && !Array.isArray(value) ? value : undefined))
+  @IsOptional() @IsObject() detection?: Record<string, unknown>;
 }
 
 const KEY = /^[A-Za-z0-9._:-]{8,128}$/;
@@ -68,6 +72,7 @@ export class IncidentsController {
       place: body.place ?? null,
       sessionId: body.sessionId ?? null,
       mode: body.mode ?? 'real',
+      detection: parseDetection(body.detection),
     });
     res.status(replay ? 200 : 201);
     return incident;

@@ -13,6 +13,8 @@ import {
   type IncidentState,
   type Rejection,
 } from '@lumo/safety-domain';
+import type { DetectionRecord } from '@lumo/safety-domain';
+import { parseDetection } from './detection';
 import { EscalationService } from '../escalation/escalation.service';
 import { DispatchService } from '../notifications/dispatch.service';
 import { LedgerService } from '../notifications/ledger.service';
@@ -72,6 +74,8 @@ export interface SosInput {
   readonly sessionId?: string | null;
   /** `practice` rehearses the whole path and contacts nobody (docs/specs/PRACTICE_MODE.md). Default `real`. */
   readonly mode?: 'real' | 'practice';
+  /** How an automatic trigger decided, already SANITISED by `parseDetection` (or null). Never read to decide anything: it is a record, not an input to dispatch. */
+  readonly detection?: DetectionRecord | null;
 }
 
 /** What a journey needs to hear about its incidents. Registered by the session service. */
@@ -92,6 +96,8 @@ export interface IncidentView {
   /** Seconds between when the alert should have gone and when the server got it. 0 for an ordinary SOS. */
   readonly lateBySeconds: number;
   readonly locationAvailable: boolean;
+  /** How an automatic trigger decided (a login only), or absent for a press. */
+  readonly detection?: DetectionRecord | null;
   readonly outcome: string;
   /** The ladder: which step is in flight, of how many, and when it gives way to the next. */
   readonly escalation: { phase: string; stepOrder: number | null; steps: number; nextStepAt: number | null } | null;
@@ -244,6 +250,7 @@ export class IncidentService implements OnModuleInit {
           data: {
             userId: caller.id, idempotencyKey: key, triggerType: input.triggerType, triggeredAt: pressedAt,
             countdownEndsAt, lateBySeconds, regionProfileId: this.regionFor(input, user?.regionProfileId ?? null, now), mode: practice ? 'practice' : 'real', isDuress: false,
+            ...(input.detection ? { detection: input.detection as unknown as Prisma.InputJsonValue } : {}),
             ...(linked ? { sessionId: linked.id } : {}),
           },
         });
@@ -572,6 +579,8 @@ export class IncidentService implements OnModuleInit {
     }
     return {
       id: inc.id, state: inc.state, mode: inc.mode, triggerType: inc.triggerType, countdownEndsAt: inc.countdownEndsAt, lateBySeconds: inc.lateBySeconds, locationAvailable: inc.locationAvailable,
+      // Owner only: an emergency token reads states, and the model detail is not part of what it is for.
+      ...(caller.via === 'login' && inc.detection ? { detection: parseDetection(inc.detection) } : {}),
       outcome: INCIDENT_TERMINAL.includes(inc.state) ? inc.state : roll.outcome,
       escalation: EscalationService.view(inc.ladder, inc.policySnapshot),
       reached: roll.reached, acknowledged: roll.acknowledged, failed: roll.failed, pending: roll.pending,

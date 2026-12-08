@@ -27,3 +27,4 @@ export * from './deviation';
 export * from './signals';
 export * from './motion';
 export * from './speech';
+export * from './detection';
