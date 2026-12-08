@@ -189,6 +189,10 @@ made: the true record, projected to its owner as a cancelled incident (`specs/DU
 `SafetySession.lastHeardAt` (the server's clock when a position last arrived), `lastFixAt` and `lastBatteryPct` (the newest fix's battery, null while charging
 or when none was sent; only a newer fix overwrites it), `quietAdvancedAt` (set once, when the watchdog brought the check-in forward). See `specs/BATTERY_WATCHDOG.md`.
 
+## Refresh tokens (KI-4)
+
+`RefreshToken` (userId, familyId, tokenHash unique, expiresAt, familyStartedAt, usedAt, revokedAt): the SHA-256 of an opaque token, never the token. A used token is kept a week for replay detection, then deleted. See `specs/SESSIONS.md`.
+
 ## Feature flags (PLAT-6)
 
 `FeatureFlag` (key, enabled, rolloutPercent, reason, updatedAt): overrides only; no row means the registry default. Changed by `flag:set`, which also

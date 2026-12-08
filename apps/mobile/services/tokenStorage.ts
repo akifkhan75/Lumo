@@ -14,6 +14,7 @@ import * as SecureStore from 'expo-secure-store';
  */
 
 const TOKEN_KEY = 'lumo.auth.token';
+const REFRESH_KEY = 'lumo.auth.refresh';
 
 // SecureStore is a native call and can stall (a locked keychain, a broken
 // device). Bound it, and treat a stall exactly like an empty store.
@@ -149,6 +150,11 @@ const PUSH_DEVICE_KEY = 'lumo.push.deviceId';
 export const savePushDeviceId = (id: string) => writeKey(PUSH_DEVICE_KEY, id);
 export const loadPushDeviceId = () => readKey(PUSH_DEVICE_KEY);
 export const clearPushDeviceId = () => deleteKey(PUSH_DEVICE_KEY);
+
+/** The refresh token (docs/specs/SESSIONS.md): what keeps a person signed in past the access token's hour. As private as the password. */
+export const saveRefreshToken = (value: string) => writeKey(REFRESH_KEY, value);
+export const loadRefreshToken = () => readKey(REFRESH_KEY);
+export const clearRefreshToken = () => deleteKey(REFRESH_KEY);
 
 export const saveToken = async (token: string): Promise<void> => {
   try {

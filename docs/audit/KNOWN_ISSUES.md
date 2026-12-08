@@ -132,6 +132,8 @@ session on boot, clear-on-logout, a refresh token, and a 401 interceptor in
 > a real `401` ends a session — a timeout, a dropped connection or a 5xx does not.
 > **Still open:** no refresh token (a 7-day token still expires into a login screen), and
 > the prefilled `josim@example.com` / `password` in `AuthScreen.tsx`.
+>
+> **Resolved — 2026-12-08:** a 1-hour access token with a rotating refresh token that renews it silently, ends with sign-out, and revokes a login whose token is replayed ([`SESSIONS.md`](../specs/SESSIONS.md)); the prefilled credentials are gone from both login screens. Not run on a device; see the limits there.
 
 ---
 

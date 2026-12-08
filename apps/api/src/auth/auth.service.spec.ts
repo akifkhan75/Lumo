@@ -14,6 +14,7 @@ describe('AuthService', () => {
         findUnique: vi.fn(),
         create: vi.fn(),
       },
+      refreshToken: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
     };
     jwtService = {
       sign: vi.fn(() => 'signed-jwt-token'),
@@ -38,6 +39,10 @@ describe('AuthService', () => {
 
       const result = await service.login({ email: 'test@example.com', password: 'secret123' });
       expect(result.token).toBe('signed-jwt-token');
+      expect(result.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      // only a hash of it is stored
+      expect(prisma.refreshToken.create.mock.calls[0][0].data.tokenHash).not.toBe(result.refreshToken);
+      expect(prisma.refreshToken.create.mock.calls[0][0].data.tokenHash).toMatch(/^[0-9a-f]{64}$/);
       expect(result.user.email).toBe('test@example.com');
       expect(result.user.fullName).toBe('Test User');
       expect(jwtService.sign).toHaveBeenCalledWith({ email: mockUser.email, sub: mockUser.id });
@@ -82,6 +87,7 @@ describe('AuthService', () => {
       });
 
       expect(result.token).toBe('signed-jwt-token');
+      expect(result.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect(result.user.email).toBe('new@example.com');
       expect(prisma.user.create).toHaveBeenCalled();
     });
