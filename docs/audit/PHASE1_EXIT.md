@@ -12,6 +12,8 @@ Ledger states are the ones in [`../specs/DELIVERY_LEDGER.md`](../specs/DELIVERY_
 **failed**. A step passes only when the state named is the state observed; a step that "worked" with a different state **fails**, because a
 wrong state is exactly what this exit exists to catch.
 
+Deferred setup (Apple, Firebase, APNs, Twilio, counsel) is tracked in [`../engineering/EXTERNAL_SETUP.md`](../engineering/EXTERNAL_SETUP.md).
+
 ## What the person running it must supply
 
 | Needed                                                       | Why                                                                                | Today                                                                                                                                                                               |
