@@ -26,3 +26,4 @@ export * from './watchdog';
 export * from './deviation';
 export * from './signals';
 export * from './motion';
+export * from './speech';

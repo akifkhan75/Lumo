@@ -100,7 +100,6 @@ const DashboardScreen = () => {
   }, [userSettings, navigation]);
   const handleActivateEmergency = useCallback(() => activate('manual'), [activate]);
   const handleShake = useCallback(() => activate('shake'), [activate]);
-  const handleVoice = useCallback(() => activate('voice'), [activate]);
   // The sequence detector (DET-4) has already judged this: a plain question for a fall or an impact with no vehicle speed (AreYouOkPrompt), the cancellable countdown for a crash at speed.
   // Nobody is alerted until that countdown runs out.
   const [asking, setAsking] = useState(false);
@@ -112,10 +111,17 @@ const DashboardScreen = () => {
     cancellations.current = recordCancellation(cancellations.current, askedKind.current, Date.now());
     saveCancellations(cancellations.current);
   }, []);
+  const [heard, setHeard] = useState<'motion' | 'voice'>('motion');
   const handleCrash = useCallback((decision?: SignalDecision) => {
     // COUNTDOWN: a crash at vehicle speed goes straight to the cancellable countdown. CONFIRM: ask first.
-    if (decision?.action === 'CONFIRM') { askedKind.current = decision.basis.find(b => b.status === 'COUNTED')?.kind ?? 'fall'; setAsking(true); }
+    if (decision?.action === 'CONFIRM') { askedKind.current = decision.basis.find(b => b.status === 'COUNTED')?.kind ?? 'fall'; setHeard('motion'); setAsking(true); }
     else activate('crash');
+  }, [activate]);
+  // Voice goes through the same engine. Ask first when the transcript was only a weak match; otherwise the existing cancellable countdown
+  // (a safeword also lands there for now: there is no zero-countdown path yet, KI-154).
+  const handleVoice = useCallback((decision?: SignalDecision) => {
+    if (decision?.action === 'CONFIRM') { askedKind.current = decision.basis.find(b => b.status === 'COUNTED')?.kind ?? 'wake_word'; setHeard('voice'); setAsking(true); }
+    else activate('voice');
   }, [activate]);
   const startCrashCountdown = useCallback(() => { setAsking(false); activate('crash'); }, [activate]);
 
@@ -182,7 +188,7 @@ const DashboardScreen = () => {
   const accidentEnabled = (userSettings?.security.accidentDetectionEnabled ?? false) && featureFlags.crash_trigger;
 
   useShakeDetector(handleShake, shakeEnabled);
-  const { error: voiceError, isListening, clearError: clearVoiceError } = useVoiceActivation(handleVoice, voiceEnabled);
+  const { error: voiceError, isListening, clearError: clearVoiceError } = useVoiceActivation(handleVoice, voiceEnabled, null, () => countsLastDay(cancellations.current, Date.now()));
   const crashSpeed = useCrashSpeed(accidentEnabled);
   useAccidentDetector(handleCrash, accidentEnabled, crashSpeed.contextAt, () => countsLastDay(cancellations.current, Date.now())); // the decision is not needed: the countdown it opens is the question
   const turnOffCrashDetection = useCallback(() => {
@@ -294,7 +300,7 @@ const DashboardScreen = () => {
           )}
         </SettingsStatusStrip>
       )}
-      <AreYouOkPrompt visible={asking} onOk={answeredOk} onHelp={startCrashCountdown} onTimeout={startCrashCountdown} />
+      <AreYouOkPrompt visible={asking} heard={heard} onOk={answeredOk} onHelp={startCrashCountdown} onTimeout={startCrashCountdown} />
       <CrashLocationStrip watching={crashSpeed.watching} onTurnOff={turnOffCrashDetection} />
       <SharingStrip count={sharing.count} onPress={() => navigation.navigate('Journey')} />
       <ReviewStrip count={review.needReview} onPress={() => navigation.navigate('ContactReview')} />

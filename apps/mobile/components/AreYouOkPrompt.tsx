@@ -23,7 +23,7 @@ const BtnText = styled(Text)`font-size: 20px; font-weight: 800; color: #ffffff;`
  * The countdown it opens is still cancellable, so a person who simply was not looking can still stop it.
  * Visible, vibrates, and announces itself and the time left every 5 seconds to a screen reader. Not a sound: none is played (KI-152).
  */
-export default function AreYouOkPrompt({ visible, onOk, onHelp, onTimeout, seconds = ASK_SECONDS }: { visible: boolean; onOk: () => void; onHelp: () => void; onTimeout: () => void; seconds?: number }) {
+export default function AreYouOkPrompt({ visible, onOk, onHelp, onTimeout, seconds = ASK_SECONDS, heard = 'motion' }: { visible: boolean; onOk: () => void; onHelp: () => void; onTimeout: () => void; seconds?: number; heard?: 'motion' | 'voice' }) {
   const [left, setLeft] = useState(seconds);
   const timeoutRef = useRef(onTimeout);
   timeoutRef.current = onTimeout;
@@ -50,7 +50,7 @@ export default function AreYouOkPrompt({ visible, onOk, onHelp, onTimeout, secon
       <Backdrop>
         <Card accessibilityViewIsModal>
           <Title accessibilityRole="header">Are you OK?</Title>
-          <Body accessibilityLiveRegion="polite">{`We noticed a hard impact or fall. If you do not answer in about ${announced} seconds, a countdown starts to alert your contacts.`}</Body>
+          <Body accessibilityLiveRegion="polite">{`${heard === 'voice' ? 'We heard something that may be a call for help.' : 'We noticed a hard impact or fall.'} If you do not answer in about ${announced} seconds, a countdown starts to alert your contacts.`}</Body>
           <Seconds accessibilityElementsHidden importantForAccessibility="no">{Math.max(0, left)}</Seconds>
           <Ok onPress={onOk} accessibilityRole="button" accessibilityLabel="I am OK. Close this and do not alert anyone"><BtnText>I'm OK</BtnText></Ok>
           <Help onPress={onHelp} accessibilityRole="button" accessibilityLabel="I need help. Start the alert countdown now"><BtnText>I need help</BtnText></Help>

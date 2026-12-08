@@ -73,3 +73,14 @@ describe('AreYouOkPrompt', () => {
     act(() => { t.unmount(); });
   });
 });
+
+describe('AreYouOkPrompt wording', () => {
+  it('says what was heard when it was voice, and what was noticed when it was motion', () => {
+    let t!: renderer.ReactTestRenderer;
+    act(() => { t = renderer.create(<AreYouOkPrompt visible heard="voice" onOk={jest.fn()} onHelp={jest.fn()} onTimeout={jest.fn()} />); });
+    expect(JSON.stringify(t.toJSON())).toMatch(/We heard something that may be a call for help/);
+    act(() => { t.update(<AreYouOkPrompt visible onOk={jest.fn()} onHelp={jest.fn()} onTimeout={jest.fn()} />); });
+    expect(JSON.stringify(t.toJSON())).toMatch(/We noticed a hard impact or fall/);
+    act(() => { t.unmount(); });
+  });
+});
