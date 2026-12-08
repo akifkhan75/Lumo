@@ -1414,3 +1414,9 @@ Each automatic escalation records which signals, model and version, confidence a
 
 Shake and crash detection used to each set the accelerometer's GLOBAL update interval, so with both on the last to start won and shake could slow the sensor to 10 Hz, blinding the crash detector without any message (fixed: one shared bus, regression-tested, `specs/MOTION_DETECTION.md`).
 **Still open:** there is no duty cycling (the sensor runs continuously at 50 Hz while crash detection is on, because a free fall needs continuous samples), the battery cost has never been measured on a device (the Phase 3 exit is under 3% an hour), and a detector that abstains for too slow a stream still says nothing to the person (KI-151).
+
+## Found during the Phase 4 spike, 2026-12-08
+
+### 🟠 KI-157: hazard confirmations are not independent, and three report types accuse people
+
+Confirmations count **accounts**, accounts are free and unverified, and a confirmer need not be near the place, so one person can create a report and confirm it from two more accounts and reach the floor that lets a community report "influence routing" (nothing consumes that yet, which is the only reason it is not exploitable today). `THEFT_REPORTED`, `HARASSMENT_REPORTED` and `AGGRESSION_REPORTED` describe what **people** did, against PREV-1's "a condition, never a judgement". The nearby query is "newest 50 anywhere" (no radius), the server keeps the reporter's id beside exact coordinates, and there is no per-user create limit, duplicate clustering or flag action. See `specs/PHASE4_RESEARCH.md`. Related: KI-29.
