@@ -1,7 +1,7 @@
 # Crash and fall detection: the sequence detector (DET-4)
 
 > **Status: built 2026-12-08, thresholds PROVISIONAL, nothing measured (KI-151).** Pure detector: `packages/safety-domain/src/motion.ts`. Judged by the decision engine
-> (`signals.ts`, [`AI_SAFETY_SPEC.md`](AI_SAFETY_SPEC.md) §2). Hook: `apps/mobile/hooks/useAccidentDetector.ts`. Research and options: `PHASE3_RESEARCH.md` (PR #46).
+> (`signals.ts`, [`AI_SAFETY_SPEC.md`](AI_SAFETY_SPEC.md) §2). Hook: `apps/mobile/hooks/useAccidentDetector.ts`. Research and options: [`PHASE3_RESEARCH.md`](PHASE3_RESEARCH.md).
 
 ## Why
 
