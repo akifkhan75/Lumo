@@ -428,49 +428,167 @@ describe('Feature and Modal Screens', () => {
     });
   });
 
-  describe('ReportHazardScreen', () => {
-    it('offers no way to submit a report, because Lumo has no position to attach', () => {
+  describe('ReportHazardScreen (report a condition)', () => {
+    const withPosition = (o: { granted?: boolean; accuracy?: number; ageMs?: number } = {}) => {
+      const Location = require('expo-location');
+      const granted = o.granted ?? true;
+      Location.getForegroundPermissionsAsync.mockResolvedValue(granted ? { status: 'granted', granted: true, canAskAgain: true } : { status: 'undetermined', granted: false, canAskAgain: true });
+      Location.watchPositionAsync.mockImplementation(async (_o: unknown, cb: (l: unknown) => void) => {
+        cb({ coords: { latitude: 33.6844, longitude: 73.0479, accuracy: o.accuracy ?? 15 }, timestamp: Date.now() - (o.ageMs ?? 0) });
+        return { remove: jest.fn() };
+      });
+    };
+    const open = async () => {
       mockRouteParams = {};
+      let r: any;
+      await act(async () => { r = renderer.create(<ReportHazardScreen />); });
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      return r;
+    };
+    const control = (r: any, label: RegExp) => r.root.findAll((n: any) => typeof n.props.accessibilityLabel === 'string' && label.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function')[0];
+    const press = (r: any, label: RegExp) => act(async () => { control(r, label).props.onPress(); await Promise.resolve(); await Promise.resolve(); });
+    const text = (r: any) => JSON.stringify(r.toJSON());
+    const unmount = (r: any) => act(() => { r.unmount(); });
+    const sent = (over: Record<string, unknown> = {}) => ({ id: 'rep-1', type: 'POOR_LIGHTING', source: 'COMMUNITY', coordinates: { latitude: 1, longitude: 2, accuracyMetres: 15 }, reportedAt: new Date().toISOString(), expiresAt: new Date().toISOString(), confirmationCount: 0, influencesRouting: false, ...over });
 
-      let testRenderer: any;
-      act(() => {
-        testRenderer = renderer.create(<ReportHazardScreen />);
-      });
-
-      // No text entry and no severity picker: the form is gone, not disabled.
-      expect(getInputs(testRenderer.root)).toHaveLength(0);
-
-      // Only navigation remains. Back and Close share the one onClose handler,
-      // so the de-duplicating helper sees a single distinct press target:
-      // nothing on this screen can create a report.
-      const buttons = getPressableButtons(testRenderer.root);
-      expect(buttons).toHaveLength(1);
-
-      act(() => {
-        buttons[0].props.onPress();
-      });
-      expect(mockGoBack).toHaveBeenCalled();
-
-      act(() => {
-        testRenderer.unmount();
-      });
+    it('has NO text entry and offers only conditions of a place: nothing to accuse anyone with', async () => {
+      withPosition();
+      const r = await open();
+      expect(getInputs(r.root)).toHaveLength(0);
+      const t = text(r);
+      for (const label of ['Lighting out', 'Path blocked', 'Broken pavement or steps', 'Unsafe crossing', 'Other condition']) expect(t).toContain(label);
+      for (const people of ['Theft', 'Harassment', 'Aggressive']) expect(t).not.toContain(people);
+      expect(t).toContain('Describe the place, not a person');
+      unmount(r);
     });
 
-    it('states plainly that the feature is unavailable', () => {
-      mockRouteParams = {};
+    it('Send is not available until a condition is chosen AND the position is good, and says why', async () => {
+      withPosition();
+      const r = await open();
+      expect(control(r, /Send this report/).props.disabled).toBe(true);
+      expect(control(r, /Send this report/).props.accessibilityLabel).toContain('Not ready');
+      await press(r, /^Lighting out$/);
+      expect(control(r, /Send this report/).props.disabled).toBe(false);
+      unmount(r);
+    });
 
-      let testRenderer: any;
-      act(() => {
-        testRenderer = renderer.create(<ReportHazardScreen />);
-      });
+    it('a rough or old position cannot place a report, and the screen says what to do', async () => {
+      withPosition({ accuracy: 400 });
+      let r = await open();
+      await press(r, /^Lighting out$/);
+      expect(control(r, /Send this report/).props.disabled).toBe(true);
+      expect(text(r)).toContain('too rough to pin a condition');
+      unmount(r);
+      withPosition({ ageMs: 10 * 60 * 1000 });
+      r = await open();
+      await press(r, /^Lighting out$/);
+      expect(control(r, /Send this report/).props.disabled).toBe(true);
+      expect(text(r)).toContain('out of date');
+      unmount(r);
+    });
 
-      const text = JSON.stringify(testRenderer.toJSON());
-      expect(text).toContain('NOT AVAILABLE YET');
-      expect(text).toContain('Lumo cannot read your location');
+    it('with no permission it asks only on a tap, and nothing can be sent', async () => {
+      withPosition({ granted: false });
+      const Location = require('expo-location');
+      const r = await open();
+      expect(text(r)).toContain('needs your position');
+      expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+      await press(r, /^Lighting out$/);
+      expect(control(r, /Send this report/).props.disabled).toBe(true);
+      await press(r, /Allow Lumo to read your position/);
+      expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+      unmount(r);
+    });
 
-      act(() => {
-        testRenderer.unmount();
-      });
+    it('sends the type and the device\'s own position and accuracy, and says Reported only after the server made it, without claiming anyone was told', async () => {
+      withPosition();
+      (apiService.reportHazard as jest.Mock).mockResolvedValue(sent());
+      const r = await open();
+      await press(r, /^Lighting out$/);
+      await press(r, /^Send this report$/);
+      expect(apiService.reportHazard).toHaveBeenCalledWith({ type: 'POOR_LIGHTING', latitude: 33.6844, longitude: 73.0479, accuracyMetres: 15 });
+      const t = text(r);
+      expect(t).toContain('Reported');
+      expect(t).toContain('about 30 days');
+      expect(t).toContain('Lumo has not told the police or anyone else');
+      expect(t).not.toMatch(/notified|alerted|help is/i);
+      unmount(r);
+    });
+
+    it('a response with no report in it is NOT a success', async () => {
+      withPosition();
+      (apiService.reportHazard as jest.Mock).mockResolvedValue({});
+      const r = await open();
+      await press(r, /^Lighting out$/);
+      await press(r, /^Send this report$/);
+      expect(text(r)).toContain('Nothing was reported');
+      expect(text(r)).not.toContain('"Reported"');
+      unmount(r);
+    });
+
+    it('no connection says nothing was reported; a refusal shows the server\'s own words', async () => {
+      withPosition();
+      const { ApiError } = require('@lumo/api-client');
+      (apiService.reportHazard as jest.Mock).mockRejectedValueOnce(new ApiError('x', 'network'));
+      let r = await open();
+      await press(r, /^Lighting out$/);
+      await press(r, /^Send this report$/);
+      expect(text(r)).toContain('Nothing was reported');
+      expect(text(r)).not.toContain('"Reported"');
+      unmount(r);
+      (apiService.reportHazard as jest.Mock).mockRejectedValueOnce(new ApiError('Your account is too new to take part yet. Try again in 2 days.', 'http', 403));
+      r = await open();
+      await press(r, /^Lighting out$/);
+      await press(r, /^Send this report$/);
+      expect(text(r)).toContain('Lumo did not take this report');
+      expect(text(r)).toContain('too new to take part yet');
+      unmount(r);
+    });
+
+    it('a duplicate shows the existing report and offers to confirm it, from where the person stands', async () => {
+      withPosition();
+      const { ApiError } = require('@lumo/api-client');
+      (apiService.reportHazard as jest.Mock).mockRejectedValue(new ApiError('This has already been reported here. You can confirm it instead.', 'http', 409, false, { existing: sent({ id: 'other' }), mine: false }));
+      (apiService.confirmHazardReport as jest.Mock).mockResolvedValue(sent({ id: 'other', confirmationCount: 2 }));
+      const r = await open();
+      await press(r, /^Lighting out$/);
+      await press(r, /^Send this report$/);
+      expect(text(r)).toContain('Already reported here');
+      await press(r, /Confirm the existing report/);
+      expect(apiService.confirmHazardReport).toHaveBeenCalledWith('other', { latitude: 33.6844, longitude: 73.0479 });
+      expect(text(r)).toContain('2 people have');
+      unmount(r);
+    });
+
+    it('your own duplicate offers no confirm button (you cannot confirm your own), and a failed confirmation says so', async () => {
+      withPosition();
+      const { ApiError } = require('@lumo/api-client');
+      (apiService.reportHazard as jest.Mock).mockRejectedValueOnce(new ApiError('You have already reported this here.', 'http', 409, false, { existing: sent(), mine: true }));
+      let r = await open();
+      await press(r, /^Lighting out$/);
+      await press(r, /^Send this report$/);
+      expect(text(r)).toContain('You already reported this');
+      expect(control(r, /Confirm the existing report/)).toBeUndefined();
+      unmount(r);
+      (apiService.reportHazard as jest.Mock).mockRejectedValueOnce(new ApiError('This has already been reported here.', 'http', 409, false, { existing: sent({ id: 'o2' }), mine: false }));
+      (apiService.confirmHazardReport as jest.Mock).mockRejectedValueOnce(new ApiError('You need to be near this place to confirm it.', 'http', 403));
+      r = await open();
+      await press(r, /^Lighting out$/);
+      await press(r, /^Send this report$/);
+      await press(r, /Confirm the existing report/);
+      expect(text(r)).toContain('Not confirmed');
+      expect(text(r)).toContain('near this place');
+      expect(text(r)).not.toContain('Your confirmation was recorded');
+      unmount(r);
+    });
+
+    it('is honest about the account: kept to limit abuse, never shown to others', async () => {
+      withPosition();
+      const r = await open();
+      await press(r, /^Lighting out$/);
+      expect(text(r)).toContain('keeps your account with the report so it can limit abuse');
+      expect(text(r)).toContain('other people never see who reported it');
+      unmount(r);
     });
   });
 

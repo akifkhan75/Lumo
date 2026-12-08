@@ -470,3 +470,15 @@ describe('ApiClient', () => {
     });
   });
 });
+
+describe('ApiError carries the server\'s refusal body', () => {
+  it('keeps the JSON of a refusal (a duplicate report points at the existing one) and a null body when there is none', async () => {
+    const c = new ApiClient('http://x.test');
+    c.setToken('t');
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 409, json: async () => ({ message: 'This has already been reported here.', existing: { id: 'r1' }, mine: false }) } as any);
+    const err = await c.reportHazard({ type: 'POOR_LIGHTING', latitude: 1, longitude: 2 }).catch((e: unknown) => e) as ApiError;
+    expect(err.status).toBe(409);
+    expect(err.body).toMatchObject({ existing: { id: 'r1' }, mine: false });
+    expect(new ApiError('x', 'network').body).toBeNull();
+  });
+});
