@@ -6,9 +6,9 @@
 
 ## What it can switch, and what it never can
 
-| Can be switched (keys in `apps/api/src/flags/registry.ts`) | Can NEVER be switched                                                                                       |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `shake_trigger`, `voice_trigger`, `crash_trigger`          | the manual SOS control, the emergency screen, the phone dialler, the escalation ladder, the delivery ledger |
+| Can be switched (keys in `apps/api/src/flags/registry.ts`)                                                                                              | Can NEVER be switched                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `shake_trigger`, `voice_trigger`, `crash_trigger` (on by default, read by the app); `battery_watchdog` (**off** by default, read by the server's sweep) | the manual SOS control, the emergency screen, the phone dialler, the escalation ladder, the delivery ledger |
 
 The **automatic** triggers are what a kill switch is for: a false-positive storm (a firmware update that makes every phone "crash") is the
 realistic emergency, and it ends with a person switching a trigger off. The manual path is the one control a person in danger can rely on, so

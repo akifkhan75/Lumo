@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useBatteryLevel, useBatteryState } from 'expo-battery';
 import type { JourneyFix } from '@lumo/types';
 import * as api from '../services/apiService';
+import { batteryReading } from '../services/batteryReading';
 import type { Fix } from '../services/locationFormat';
 
 /**
@@ -22,6 +24,9 @@ export function useJourneyLocation(sessionId: string | null, fix: Fix | null, en
   const lastSeen = useRef<number | null>(null);
   const flushing = useRef(false);
   const [state, setState] = useState<JourneyLocationState>({ saving: false, pending: 0, lastSavedAt: null, failing: false });
+  // The battery goes up with each position (RES-15): it is what lets the server tell "went quiet on a nearly empty battery" from ordinary silence.
+  const batteryRef = useRef<number | null>(null);
+  batteryRef.current = batteryReading(useBatteryLevel(), useBatteryState());
   const onResultRef = useRef(onResult);
   onResultRef.current = onResult;
 
@@ -44,7 +49,7 @@ export function useJourneyLocation(sessionId: string | null, fix: Fix | null, en
   useEffect(() => {
     if (!enabled || !sessionId || !fix || fix.capturedAt === lastSeen.current) return;
     lastSeen.current = fix.capturedAt;
-    pending.current = [...pending.current, { latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM, capturedAt: fix.capturedAt, source: 'gps' }].slice(-MAX_PENDING);
+    pending.current = [...pending.current, { latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM, capturedAt: fix.capturedAt, batteryPct: batteryRef.current, source: 'gps' }].slice(-MAX_PENDING);
     setState(s => ({ ...s, saving: true, pending: pending.current.length }));
     if (pending.current.length >= FLUSH_AT) flush();
   }, [fix, enabled, sessionId, flush]);

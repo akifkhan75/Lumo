@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import {
   apply,
   atDestination,
+  LOW_BATTERY_PCT,
   policyFromTemplate,
+  QUIET_AFTER_MS,
+  quietAfterLowBattery,
   sessionContext,
   SESSION_MACHINE,
   SESSION_TERMINAL,
@@ -15,6 +18,7 @@ import {
   type SessionKind,
   type SessionState,
 } from '@lumo/safety-domain';
+import { evaluateFlags } from '../flags/evaluate';
 import { IncidentService } from '../incidents/incident.service';
 import { LocationService, type SnapshotInput } from '../location/location.service';
 import { NotificationQueue } from '../notifications/queue';
@@ -90,7 +94,7 @@ export class SessionService implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    this.queue.setHandlers({ session: (id, step, dueAt) => this.tick(id, step, dueAt), sweep: async () => { await this.sweep(); } });
+    this.queue.setHandlers({ session: (id, step, dueAt) => this.tick(id, step, dueAt), sweep: async () => { await this.sweep(); await this.watchdog().catch(() => undefined); } });
     this.incidents.setSessionHooks({
       sosRaised: (sessionId, incidentId, now) => this.onSos(sessionId, incidentId, now),
       incidentResolved: (sessionId, now) => this.onIncidentResolved(sessionId, now),
@@ -198,7 +202,11 @@ export class SessionService implements OnModuleInit {
     if (step === 'deadline') {
       const r = await this.apply(sessionId, 'CHECK_IN_DEADLINE_REACHED', 'system', null, {}, now);
       if (r.applied) {
-        await this.promptUser(s.userId, 'Check-in due', 'Are you OK? Open Lumo to answer. If you do not, your contacts may be alerted.');
+        // The watchdog brought this one forward: say why, so the person is not puzzled by a check-in that is not due yet.
+        const early = s.quietAdvancedAt?.getTime() === dueAt;
+        await this.promptUser(s.userId, 'Check-in due', early
+          ? 'Your battery was low and Lumo has not heard from your phone. Are you OK? Open Lumo to answer. If you do not, your contacts may be alerted.'
+          : 'Are you OK? Open Lumo to answer. If you do not, your contacts may be alerted.');
         await this.prisma.$transaction(async tx => {
           await this.queue.enqueueSessionTick(tx, sessionId, 'prompt', dueAt, sec(promptMs));
           await this.queue.enqueueSessionTick(tx, sessionId, 'grace', dueAt, sec(graceMs));
@@ -331,6 +339,8 @@ export class SessionService implements OnModuleInit {
     if (!s.shareLocation) throw new ConflictException('Location sharing is off for this journey.');
     const result = await this.locations.recordForSession(userId, id, snapshots, now.getTime());
 
+    await this.noteHeard(id, snapshots, now);
+
     const latest = [...snapshots].filter(x => typeof x.accuracyM === 'number').sort((a, b) => b.capturedAt - a.capturedAt)[0];
     const here = Boolean(latest && s.destinationLat !== null && s.destinationLng !== null &&
       atDestination({ latitude: latest.latitude, longitude: latest.longitude, accuracyM: latest.accuracyM as number }, { latitude: s.destinationLat, longitude: s.destinationLng }));
@@ -340,6 +350,57 @@ export class SessionService implements OnModuleInit {
       if (r.applied) { await this.apply(id, 'CLOSE', 'system', 'ARRIVED', {}, now); arrived = true; }
     }
     return { ...result, atDestination: here, arrived };
+  }
+
+  /**
+   * Remember that the phone was heard just now, and what its battery was on its newest fix. The battery is overwritten only by a NEWER fix, so a
+   * late batch of old ones cannot make a dead battery look fine or a fine one look dead.
+   */
+  private async noteHeard(id: string, snapshots: readonly SnapshotInput[], now: Date): Promise<void> {
+    if (snapshots.length === 0) return;
+    const newest = [...snapshots].sort((a, b) => b.capturedAt - a.capturedAt)[0];
+    await this.prisma.safetySession.update({ where: { id }, data: { lastHeardAt: now } });
+    await this.prisma.safetySession.updateMany({
+      where: { id, OR: [{ lastFixAt: null }, { lastFixAt: { lt: new Date(newest.capturedAt) } }] },
+      data: { lastFixAt: new Date(newest.capturedAt), lastBatteryPct: typeof newest.batteryPct === 'number' ? newest.batteryPct : null },
+    });
+  }
+
+  /**
+   * The phone-went-quiet watchdog (RES-15). For a running journey whose last reading was nearly empty and which has then gone quiet, bring the
+   * check-in forward to NOW. That is all: it asks the PERSON "are you OK?" sooner, through the very same deadline step as any check-in, so the
+   * grace period, the "person first" rule and the escalation are unchanged. Nobody else is told by this. Off unless the `battery_watchdog` switch is
+   * on, inert unless the person has a push address (otherwise nobody could be asked), and at most once per journey.
+   */
+  async watchdog(now: Date = new Date()): Promise<number> {
+    if (!this.push.configured()) return 0;
+    const flag = await this.prisma.featureFlag.findUnique({ where: { key: 'battery_watchdog' } });
+    const candidates = await this.prisma.safetySession.findMany({
+      where: { state: 'ACTIVE', quietAdvancedAt: null, lastBatteryPct: { not: null, lte: LOW_BATTERY_PCT }, lastHeardAt: { not: null, lte: new Date(now.getTime() - QUIET_AFTER_MS) } },
+      select: { id: true, userId: true, state: true, lastBatteryPct: true, lastHeardAt: true, checkInDueAt: true, quietAdvancedAt: true },
+    });
+    let advanced = 0;
+    for (const s of candidates) {
+      const decision = quietAfterLowBattery({
+        state: s.state, lastBatteryPct: s.lastBatteryPct, lastHeardAt: s.lastHeardAt?.getTime() ?? null,
+        checkInDueAt: s.checkInDueAt?.getTime() ?? null, alreadyAdvanced: s.quietAdvancedAt !== null, now: now.getTime(),
+      });
+      if (!decision.fire) continue;
+      // The switch, and a staged rollout bucketed by PERSON (so one person is always in or always out), checked last because it is the cheapest to be wrong about.
+      if (!evaluateFlags(flag ? [flag] : [], s.userId).battery_watchdog) continue;
+      // Only if there is someone to ask: a person with no push address would be "asked" in silence and then their contacts told.
+      const reachable = await this.prisma.device.count({ where: { userId: s.userId, revokedAt: null, pushToken: { not: null } } });
+      if (reachable === 0) continue;
+      await this.prisma.$transaction(async tx => {
+        // Claim it first, atomically: two sweeps cannot both advance one journey.
+        const claimed = await tx.safetySession.updateMany({ where: { id: s.id, state: 'ACTIVE', quietAdvancedAt: null }, data: { quietAdvancedAt: now, checkInDueAt: now } });
+        if (claimed.count !== 1) return;
+        await tx.sessionEvent.create({ data: { sessionId: s.id, fromState: 'ACTIVE', toState: 'ACTIVE', event: 'WENT_QUIET', actor: 'system', reason: 'DEVICE_WENT_QUIET', occurredAt: now } });
+        await this.queue.enqueueSessionTick(tx, s.id, 'deadline', now.getTime(), 0);
+        advanced += 1;
+      });
+    }
+    return advanced;
   }
 
   // ------------------------------------------------- what the incident tells the journey

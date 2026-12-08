@@ -181,6 +181,11 @@ The same command with no `--script` is the drift check: it must print
 
 ---
 
+## Journey watchdog columns (RES-15)
+
+`SafetySession.lastHeardAt` (the server's clock when a position last arrived), `lastFixAt` and `lastBatteryPct` (the newest fix's battery, null while charging
+or when none was sent; only a newer fix overwrites it), `quietAdvancedAt` (set once, when the watchdog brought the check-in forward). See `specs/BATTERY_WATCHDOG.md`.
+
 ## Feature flags (PLAT-6)
 
 `FeatureFlag` (key, enabled, rolloutPercent, reason, updatedAt): overrides only; no row means the registry default. Changed by `flag:set`, which also

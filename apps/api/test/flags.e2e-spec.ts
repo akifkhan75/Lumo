@@ -9,7 +9,7 @@ import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
-import { FLAG_KEYS } from '../src/flags/registry';
+import { FLAG_KEYS, FLAG_REGISTRY } from '../src/flags/registry';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 let app: INestApplication;
@@ -32,7 +32,9 @@ describe('GET /api/v1/config', () => {
   it('is public (no login), carries every registered flag, and is never cached', async () => {
     const r = await config('?installId=install-12345678').expect(200);
     expect(Object.keys(r.body.flags).sort()).toEqual([...FLAG_KEYS].sort());
-    expect(Object.values(r.body.flags).every(v => v === true)).toBe(true);
+    for (const k of FLAG_KEYS) expect(r.body.flags[k]).toBe(FLAG_REGISTRY[k].defaultOn); // the registry's default, which is OFF for the inferred watchdog
+    expect(r.body.flags.battery_watchdog).toBe(false);
+    expect(r.body.flags.shake_trigger).toBe(true);
     expect(r.headers['cache-control']).toBe('no-store');
     expect(Number.isNaN(Date.parse(r.body.fetchedAt))).toBe(false);
   });

@@ -14,7 +14,7 @@ import * as tokenStorage from './tokenStorage';
 export type Flags = Record<FeatureFlagKey, boolean>;
 
 /** What a phone that has never heard from the server does. Mirrors the server's registry defaults. */
-export const FLAG_DEFAULTS: Flags = { shake_trigger: true, voice_trigger: true, crash_trigger: true };
+export const FLAG_DEFAULTS: Flags = { shake_trigger: true, voice_trigger: true, crash_trigger: true, battery_watchdog: false };
 
 /** Keep only what is a known flag and a real boolean: a cache or an answer with junk in it must not switch anything by accident. */
 export function readFlags(raw: unknown, base: Flags = FLAG_DEFAULTS): Flags {

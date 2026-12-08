@@ -345,6 +345,14 @@ model SafetySession {
   escalationPolicyId String
   escalationPolicy   EscalationPolicy @relation(fields: [escalationPolicyId], references: [id], onDelete: NoAction)
   shareLocation      Boolean          @default(true)
+  // The phone-went-quiet watchdog (RES-15, docs/specs/BATTERY_WATCHDOG.md). `lastHeardAt` is the SERVER's clock when a position last arrived
+  // (a phone that reconnects and uploads old fixes is heard NOW); the battery is that of the newest fix (`lastFixAt` guards against a late,
+  // older batch overwriting it) and is null when the phone was charging or sent none. `quietAdvancedAt` is set once: the watchdog fires at most
+  // once per journey.
+  lastHeardAt        DateTime?
+  lastFixAt          DateTime?
+  lastBatteryPct     Int?
+  quietAdvancedAt    DateTime?
   startedAt          DateTime?
   endedAt            DateTime?
   createdAt          DateTime         @default(now())

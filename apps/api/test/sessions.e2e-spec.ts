@@ -4,7 +4,7 @@
  * job would after its deadline.
  */
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { getOptionsToken } from '@nestjs/throttler';
@@ -512,5 +512,133 @@ describe('the real queue', () => {
     await prisma.$transaction(async (tx) => { await queue.enqueueSessionTick(tx as never, r.body.id, 'deadline', soon.getTime(), 2); });
     for (let i = 0; i < 80 && (await row(r.body.id)).state === 'ACTIVE'; i++) await new Promise((res) => setTimeout(res, 500));
     expect((await row(r.body.id)).state).toBe('CHECK_IN_DUE');
+  });
+});
+
+describe('the phone-went-quiet watchdog (RES-15)', () => {
+  const fix = (batteryPct: number | null, ago = 60_000) => ({ latitude: 33.68, longitude: 73.04, accuracyM: 15, capturedAt: Date.now() - ago, source: 'gps', batteryPct });
+  const post = (j: { id: string; token: string }, s: object) => api().post(`/api/v1/safety-sessions/${j.id}/location`).set(auth(j.token)).send({ snapshots: [s] }).expect(200);
+  /** A long journey whose phone reported `battery` and then went quiet `quietMin` minutes ago. */
+  async function quiet(label: string, battery: number | null, quietMin = 30, etaMin = 90) {
+    const j = await journey(label, {}, { expectedArrivalAt: new Date(Date.now() + etaMin * MIN).toISOString() });
+    await post(j, fix(battery));
+    await prisma.safetySession.update({ where: { id: j.id }, data: { lastHeardAt: new Date(Date.now() - quietMin * MIN) } });
+    return j;
+  }
+  const on = () => prisma.featureFlag.upsert({ where: { key: 'battery_watchdog' }, create: { key: 'battery_watchdog', enabled: true }, update: { enabled: true, rolloutPercent: 100 } });
+  const off = () => prisma.featureFlag.deleteMany({ where: { key: 'battery_watchdog' } });
+  afterEach(off);
+
+  it('is OFF unless the switch is on: a low battery and a long silence change nothing', async () => {
+    const j = await quiet('wd_off', 6);
+    expect(await sessions.watchdog(new Date())).toBe(0);
+    expect(await events(j.id)).not.toContain('WENT_QUIET:ACTIVE');
+    expect((await row(j.id)).quietAdvancedAt).toBeNull();
+  });
+
+  it('brings the check-in forward to NOW and asks the PERSON, and tells no contact and raises no incident', async () => {
+    await on();
+    const j = await quiet('wd_fire', 6);
+    const now = new Date();
+    expect(await sessions.watchdog(now)).toBeGreaterThanOrEqual(1);
+    const s = await row(j.id);
+    expect(s.quietAdvancedAt).not.toBeNull();
+    expect(s.checkInDueAt!.getTime()).toBe(now.getTime());
+    expect(await events(j.id)).toContain('WENT_QUIET:ACTIVE');
+    // the ordinary deadline step now fires, and it asks the person, saying why
+    await sessions.tick(j.id, 'deadline', now.getTime(), new Date(now.getTime() + 1000));
+    expect((await row(j.id)).state).toBe('CHECK_IN_DUE');
+    const asked = push.calls.filter((c) => c.attemptId === 'self-prompt').pop()!;
+    expect(asked.body).toContain('Your battery was low and Lumo has not heard from your phone');
+    expect(sms.calls).toEqual([]);
+    expect(await incidentsOf(j.id)).toEqual([]);
+  });
+
+  it('a person who answers ends it: back to ACTIVE, nobody told, and it cannot fire a second time', async () => {
+    await on();
+    const j = await quiet('wd_answer', 6);
+    const now = new Date();
+    await sessions.watchdog(now);
+    await sessions.tick(j.id, 'deadline', now.getTime(), new Date(now.getTime() + 1000));
+    await api().post(`/api/v1/safety-sessions/${j.id}/check-in`).set(auth(j.token)).send({ expectedArrivalAt: new Date(Date.now() + 60 * MIN).toISOString() }).expect(200);
+    expect((await row(j.id)).state).toBe('ACTIVE');
+    await prisma.safetySession.update({ where: { id: j.id }, data: { lastHeardAt: new Date(Date.now() - 40 * MIN) } });
+    expect(await sessions.watchdog(new Date())).toBe(0); // at most once per journey
+    expect(await incidentsOf(j.id)).toEqual([]);
+    expect(sms.calls).toEqual([]);
+  });
+
+  it('does nothing when the evidence is not there: battery fine, no reading (charging), too little silence, or the deadline is close', async () => {
+    await on();
+    const fine = await quiet('wd_fine', 60);
+    const none = await quiet('wd_none', null);
+    const short = await quiet('wd_short', 6, 5);
+    const soon = await quiet('wd_soon', 6, 30, 5);
+    await sessions.watchdog(new Date());
+    for (const j of [fine, none, short, soon]) expect((await row(j.id)).quietAdvancedAt).toBeNull();
+  });
+
+  it('a late batch of OLD fixes cannot make a dead battery look fine, or a fine one look dead; and reconnecting counts as being heard now', async () => {
+    const j = await journey('wd_late', {}, { expectedArrivalAt: new Date(Date.now() + 90 * MIN).toISOString() });
+    await post(j, fix(5, 60_000));
+    await post(j, fix(80, 30 * MIN)); // an OLDER fix, arriving late
+    let s = await row(j.id);
+    expect(s.lastBatteryPct).toBe(5);
+    await post(j, fix(null, 10_000)); // a newer one while charging: no reading
+    s = await row(j.id);
+    expect(s.lastBatteryPct).toBeNull();
+    expect(Date.now() - s.lastHeardAt!.getTime()).toBeLessThan(10_000); // heard by the SERVER's clock, just now
+  });
+
+  it('is inert for a person with no push address: there is nobody to ask, so contacts are never told on its account', async () => {
+    await on();
+    const j = await quiet('wd_nopush', 6);
+    await prisma.device.updateMany({ where: { userId: j.userId }, data: { revokedAt: new Date() } });
+    expect(await sessions.watchdog(new Date())).toBe(0);
+    expect((await row(j.id)).quietAdvancedAt).toBeNull();
+  });
+
+  it('when the person does NOT answer, the ordinary grace runs and the contact gets one verified sentence, never "died" or "offline"', async () => {
+    await on();
+    const j = await quiet('wd_words', 7);
+    const now = new Date();
+    await sessions.watchdog(now);
+    await sessions.tick(j.id, 'deadline', now.getTime(), new Date(now.getTime() + 1000));
+    await sessions.tick(j.id, 'grace', now.getTime(), new Date(now.getTime() + j.graceMs + 1000));
+    const [inc] = await incidentsOf(j.id);
+    expect(inc.triggerType).toBe('missed_check_in'); // no new kind of alert
+    const attempts = await prisma.notificationAttempt.findMany({ where: { incidentId: inc.id, state: 'QUEUED', channel: 'sms' } });
+    await worker.send(attempts[0].id);
+    const body = sms.calls[0].body;
+    expect(body).toMatch(/Lumo last heard from Owner wd_words's phone at \d\d:\d\d UTC, when its battery was 7%\./);
+    expect(body).not.toMatch(/died|dead|offline|switched off|turned off/i);
+  });
+
+  it('an ordinary missed check-in (no watchdog) carries no such sentence', async () => {
+    const j = await journey('wd_plain');
+    await sessions.tick(j.id, 'deadline', j.dueAt, new Date(j.dueAt + 1000));
+    await sessions.tick(j.id, 'grace', j.dueAt, new Date(j.dueAt + j.graceMs + 1000));
+    const [inc] = await incidentsOf(j.id);
+    const [a] = await prisma.notificationAttempt.findMany({ where: { incidentId: inc.id, state: 'QUEUED', channel: 'sms' } });
+    await worker.send(a.id);
+    expect(sms.calls[0].body).not.toContain('Lumo last heard');
+  });
+});
+
+describe('the watchdog staged rollout (PLAT-6)', () => {
+  it('a rollout below 100% is decided per person, so it is neither off for everyone nor on for everyone', async () => {
+    const js = await Promise.all(Array.from({ length: 12 }, (_, i) => (async () => {
+      const j = await journey(`wd_roll${i}`, {}, { expectedArrivalAt: new Date(Date.now() + 90 * MIN).toISOString() });
+      await api().post(`/api/v1/safety-sessions/${j.id}/location`).set(auth(j.token)).send({ snapshots: [{ latitude: 1, longitude: 1, accuracyM: 10, capturedAt: Date.now() - 1000, source: 'gps', batteryPct: 5 }] }).expect(200);
+      await prisma.safetySession.update({ where: { id: j.id }, data: { lastHeardAt: new Date(Date.now() - 40 * MIN) } });
+      return j;
+    })()));
+    await prisma.featureFlag.upsert({ where: { key: 'battery_watchdog' }, create: { key: 'battery_watchdog', enabled: true, rolloutPercent: 50 }, update: { enabled: true, rolloutPercent: 50 } });
+    try {
+      await sessions.watchdog(new Date());
+      const fired = (await Promise.all(js.map((j) => row(j.id)))).filter((s) => s.quietAdvancedAt !== null).length;
+      expect(fired).toBeGreaterThan(0);
+      expect(fired).toBeLessThan(js.length);
+    } finally { await prisma.featureFlag.deleteMany({ where: { key: 'battery_watchdog' } }); }
   });
 });

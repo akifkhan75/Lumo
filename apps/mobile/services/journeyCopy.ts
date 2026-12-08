@@ -66,6 +66,12 @@ export function planLines(kind: SessionKindName, arriveAtMs: number, contacts: r
 }
 
 /** "Lumo may start alerting your contacts at about 9:44 PM": the end of the grace, an estimate by this phone's clock. */
+/**
+ * What the person is told while a journey runs and the phone-went-quiet check is on (RES-15). It says what will happen, and the limit that matters:
+ * Lumo hears from the phone only while the app is open.
+ */
+export const WATCHDOG_NOTE = "If your battery gets very low and Lumo stops hearing from your phone, it will ask if you're OK a little early. If you don't answer, your contacts may be told, as for any missed check-in. Lumo only hears from your phone while the app is open.";
+
 export function alertsMayStartAt(j: Pick<Journey, 'checkInDueAt' | 'plan'>): number | null {
   return j.checkInDueAt ? new Date(j.checkInDueAt).getTime() + j.plan.graceSeconds * 1000 : null;
 }

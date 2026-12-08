@@ -8,9 +8,10 @@ import { useLocation } from '../hooks/useLocation';
 import { useJourney } from '../hooks/useJourney';
 import { useJourneyLocation } from '../hooks/useJourneyLocation';
 import { useJourneyLinks } from '../hooks/useJourneyLinks';
+import { FLAG_DEFAULTS, loadCachedFlags, type Flags } from '../services/featureFlags';
 import * as api from '../services/apiService';
 import { cannotShareNoWebAddress, couldNotHandOver, createdNotice, indicatorTitle, linkLine, liveLinks, mayShareAgainNote, shareMessage, shareUrl, webBaseUrl, whatTheyWillSee } from '../services/journeyLinks';
-import { alertsMayStartAt, clock, contactsTried, durationLabel, endedText, KIND_OPTIONS, kindOption, phaseOf, planLines, type ContactInfo } from '../services/journeyCopy';
+import { alertsMayStartAt, clock, WATCHDOG_NOTE, contactsTried, durationLabel, endedText, KIND_OPTIONS, kindOption, phaseOf, planLines, type ContactInfo } from '../services/journeyCopy';
 
 const Container = styled(SafeAreaView)`flex: 1; background-color: white;`;
 const Header = styled(View)`flex-direction: row; align-items: center; padding: 16px;`;
@@ -70,6 +71,9 @@ export default function JourneyScreen() {
   const location = useLocation(running || journey === null);
   const [paused, setPaused] = useState(false);
   const saveOn = Boolean(journey?.shareLocation) && running && !paused && location.permission === 'granted';
+  // Whether the phone-went-quiet check is on (RES-15), from this phone's own copy of the server's switches: no network wait on this screen.
+  const [flags, setFlags] = useState<Flags>(FLAG_DEFAULTS);
+  useEffect(() => { let off = false; loadCachedFlags().then(f => { if (!off) setFlags(f); }); return () => { off = true; }; }, []);
   const saving = useJourneyLocation(journey?.id ?? null, location.fix, saveOn, r => { if (r.arrived || r.atDestination) { /* the next refresh shows it */ } });
 
   // Sharing: the live links are the SERVER's list, polled while the journey runs, so the indicator is what is true, not what we remember.
@@ -223,6 +227,7 @@ export default function JourneyScreen() {
             {journey.checkInDueAt ? <Body>You should arrive by {clock(new Date(journey.checkInDueAt).getTime())}.</Body> : null}
             <Body>{`If you have not checked in by then, Lumo will ask you first. If you do not answer within ${Math.round(journey.plan.graceSeconds / 60)} minutes, it will try to alert ${journey.plan.contacts.slice(0, contactsTried(journey.kind)).join(', then ') || 'your contacts'}.`}</Body>
             <Body>Lumo's server keeps this deadline even if your phone dies or the app is closed. Your contacts are not told about the journey itself.</Body>
+            {flags.battery_watchdog ? <Body accessibilityLiveRegion="polite">{saveOn ? WATCHDOG_NOTE : "The early check for a very low battery is off, because your position is not being saved."}</Body> : null}
             <H2 accessibilityRole="header">Your position</H2>
             <Body accessibilityLiveRegion="polite">
               {!journey.shareLocation ? 'Not saved: you chose not to.'

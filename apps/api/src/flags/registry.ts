@@ -10,6 +10,9 @@ export const FLAG_REGISTRY = {
   shake_trigger: { defaultOn: true, label: 'Shake to SOS' },
   voice_trigger: { defaultOn: true, label: 'Voice activation' },
   crash_trigger: { defaultOn: true, label: 'Crash detection' },
+  // An inferred, automatic escalation (RES-15). OFF by default: until push to the person's own phone is verified end to end it could ask "are you
+  // OK?" in a way they never see, and then tell their contacts. Turn it on deliberately, per install percentage, once it is.
+  battery_watchdog: { defaultOn: false, label: 'Phone-went-quiet check-in' },
 } as const;
 
 export type FlagKey = keyof typeof FLAG_REGISTRY;

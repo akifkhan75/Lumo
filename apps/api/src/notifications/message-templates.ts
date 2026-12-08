@@ -19,20 +19,32 @@ export function lateSentence(lateBySeconds: number): string {
   return ` This alert was triggered about ${how} before it could be sent: their phone had no signal until now.`;
 }
 
+/** What Lumo last heard from a phone whose battery was nearly empty (RES-15). Both are facts the server holds; neither is a guess. */
+export interface QuietFact { readonly heardAt: number; readonly batteryPct: number }
+
+/**
+ * One verified sentence, only when the check-in was brought forward because the phone went quiet on a low battery. It states the last time Lumo
+ * heard from the phone and the battery then. It never says the phone died, is off, or is offline: Lumo does not know that, only that it stopped hearing.
+ */
+export function quietSentence(senderName: string, q: QuietFact | null): string {
+  if (!q) return '';
+  return ` Lumo last heard from ${senderName}'s phone at ${utcClock(q.heardAt)}, when its battery was ${Math.round(q.batteryPct)}%.`;
+}
+
 /**
  * What a phone call SAYS. Spoken once, by a machine, to someone who may have been woken by it.
  * It names who asked and says nothing about what will happen; "answered" is never treated as
  * understood, and nothing here asks the listener to press anything (a call is not an acknowledgement).
  */
-export function voiceScript(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0): string {
+export function voiceScript(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null): string {
   const what = kind === 'missed_check_in' ? `${senderName} has not answered a Lumo check-in.` : `${senderName} asked Lumo to alert you.`;
-  return `This is an automated call from Lumo. ${what}${lateSentence(lateBySeconds)} Please check your messages or call them. This message is automated and cannot take a reply.`;
+  return `This is an automated call from Lumo. ${what}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)} Please check your messages or call them. This message is automated and cannot take a reply.`;
 }
 
 /** The push notification text. Ids and the sender's name only: it crosses third parties and shows on a lock screen. */
-export function pushBody(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0): string {
+export function pushBody(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null): string {
   const base = kind === 'missed_check_in' ? `${senderName} has not answered a Lumo check-in.` : `${senderName} asked Lumo to alert you.`;
-  return `${base}${lateSentence(lateBySeconds)}`;
+  return `${base}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)}`;
 }
 
 export interface AlertLocation {
@@ -68,12 +80,12 @@ export type AlertKind = 'sos' | 'missed_check_in';
  * A missed check-in is NOT someone asking for help: they had a check-in due and did not answer. The words say exactly that and no
  * more (they may simply have forgotten, or have no signal), so a contact weighs it as what it is.
  */
-export function alertBody(senderName: string, location: AlertLocation | null = null, now: number = Date.now(), kind: AlertKind = 'sos', lateBySeconds = 0): string {
+export function alertBody(senderName: string, location: AlertLocation | null = null, now: number = Date.now(), kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null): string {
   const base = kind === 'missed_check_in'
     ? `${senderName} had a Lumo check-in due and has not answered it. They may have forgotten or have no signal.`
     : `${senderName} asked Lumo to alert you.`;
   const where = location ? ` ${locationLine(location, now)}.` : ' Their location was not available.';
-  return `${base}${lateSentence(lateBySeconds)}${where} This is an automated message and replies are not read.`;
+  return `${base}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)}${where} This is an automated message and replies are not read.`;
 }
 
 /** Telling a contact it ended. Sent only to contacts whose alert actually went. */

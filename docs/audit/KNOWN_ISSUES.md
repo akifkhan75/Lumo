@@ -1300,3 +1300,13 @@ test environment, and nobody has rehearsed the runbook against it.
 is verified about real loudness, the silent switch on iOS (`playsInSilentMode` is set, not proven), looping without a gap, or the screen staying awake.
 The alarm stops when the app is backgrounded or the phone locks (by design, `specs/ALARM.md`), which a person being chased may not expect. There is no
 torch. The strobe is the screen only, and has had no review by someone who lives with photosensitive epilepsy.
+
+## Found while building milestone 2.2 (the phone-went-quiet watchdog), 2026-12-08
+
+### 🟠 KI-144: the watchdog sees only what the app uploads in the foreground, and cannot ask the person yet
+
+`battery_watchdog` is off by default and must stay off: its first step is a push to the person's own phone, which works on neither platform until FCM and APNs are
+set up (EXTERNAL_SETUP). If that push is lost, their contacts are told after grace although they are fine. It hears only while the app is open, so a phone that
+dies after the app was last open at a healthy level is caught only by the ETA deadline; it fires once per journey; and it has never run on a device. `expo-battery` is a
+new native module (rebuild the dev client; KI-143 lists the others). The `WENT_QUIET` session event is written beside the machine, as `CHECKED_IN` is, not as a
+machine transition, and `SUSPENDED` is still not driven by the server.

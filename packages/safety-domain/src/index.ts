@@ -22,3 +22,4 @@ export * from './replay';
 export * from './hazard';
 export * from './geo';
 export * from './practice';
+export * from './watchdog';

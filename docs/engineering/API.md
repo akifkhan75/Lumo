@@ -18,6 +18,12 @@ method there over calling `fetch` anywhere else.
 
 ---
 
+## Battery on journey positions (RES-15)
+
+`POST /api/v1/safety-sessions/:id/location` snapshots may carry `batteryPct` (0-100, or null: absent while charging). The server keeps the newest fix's reading
+on the journey; it is used only by the phone-went-quiet watchdog (`specs/BATTERY_WATCHDOG.md`) and appears in no response and no timeline. `GET /config` also
+returns `battery_watchdog` (default false).
+
 ## Feature switches (PLAT-6)
 
 `GET /api/v1/config?installId=<8-128 chars>` (public, `no-store`): `{ flags: { shake_trigger, voice_trigger, crash_trigger }, fetchedAt }` for that install.

@@ -13,7 +13,7 @@ capture waits for the one open legal question.
 | ---- | -------------------------------------------- | ------------ | ---------------------------------------------------- | ------------------------------ |
 | 2.0  | **Kill switch and staged rollout**           | PLAT-6       | nothing                                              | **built, not yet deployed**    |
 | 2.1  | Loud alarm and strobe, offline               | RES-19       | nothing (device only)                                | **built, not run on a device** |
-| 2.2  | Battery-death alert                          | RES-15       | a device to verify; push for the real send           | planned                        |
+| 2.2  | Battery-death alert                          | RES-15       | a device to verify; push for the real send           | **built, off by default**      |
 | 2.3  | SMS fallback in the ladder                   | RES-5        | Twilio to verify `delivered` (EXTERNAL_SETUP)        | planned                        |
 | 2.4  | **Decision: US all-party recording consent** | gate         | counsel                                              | blocks 2.6+                    |
 | 2.5  | Duress code                                  | DET-8        | nothing; device projection per SAFETY_STATE_MACHINES | planned                        |

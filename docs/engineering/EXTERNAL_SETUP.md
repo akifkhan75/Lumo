@@ -14,6 +14,11 @@
 | `EXPO_ACCESS_TOKEN` rotation                   | owner                          | nothing now; the token was pasted into a chat on 2026-12-07, so rotate it if that transcript is shared                                                                                          | set on Railway                                                                                                                                                                       |
 | `DATA_ENCRYPTION_KEY` backup                   | owner                          | everything: losing it makes stored phone numbers, blood types and allergies unreadable                                                                                                          | on Railway only; **copy it somewhere safe**                                                                                                                                          |
 
+## Gates that depend on those accounts
+
+- `battery_watchdog` (RES-15) must stay **off** until push to the person's own phone is verified on both platforms: it asks the person first, and an
+  unseen question followed by an alert to their contacts is a false alarm.
+
 ## Already in place
 
 - Expo account `akifkhan0375`, project `@akifkhan0375/lumo` (id in `apps/mobile/app.json`), `eas.json` profiles, Android signing key held by EAS.

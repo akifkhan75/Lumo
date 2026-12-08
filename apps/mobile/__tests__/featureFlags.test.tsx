@@ -19,8 +19,13 @@ const store = tokenStorage as jest.Mocked<typeof tokenStorage>;
 beforeEach(() => { jest.clearAllMocks(); store.saveFlagCache.mockResolvedValue(undefined as never); store.loadFlagCache.mockResolvedValue(null); });
 
 describe('reading flags', () => {
+  it('the inferred watchdog is OFF until the server says otherwise, even on a phone that never heard from it', () => {
+    expect(FLAG_DEFAULTS.battery_watchdog).toBe(false);
+    expect(readFlags({ battery_watchdog: true }).battery_watchdog).toBe(true);
+  });
+
   it('keeps only known flags that are real booleans, so junk switches nothing', () => {
-    expect(readFlags({ shake_trigger: false, voice_trigger: 'no', crash_trigger: null, manual_sos: false, extra: 1 })).toEqual({ shake_trigger: false, voice_trigger: true, crash_trigger: true });
+    expect(readFlags({ shake_trigger: false, voice_trigger: 'no', crash_trigger: null, manual_sos: false, extra: 1 })).toEqual({ shake_trigger: false, voice_trigger: true, crash_trigger: true, battery_watchdog: false });
     expect(readFlags(undefined)).toEqual(FLAG_DEFAULTS);
     expect(readFlags('x')).toEqual(FLAG_DEFAULTS);
   });
