@@ -1,6 +1,6 @@
 import { NativeModules } from 'react-native';
 import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, Incident, RaiseSosInput, CreateJourneyInput, JourneyFix, CreateJourneyLinkInput, ProfileFieldName } from '@lumo/types';
-import { ApiClient } from '@lumo/api-client';
+import { ApiClient, ApiError, type SessionRefresher } from '@lumo/api-client';
 import * as tokenStorage from './tokenStorage';
 import { agreedForCache } from './offlineText';
 
@@ -48,6 +48,30 @@ export const setAuthToken = (token: string | null) => {
 export const getAuthToken = () => currentToken;
 
 /**
+ * Renew an expired login (KI-4, docs/specs/SESSIONS.md). The new refresh token is SAVED before the new access token is used, so a phone killed halfway still holds a
+ * token the server will accept. Returns null only when the server has said the session is over (the refresh token is unknown, used, revoked or expired): then it is
+ * forgotten and the 401 stands, which signs the person out. If the server could not be reached it THROWS, so being offline is never mistaken for being signed out.
+ */
+export const renewLogin: SessionRefresher = async () => {
+    const refreshToken = await tokenStorage.loadRefreshToken();
+    if (!refreshToken) return null;
+    try {
+        const next = await apiClient.refreshSession(refreshToken);
+        await tokenStorage.saveRefreshToken(next.refreshToken);
+        await tokenStorage.saveToken(next.token);
+        setAuthToken(next.token);
+        return next.token;
+    } catch (e) {
+        if (e instanceof ApiError && e.kind === 'http' && (e.status === 401 || e.status === 403)) {
+            await tokenStorage.clearRefreshToken();
+            return null;
+        }
+        throw e;
+    }
+};
+apiClient.setRefresher(renewLogin);
+
+/**
  * Bring back the session from the previous launch, if there was one. Resolves
  * false on no session, on a storage fault and on a stalled read alike: all of
  * them mean "signed out", and none of them may throw.
@@ -57,9 +81,12 @@ export const getAuthToken = () => currentToken;
  */
 export const restoreSession = async (): Promise<boolean> => {
     const stored = await tokenStorage.loadToken();
-    if (!stored) return false;
-    setAuthToken(stored);
-    return true;
+    if (stored) {
+        setAuthToken(stored);
+        return true;
+    }
+    // No access token (it was lost or never saved) but a refresh token remains: that is still a signed-in person. Renew now; offline, they are treated as signed out.
+    try { return (await renewLogin()) !== null; } catch { return false; }
 };
 
 /**
@@ -71,7 +98,12 @@ export const signOut = async (): Promise<void> => {
     // cleared FIRST and synchronously (no further request may carry it), so the revoke uses a copy of it, is bounded to
     // two seconds, and can never hold up or fail a logout.
     const jwt = currentToken;
-    setAuthToken(null);
+    setAuthToken(null); // synchronously, before anything is awaited: no further request may carry it
+    const refreshToken = await tokenStorage.loadRefreshToken();
+    // End the login on the server too (so a copied refresh token is dead), bounded like the push revoke, and never able to hold up or fail a logout.
+    if (refreshToken) {
+        try { await Promise.race([new ApiClient(API_BASE_URL).endSession(refreshToken), new Promise(resolve => setTimeout(resolve, 2000))]); } catch { /* best effort: it also expires */ }
+    }
     try {
         const id = await tokenStorage.loadPushDeviceId();
         if (id && jwt) {
@@ -85,6 +117,7 @@ export const signOut = async (): Promise<void> => {
     await tokenStorage.clearEmergencyToken();
     await tokenStorage.clearActiveSos();
     await tokenStorage.clearOfflineContacts(); // someone else's contacts must not stay on a phone after they sign out
+    await tokenStorage.clearRefreshToken();
     await tokenStorage.clearToken();
 };
 
@@ -179,6 +212,8 @@ export const login = async (email: string, password: string): Promise<{user: Per
     if (!response.ok) throw new Error('HTTP error');
     const data = await response.json();
     if (data.token) {
+        // The refresh token first: the access token alone would be signed out within the hour.
+        if (data.refreshToken) await tokenStorage.saveRefreshToken(data.refreshToken);
         setAuthToken(data.token);
         await tokenStorage.saveToken(data.token);
     }
@@ -194,6 +229,8 @@ export const signup = async (name: string, email: string, password: string): Pro
     if (!response.ok) throw new Error('HTTP error');
     const data = await response.json();
     if (data.token) {
+        // The refresh token first: the access token alone would be signed out within the hour.
+        if (data.refreshToken) await tokenStorage.saveRefreshToken(data.refreshToken);
         setAuthToken(data.token);
         await tokenStorage.saveToken(data.token);
     }
@@ -215,6 +252,10 @@ export const createContactInvite = async (contactId: string): Promise<{ url: str
     const { path, expiresAt } = await apiClient.createContactInvite(contactId);
     return { url: `${API_BASE_URL}${path}`, expiresAt };
 };
+
+export const getContactReview = () => apiClient.getContactReview();
+export const reconfirmContact = (id: string) => apiClient.reconfirmContact(id);
+export const reconfirmAllContacts = () => apiClient.reconfirmAllContacts();
 
 export const getFeatureConfig = async () => apiClient.getFeatureConfig(await tokenStorage.loadOrCreateDeviceKey());
 

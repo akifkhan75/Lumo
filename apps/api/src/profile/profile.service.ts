@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PiiCipher } from '../crypto/pii-cipher';
 import { getProfileSharingRegions } from '../config/env';
 import { PROFILE_FIELDS, type ProfileFieldName } from './dto/profile.dto';
+import { profilePaused } from '../trusted-contacts/reconfirm';
 
 /** How long after an incident closes a contact may still read (decision 3, docs/specs/EMERGENCY_PROFILE.md). */
 export const PROFILE_TAIL_MS = 2 * 60 * 60 * 1000;
@@ -37,7 +38,10 @@ export class ProfileService {
     const rows = await this.prisma.profileShare.findMany({ where: { userId, revokedAt: null }, orderBy: { grantedAt: 'asc' } });
     const byContact = new Map<string, ProfileFieldName[]>();
     for (const r of rows) byContact.set(r.contactId, [...(byContact.get(r.contactId) ?? []), r.field]);
-    return { sharing: [...byContact].map(([contactId, fields]) => ({ contactId, fields })) };
+    // Which of them are paused because that contact has gone a month unconfirmed (PRO-8): shown, so the owner knows why a contact sees nothing.
+    const consents = await this.prisma.trustedContact.findMany({ where: { id: { in: [...byContact.keys()] }, userId }, select: { id: true, consent: { select: { grantedAt: true, reconfirmedAt: true, reconfirmDueAt: true } } } });
+    const paused = new Set(consents.filter(c => c.consent && profilePaused(c.consent, new Date())).map(c => c.id));
+    return { sharing: [...byContact].map(([contactId, fields]) => ({ contactId, fields, paused: paused.has(contactId) })) };
   }
 
   /** Replace the fields shared with one contact. Only a linked contact who has agreed can be given anything. */
@@ -87,9 +91,11 @@ export class ProfileService {
 
     const contact = await this.prisma.trustedContact.findFirst({
       where: { userId: inc.userId, linkedUserId: viewerId, removedAt: null, consent: { is: { revokedAt: null } } },
-      select: { id: true },
+      select: { id: true, consent: { select: { grantedAt: true, reconfirmedAt: true, reconfirmDueAt: true } } },
     });
     if (!contact) throw new NotFoundException();
+    // PRO-8: a contact whose confirmation has gone a month unanswered gets no medical details until the owner confirms them again. Their ALERTS are never affected.
+    if (contact.consent && profilePaused(contact.consent, now)) throw new NotFoundException();
 
     // Alerted: Lumo really sent this contact an alert. And responding: THEY pressed it, not a link holder, not another contact.
     const alerted = await this.prisma.notificationAttempt.findFirst({

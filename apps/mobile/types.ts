@@ -31,6 +31,7 @@ export type RootStackParamList = {
   Alarm: undefined;
   ProfileSharing: { settings?: UserSettings } | undefined;
   CancelPin: undefined;
+  ContactReview: undefined;
   IncidentTimeline: { id: string };
   Emergency: { settings?: UserSettings; trigger?: 'manual' | 'shake' | 'voice' | 'crash'; resume?: boolean; incidentId?: string } | undefined;
 };

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
+import { safeDetail } from '../safe-error';
 
 /**
  * KI-23: unhandled errors previously left Nest to render the default 500,
@@ -55,7 +56,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const payload =
       typeof body === 'string' ? { statusCode: status, message: body, reference } : { ...(body as object), reference };
 
-    const detail = exception instanceof Error ? (exception.stack ?? exception.message) : String(exception);
+    // The kind, a short code and WHERE: never the message, which can quote the very data the failed call held (common/safe-error.ts).
+    const detail = safeDetail(exception);
     const line = `${request.method} ${loggablePath(request)} -> ${status} [${reference}]`;
 
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {

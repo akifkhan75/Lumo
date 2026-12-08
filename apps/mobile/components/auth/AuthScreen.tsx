@@ -175,8 +175,8 @@ const Onboarding = ({ onGetStarted, onEmergency }: { onGetStarted: () => void; o
 const AuthScreen = ({ onLoginSuccess, onEmergency }: { onLoginSuccess: () => void; onEmergency: () => void }) => {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [step, setStep] = useState<'onboarding' | 'auth'>('onboarding');
-  const [email, setEmail] = useState('josim@example.com');
-  const [password, setPassword] = useState('password');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);

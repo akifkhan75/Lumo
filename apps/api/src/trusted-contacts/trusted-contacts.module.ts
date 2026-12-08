@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ContactClaimController, ContactInviteController, PublicConsentController } from './contact-consent.controller';
 import { ContactConsentService } from './contact-consent.service';
+import { ContactReviewService } from './contact-review.service';
 import { TrustedContactsService } from './trusted-contacts.service';
 
 /**
@@ -10,7 +11,7 @@ import { TrustedContactsService } from './trusted-contacts.service';
  */
 @Module({
   controllers: [ContactInviteController, PublicConsentController, ContactClaimController],
-  providers: [TrustedContactsService, ContactConsentService],
+  providers: [TrustedContactsService, ContactConsentService, ContactReviewService],
   exports: [TrustedContactsService, ContactConsentService],
 })
 export class TrustedContactsModule {}
