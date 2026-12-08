@@ -84,7 +84,7 @@ export async function disablePush(): Promise<void> {
 }
 
 /** What this phone tells the server about an alert it actually has in its hands. Best effort; never throws. */
-export async function reportReceived(attemptId: string, kind: 'delivered' | 'acknowledged'): Promise<{ recorded: boolean; incidentId?: string } | null> {
+export async function reportReceived(attemptId: string, kind: 'delivered' | 'acknowledged'): Promise<{ recorded: boolean; incidentId?: string; duress?: boolean } | null> {
   try {
     return await api.postNotificationReceipt(attemptId, kind);
   } catch {

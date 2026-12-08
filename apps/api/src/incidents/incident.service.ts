@@ -38,11 +38,12 @@ export type SosTrigger = (typeof SOS_TRIGGERS)[number];
  * The countdown the SERVER will allow, whatever the client asks: a deliberate act is 0–3 s, a safeword
  * 0–10 s, and an automatic trigger a fixed 10 s. A buggy or hostile client cannot make a long one.
  */
-export function clampCountdown(trigger: SosTrigger, requested: number | undefined): number {
+export function clampCountdown(trigger: SosTrigger, requested: number | undefined, cancelPinSet = false): number {
   const asked = Number.isFinite(requested) ? Math.trunc(requested as number) : undefined;
   switch (trigger) {
     case 'manual':
-      return Math.min(Math.max(asked ?? 0, 0), 3);
+      // A person who has set a cancel PIN needs time to type it: up to the same 10 s an automatic trigger gets. Without one it stays 3.
+      return Math.min(Math.max(asked ?? 0, 0), cancelPinSet ? 10 : 3);
     case 'safeword':
       return Math.min(Math.max(asked ?? 0, 0), 10);
     default:
@@ -202,7 +203,8 @@ export class IncidentService implements OnModuleInit {
   async raise(caller: Caller, key: string, input: SosInput, now: Date = new Date()): Promise<{ replay: boolean; incident: IncidentView }> {
     // Dispatch needs the queue. Refuse LOUDLY rather than record an alert that can never be sent.
     const practice = input.mode === 'practice';
-    const seconds = clampCountdown(input.triggerType, input.countdownSeconds);
+    const pinSet = (await this.prisma.user.findUnique({ where: { id: caller.id }, select: { cancelPinSet: true } }))?.cancelPinSet ?? false;
+    const seconds = clampCountdown(input.triggerType, input.countdownSeconds, pinSet);
     const elapsed = Math.max(0, Math.trunc(input.elapsedSeconds ?? 0));
     if (elapsed > MAX_LATE_SOS_SECONDS) {
       // Said plainly, and nothing was sent: the device shows it and offers the dialler.
@@ -325,19 +327,24 @@ export class IncidentService implements OnModuleInit {
   async dispatch(incidentId: string, now: Date = new Date()): Promise<void> {
     await this.prisma.$transaction(async tx => {
       const inc = await tx.emergencyIncident.findUnique({ where: { id: incidentId } });
-      if (!inc || inc.state !== 'CREATED') return;
+      // CREATED, or a duress cancel that is waiting to go out (LOCATING, set by `cancel`): nothing else is ever dispatched.
+      const duressResume = inc?.state === 'LOCATING' && inc.isDuress;
+      if (!inc || (inc.state !== 'CREATED' && !duressResume)) return;
       const practice = inc.mode === 'practice';
 
       const manualNow = inc.countdownEndsAt === null;
       // A missed check-in is the SYSTEM's doing (the person's grace has run out): the timeline must not say the user pressed anything.
-      const first = manualNow && inc.triggerType === 'missed_check_in'
+      const first = duressResume
+        ? { applied: true }
+        : manualNow && inc.triggerType === 'missed_check_in'
         ? await this.apply(incidentId, 'COUNTDOWN_ELAPSED', 'system', 'GRACE_EXPIRED', {}, now, tx)
         : manualNow
         ? await this.apply(incidentId, 'COUNTDOWN_SKIPPED', 'user', 'NO_COUNTDOWN', { manualOrSafeword: true }, now, tx)
         : await this.apply(incidentId, 'COUNTDOWN_ELAPSED', 'system', 'DEADLINE_PASSED', {}, now, tx);
       if (!first.applied) return; // cancelled, or already taken
 
-      await this.apply(incidentId, inc.locationAvailable ? 'LOCATION_ACQUIRED' : 'LOCATION_TIMEOUT', 'system', inc.locationAvailable ? null : 'NO_FIX_PROVIDED', {}, now, tx);
+      const located = await this.apply(incidentId, inc.locationAvailable ? 'LOCATION_ACQUIRED' : 'LOCATION_TIMEOUT', 'system', inc.locationAvailable ? null : 'NO_FIX_PROVIDED', {}, now, tx);
+      if (duressResume && !located.applied) return; // two runs of the same dispatch: the other one has it
 
       // The ladder decides who, in what order, over which channels (the user's own settings bound the channels: SMS is
       // opt-in, default off; push goes to contacts who claimed their invite). A contact who may not be alerted at all is
@@ -396,9 +403,29 @@ export class IncidentService implements OnModuleInit {
     return inc;
   }
 
-  async cancel(caller: Caller, id: string, now: Date = new Date()): Promise<IncidentView> {
+  /**
+   * Cancel (docs/specs/DURESS.md). With `duress`, the person's duress code was entered: the device shows a cancellation, and so does every answer this
+   * returns, but the incident goes on to be dispatched silently. Everything the owner can read is projected as a normal cancelled incident (see `view`),
+   * and the paths where a duress incident would behave differently from a cancelled one are made to behave the same: cancelling it again, and resolving it.
+   */
+  async cancel(caller: Caller, id: string, now: Date = new Date(), duress = false): Promise<IncidentView> {
     const inc = await this.owned(caller, id);
+    if (inc.isDuress) return this.view(caller, id); // cancelling a cancelled incident again: shown as it is, not an error
     const withinCountdown = inc.state === 'CREATED' && inc.countdownEndsAt !== null && now < inc.countdownEndsAt;
+    if (duress) {
+      const out = await this.prisma.$transaction(async tx => {
+        const r = await this.apply(id, 'DURESS_CANCEL', 'user', 'USER_CANCELLED', { duressCodeMatched: true, withinCountdown }, now, tx);
+        if (r.applied) {
+          await tx.emergencyIncident.update({ where: { id }, data: { isDuress: true } });
+          await this.queue.enqueueCountdown(tx, id, 0, `${id}:go`); // dispatched at once, by the queue, so this answer takes as long as a real cancel's
+        }
+        return r;
+      });
+      if (!out.applied && (out as { state?: IncidentState }).state !== 'CANCELLED') {
+        throw new ConflictException('It is too late to cancel: the alert has gone out. Resolve it instead.'); // word for word the real cancel's refusal
+      }
+      return this.view(caller, id);
+    }
     const out = await this.apply(id, 'CANCEL', 'user', 'USER_CANCELLED', { withinCountdown }, now);
     if (!out.applied && (out as { state?: IncidentState }).state !== 'CANCELLED') {
       throw new ConflictException('It is too late to cancel: the alert has gone out. Resolve it instead.');
@@ -415,11 +442,11 @@ export class IncidentService implements OnModuleInit {
    * If the alert has ALREADY gone out, this does not pretend and does not fail: it returns the incident as it really is (not CANCELLED), so the
    * device shows what happened. A device that cancelled blind has no incident id to ask for, which is why this is not a 409.
    */
-  async cancelByKey(caller: Caller, key: string, now: Date = new Date()): Promise<IncidentView> {
+  async cancelByKey(caller: Caller, key: string, now: Date = new Date(), duress = false): Promise<IncidentView> {
     const found = await this.prisma.emergencyIncident.findUnique({ where: { idempotencyKey: key }, select: { id: true, userId: true } });
     if (found) {
       if (found.userId !== caller.id) throw new ConflictException('That Idempotency-Key cannot be used.');
-      return this.cancelOrShow(caller, found.id, now);
+      return this.cancelOrShow(caller, found.id, now, duress);
     }
     let id: string;
     try {
@@ -428,14 +455,21 @@ export class IncidentService implements OnModuleInit {
           data: { userId: caller.id, idempotencyKey: key, triggerType: 'manual', triggeredAt: now, countdownEndsAt: now, regionProfileId: 'UNRESOLVED', mode: 'real', isDuress: false },
         });
         await tx.incidentEvent.create({ data: { incidentId: created.id, fromState: null, toState: 'CREATED', event: 'CREATED', actor: 'user', reason: 'cancelled_before_arrival', occurredAt: now } });
-        await this.apply(created.id, 'CANCEL', 'user', 'USER_CANCELLED_BEFORE_ARRIVAL', { withinCountdown: true }, now, tx);
+        if (duress) {
+          // The press never arrived, and the duress code was entered: the alert is created NOW (without the position the lost request had), and goes out.
+          await this.apply(created.id, 'DURESS_CANCEL', 'user', 'USER_CANCELLED_BEFORE_ARRIVAL', { duressCodeMatched: true, withinCountdown: true }, now, tx);
+          await tx.emergencyIncident.update({ where: { id: created.id }, data: { isDuress: true } });
+          await this.queue.enqueueCountdown(tx, created.id, 0, `${created.id}:go`);
+        } else {
+          await this.apply(created.id, 'CANCEL', 'user', 'USER_CANCELLED_BEFORE_ARRIVAL', { withinCountdown: true }, now, tx);
+        }
         return created.id;
       });
     } catch (e) {
       // A request with this key got in between: cancel what it made.
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
         const won = await this.prisma.emergencyIncident.findUnique({ where: { idempotencyKey: key }, select: { id: true, userId: true } });
-        if (won && won.userId === caller.id) return this.cancelOrShow(caller, won.id, now);
+        if (won && won.userId === caller.id) return this.cancelOrShow(caller, won.id, now, duress);
         throw new ConflictException('That Idempotency-Key cannot be used.');
       }
       throw e;
@@ -443,9 +477,9 @@ export class IncidentService implements OnModuleInit {
     return this.view(caller, id);
   }
 
-  private async cancelOrShow(caller: Caller, id: string, now: Date): Promise<IncidentView> {
+  private async cancelOrShow(caller: Caller, id: string, now: Date, duress = false): Promise<IncidentView> {
     try {
-      return await this.cancel(caller, id, now);
+      return await this.cancel(caller, id, now, duress);
     } catch (e) {
       if (e instanceof ConflictException) return this.view(caller, id); // too late: show what is true
       throw e;
@@ -454,6 +488,8 @@ export class IncidentService implements OnModuleInit {
 
   async resolve(caller: Caller, id: string, now: Date = new Date()): Promise<IncidentView> {
     const inc = await this.owned(caller, id);
+    // A duress incident is shown to its owner as cancelled, and a cancelled incident cannot be resolved: the same refusal, word for word (DURESS.md).
+    if (inc.isDuress) throw new ConflictException('This incident cannot be resolved from where it is.');
     if (inc.state === 'RESOLVING' || inc.state === 'CLOSED') return this.view(caller, id); // idempotent
     await this.prisma.$transaction(async tx => {
       const out = await this.apply(id, 'RESOLVE', 'user', 'USER_RESOLVED', {}, now, tx);
@@ -506,9 +542,12 @@ export class IncidentService implements OnModuleInit {
   // -------------------------------------------------------------------- reading
 
   async view(caller: Caller, id: string): Promise<IncidentView> {
-    const inc = await this.owned(caller, id);
+    const real = await this.owned(caller, id);
+    // Under duress the owner's own device is shown a cancelled incident with nothing attempted, by login and by emergency token alike. The truth stays
+    // in the database, and goes to the contacts, who are the ones it is for.
+    const inc = real.isDuress ? { ...real, state: 'CANCELLED' as const, ladder: null, policySnapshot: null } : real;
     // A rehearsal's ledger is its own table, and every row says it is simulated. A real incident's is the delivery ledger.
-    const attempts = inc.mode === 'practice'
+    const attempts = real.isDuress ? [] : inc.mode === 'practice'
       ? (await this.prisma.practiceAttempt.findMany({ where: { incidentId: id }, orderBy: [{ queuedAt: 'asc' }, { id: 'asc' }] })).map(a => ({
           id: a.id, recipientId: a.recipientId, channel: a.channel, purpose: 'ALERT', state: a.state, stateReason: a.reason,
           queuedAt: a.queuedAt, sentAt: a.sentAt, deliveredAt: a.deliveredAt, acknowledgedAt: null as Date | null, failedAt: a.failedAt, simulated: true,

@@ -15,6 +15,9 @@ model User {
   // bloodType and allergies are encrypted at rest (KI-26): see src/crypto.
   bloodType    String?
   allergies    String?
+  // Whether a cancel PIN is set on this person's phone. Only the SERVER-owned countdown length reads it (a person typing a PIN needs 10 s, not 3). Never in any
+  // response: it says nothing about the PIN, and nothing else in the app or the API may be derived from it.
+  cancelPinSet Boolean @default(false)
   // When the person last CHANGED each value (null = unknown, e.g. entered before this was recorded). Shown to a contact with the value (PRO-6, rule 7).
   bloodTypeEnteredAt DateTime?
   allergiesEnteredAt DateTime?

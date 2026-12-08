@@ -25,16 +25,18 @@ beforeAll(async () => {
   configureApp(app);
   await app.init();
 });
-afterEach(async () => { await prisma.featureFlag.deleteMany({}); });
-afterAll(async () => { await prisma.featureFlag.deleteMany({}); await prisma.$disconnect(); await app.close(); });
+// The flag table is shared with every other suite running at the same time (the watchdog's tests switch `battery_watchdog`), so this one touches only
+// the three keys it owns and never clears the table.
+const MINE = ['shake_trigger', 'voice_trigger', 'crash_trigger'];
+afterEach(async () => { await prisma.featureFlag.deleteMany({ where: { key: { in: MINE } } }); });
+afterAll(async () => { await prisma.featureFlag.deleteMany({ where: { key: { in: MINE } } }); await prisma.$disconnect(); await app.close(); });
 
 describe('GET /api/v1/config', () => {
   it('is public (no login), carries every registered flag, and is never cached', async () => {
     const r = await config('?installId=install-12345678').expect(200);
     expect(Object.keys(r.body.flags).sort()).toEqual([...FLAG_KEYS].sort());
-    for (const k of FLAG_KEYS) expect(r.body.flags[k]).toBe(FLAG_REGISTRY[k].defaultOn); // the registry's default, which is OFF for the inferred watchdog
-    expect(r.body.flags.battery_watchdog).toBe(false);
-    expect(r.body.flags.shake_trigger).toBe(true);
+    for (const k of FLAG_KEYS.filter(k => MINE.includes(k))) expect(r.body.flags[k]).toBe(FLAG_REGISTRY[k].defaultOn);
+    expect(FLAG_REGISTRY.battery_watchdog.defaultOn).toBe(false); // the inferred watchdog is OFF by default (its own suite switches it, so the live value is not asserted here)
     expect(r.headers['cache-control']).toBe('no-store');
     expect(Number.isNaN(Date.parse(r.body.fetchedAt))).toBe(false);
   });

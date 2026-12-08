@@ -181,6 +181,9 @@ The same command with no `--script` is the drift check: it must print
 
 ---
 
+`User.cancelPinSet` (default false): a cancel PIN is set on the person's phone; read only by the SOS countdown clamp, in no response. `EmergencyIncident.isDuress` is true once a duress cancel was
+made: the true record, projected to its owner as a cancelled incident (`specs/DURESS.md`).
+
 ## Journey watchdog columns (RES-15)
 
 `SafetySession.lastHeardAt` (the server's clock when a position last arrived), `lastFixAt` and `lastBatteryPct` (the newest fix's battery, null while charging

@@ -18,6 +18,13 @@ method there over calling `fetch` anywhere else.
 
 ---
 
+## The cancel PIN and the countdown (DET-8)
+
+`POST /api/v1/settings/cancel-pin` `{ enabled, password }` (login only, 5 a minute, 204; 403 and nothing changed if the password is wrong): records that a cancel PIN is set, so a
+manual SOS may ask for a countdown of up to **10 s** instead of 3. The PIN never reaches the server and the flag is in no response. `POST /incidents/:id/cancel` and `POST /sos/cancel`
+accept an optional body `{ duress?: boolean }` and answer identically either way; see `specs/DURESS.md`. A contact's `POST /notifications/:attemptId/receipt` also returns `duress` (true only for
+their own alert raised under duress).
+
 ## Battery on journey positions (RES-15)
 
 `POST /api/v1/safety-sessions/:id/location` snapshots may carry `batteryPct` (0-100, or null: absent while charging). The server keeps the newest fix's reading

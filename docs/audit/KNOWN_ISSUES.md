@@ -1319,3 +1319,13 @@ A missed check-in tries push, then SMS after a failure or 60 s unconfirmed (`ESC
 that did arrive reads "unconfirmed" and the contact also gets the SMS; on Android with no FCM key (EXTERNAL_SETUP) every push is unconfirmed. So until the real receipts exist the
 chain mostly behaves like "push, then SMS a minute later", not "push, SMS only if it failed". 60 s is not a measured number. An SOS is deliberately not chained, so nothing here
 slows a real alert. Nothing has been sent through Twilio or Expo, so no leg has ever reached `delivered` in this environment.
+
+## Found while building milestone 2.5 (the duress code), 2026-12-08
+
+### 🔴 KI-146: the duress code works only inside a 10 second countdown, hides the person's own record, and has never been used
+
+The second PIN is useful only while the alert is still counting down (3 s without a PIN, 10 s with). After dispatch there is no duress cancel and no duress resolve, so a person
+under coercion after that point cannot end or hide anything. The owner's own history shows a cancel for ever: they learn the truth from their contacts (`specs/DURESS.md`). The PIN is a UI
+gate, not a secret (4 to 8 digits), and the Settings row shows the feature exists. It has no kill switch on purpose. If the queue is down the duress cancel is refused, which could be noticed.
+Nothing has run on a device: the keystore, the pad under a screen reader and the offline path are unverified. A rehearsal (Practice Mode) does not exercise the second PIN.
+KI-28 stands: **no capture happens during a duress incident**, so evidence (milestone 2.6) must refuse a duress incident.

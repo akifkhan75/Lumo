@@ -152,8 +152,9 @@ export class NotificationQueue implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Enqueue the countdown deadline. Joins `tx`: the incident and its deadline exist together. */
-  async enqueueCountdown(tx: Tx, incidentId: string, afterSeconds: number): Promise<void> {
-    await this.requireBoss().send(COUNTDOWN_QUEUE, { incidentId }, { db: asDb(tx), startAfter: afterSeconds, singletonKey: incidentId });
+  async enqueueCountdown(tx: Tx, incidentId: string, afterSeconds: number, key: string = incidentId): Promise<void> {
+    // A second job under another key is for an incident that must go NOW although its countdown job is still waiting (dispatch is idempotent).
+    await this.requireBoss().send(COUNTDOWN_QUEUE, { incidentId }, { db: asDb(tx), startAfter: afterSeconds, singletonKey: key });
   }
 
   /** Enqueue the push-receipt check (Expo advises ~15 minutes). Joins `tx`. */

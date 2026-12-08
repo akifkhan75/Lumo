@@ -160,8 +160,9 @@ export const getIncident = (id: string): Promise<Incident> => withCredentials(b 
 export const listIncidents = (q?: { limit?: number; cursor?: string | null; mode?: 'real' | 'practice' }) => apiClient.listIncidents(q);
 export const getIncidentTimeline = (id: string) => apiClient.getIncidentTimeline(id);
 export const exportIncidentTimeline = (id: string, password: string) => apiClient.exportIncidentTimeline(id, password);
-export const cancelSosByKey = (key: string): Promise<Incident> => withCredentials(b => apiClient.cancelSosByKey(key, b));
-export const cancelIncident = (id: string): Promise<Incident> => withCredentials(b => apiClient.cancelIncident(id, b));
+export const cancelSosByKey = (key: string, duress = false): Promise<Incident> => withCredentials(b => apiClient.cancelSosByKey(key, b, duress));
+export const cancelIncident = (id: string, duress = false): Promise<Incident> => withCredentials(b => apiClient.cancelIncident(id, b, duress));
+export const setCancelPinFlag = (enabled: boolean, password: string): Promise<void> => apiClient.setCancelPinFlag(enabled, password);
 export const resolveIncident = (id: string): Promise<Incident> => withCredentials(b => apiClient.resolveIncident(id, b));
 export const loadActiveSos = tokenStorage.loadActiveSos;
 export const loadOfflineContacts = tokenStorage.loadOfflineContacts;

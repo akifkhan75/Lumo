@@ -134,7 +134,7 @@ describe('the run', () => {
     expect(text()).toContain('Practice alert in');
     await act(async () => { control('Cancel the practice run').props.onPress(); });
     await flush();
-    expect(api.cancelIncident).toHaveBeenCalledWith('p1');
+    expect(api.cancelIncident).toHaveBeenCalledWith('p1', false);
     expect(text()).toContain('Practice cancelled');
   });
 

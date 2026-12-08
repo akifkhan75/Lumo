@@ -35,7 +35,7 @@ device shows a countdown and can `POST /incidents/:id/cancel` until then. A kill
 
 ### Refused until they exist
 
-`duress: true` (no device suppression until 2.5) is **refused with 400**, not accepted and ignored: it would show a ledger that must be
+`duress: true` on `POST /sos` is **still refused with 400** (a duress CANCEL exists since 2.5: see [`DURESS.md`](DURESS.md)), not accepted and ignored: it would show a ledger that must be
 hidden. `mode: "practice"` is accepted (1.12, `PRACTICE_MODE.md`): it runs the whole path and contacts nobody.
 
 ### The emergency token (PLAT-4)

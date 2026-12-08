@@ -19,17 +19,17 @@
 
 ## Detect
 
-| Feature                      | ID    | Ph  | Tier | Now                                                                                                              |
-| ---------------------------- | ----- | --- | ---- | ---------------------------------------------------------------------------------------------------------------- |
-| Manual SOS                   | DET-1 | 1   | F    | 🟨 real incident, server-owned countdown, ledger; no live SMS/push account, never run on a device (KI-124)       |
-| Cancellable countdown        | DET-2 | 1   | F    | 🟨 server-owned, cancellable (1.8b); never run on a device                                                       |
-| Shake trigger                | DET-3 | 1   | F    | ✅                                                                                                               |
-| Crash / fall detection       | DET-4 | 3   | F    | 🟨 single 6 G threshold                                                                                          |
-| Wake word                    | DET-5 | 3   | F    | ✅ variant matching                                                                                              |
-| Distress phrases / safeword  | DET-6 | 3   | F    | ❌                                                                                                               |
-| Audio event classification   | DET-7 | 3   | P    | ❌                                                                                                               |
-| Duress code                  | DET-8 | 2   | F    | ❌                                                                                                               |
-| Manual path always reachable | DET-9 | 1   | F    | 🟨 emergency screen needs no auth or params (KI-27); dialler offered first on failure; `tel:` unverified (KI-34) |
+| Feature                      | ID    | Ph  | Tier | Now                                                                                                                                        |
+| ---------------------------- | ----- | --- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Manual SOS                   | DET-1 | 1   | F    | 🟨 real incident, server-owned countdown, ledger; no live SMS/push account, never run on a device (KI-124)                                 |
+| Cancellable countdown        | DET-2 | 1   | F    | 🟨 server-owned, cancellable (1.8b); never run on a device                                                                                 |
+| Shake trigger                | DET-3 | 1   | F    | ✅                                                                                                                                         |
+| Crash / fall detection       | DET-4 | 3   | F    | 🟨 single 6 G threshold                                                                                                                    |
+| Wake word                    | DET-5 | 3   | F    | ✅ variant matching                                                                                                                        |
+| Distress phrases / safeword  | DET-6 | 3   | F    | ❌                                                                                                                                         |
+| Audio event classification   | DET-7 | 3   | P    | ❌                                                                                                                                         |
+| Duress code                  | DET-8 | 2   | F    | 🟨 a second PIN looks like cancelling and still alerts; equal on every readable surface by test; never run on a device (`specs/DURESS.md`) |
+| Manual path always reachable | DET-9 | 1   | F    | 🟨 emergency screen needs no auth or params (KI-27); dialler offered first on failure; `tel:` unverified (KI-34)                           |
 
 ## Respond
 
@@ -98,7 +98,7 @@
 
 ## Summary
 
-**60 requirements · 6 real · 31 partial · 2 mock · 21 absent.**
+**60 requirements · 6 real · 32 partial · 2 mock · 20 absent.**
 
 Most Phase 1 rows are 🟨 on purpose: the code and tests exist, but no real SMS or push account is connected and nothing has run on a
 device, so none may be called ✅ until the Phase 1 exit has been run ([`../audit/PHASE1_EXIT.md`](../audit/PHASE1_EXIT.md)).

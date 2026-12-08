@@ -88,7 +88,7 @@ describe('the SOS screen', () => {
     await open({ trigger: 'manual' });
     await act(async () => { control('Cancel the alert. Nothing has been sent yet').props.onPress(); });
     await flush();
-    expect(api.cancelIncident).toHaveBeenCalledWith('inc-1');
+    expect(api.cancelIncident).toHaveBeenCalledWith('inc-1', false);
     expect(text()).toContain('Cancelled');
     expect(api.clearActiveSos).toHaveBeenCalled();
   });

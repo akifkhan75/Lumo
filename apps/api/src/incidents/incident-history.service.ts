@@ -75,9 +75,12 @@ export class IncidentHistoryService {
   constructor(private readonly prisma: PrismaService) {}
 
   private summarise(
-    inc: { id: string; mode: 'real' | 'practice'; state: string; triggerType: string; triggeredAt: Date; createdAt: Date; lateBySeconds: number; locationAvailable: boolean; resolvedAt: Date | null; closedAt: Date | null },
-    attempts: readonly { recipientId: string; channel: Channel; state: AttemptState }[],
+    incident: { id: string; mode: 'real' | 'practice'; state: string; triggerType: string; triggeredAt: Date; createdAt: Date; lateBySeconds: number; locationAvailable: boolean; resolvedAt: Date | null; closedAt: Date | null; isDuress?: boolean },
+    realAttempts: readonly { recipientId: string; channel: Channel; state: AttemptState }[],
   ): IncidentSummary {
+    // A duress incident is shown to its owner as the cancelled incident they saw on their screen: nothing tried, nothing reached (docs/specs/DURESS.md).
+    const inc = incident.isDuress ? { ...incident, state: 'CANCELLED', resolvedAt: null, closedAt: null } : incident;
+    const attempts = incident.isDuress ? [] : realAttempts;
     const roll = rollupIncident(attempts);
     const tried = new Set(attempts.map(a => a.recipientId)).size;
     return {
@@ -121,10 +124,14 @@ export class IncidentHistoryService {
   async timeline(userId: string, id: string): Promise<Timeline> {
     const inc = await this.prisma.emergencyIncident.findFirst({ where: { id, userId } });
     if (!inc) throw new NotFoundException();
-    const events = await this.prisma.incidentEvent.findMany({ where: { incidentId: id }, orderBy: { seq: 'asc' } });
+    const stored = await this.prisma.incidentEvent.findMany({ where: { incidentId: id }, orderBy: { seq: 'asc' } });
+    // A duress incident reads as the cancelled one its owner saw: its creation, then a cancel, and nothing after (docs/specs/DURESS.md). The rest is not theirs to read.
+    const events = inc.isDuress
+      ? stored.flatMap(e => (e.event === 'CREATED' ? [e] : e.event === 'DURESS_CANCEL' ? [{ ...e, event: 'CANCEL', fromState: 'CREATED' as const, toState: 'CANCELLED' as const, actor: 'user' as const }] : []))
+      : stored;
     const practice = inc.mode === 'practice';
 
-    const attempts = practice
+    const attempts = inc.isDuress ? [] : practice
       ? (await this.prisma.practiceAttempt.findMany({ where: { incidentId: id }, orderBy: [{ queuedAt: 'asc' }, { id: 'asc' }] })).map(a => ({
           id: a.id, recipientId: a.recipientId, channel: a.channel as Channel, purpose: 'ALERT', state: a.state as AttemptState,
           events: [

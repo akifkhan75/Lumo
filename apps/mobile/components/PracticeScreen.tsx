@@ -92,7 +92,7 @@ export default function PracticeScreen() {
             <Strong accessibilityLiveRegion="polite">{left !== null ? `Practice alert in ${left}` : 'Practice alert soon'}</Strong>
             <Body>This is how long you have to cancel a real one. Nothing is sent either way.</Body>
             {left !== null ? <Big accessibilityLabel={`${left} seconds`}>{left}</Big> : null}
-            <Quiet onPress={sos.cancel} accessibilityRole="button" accessibilityLabel="Cancel the practice run"><QuietText>Cancel</QuietText></Quiet>
+            <Quiet onPress={() => { sos.cancel().catch(() => undefined); }} accessibilityRole="button" accessibilityLabel="Cancel the practice run"><QuietText>Cancel</QuietText></Quiet>
           </>
         ) : null}
 

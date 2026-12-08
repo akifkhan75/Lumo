@@ -8,7 +8,10 @@ export type SosTrigger = 'manual' | 'shake' | 'voice' | 'crash';
 export const MANUAL_COUNTDOWN_SECONDS = 3;
 export const AUTOMATIC_COUNTDOWN_SECONDS = 10;
 
-export const countdownFor = (trigger: SosTrigger): number => (trigger === 'manual' ? MANUAL_COUNTDOWN_SECONDS : AUTOMATIC_COUNTDOWN_SECONDS);
+/** With a cancel PIN set, a manual press gets the same 10 s an automatic trigger does: a PIN cannot be typed in 3. (The server decides; this is what to ask for.) */
+export const MANUAL_COUNTDOWN_WITH_PIN_SECONDS = 10;
+export const countdownFor = (trigger: SosTrigger, cancelPinSet = false): number =>
+  trigger === 'manual' ? (cancelPinSet ? MANUAL_COUNTDOWN_WITH_PIN_SECONDS : MANUAL_COUNTDOWN_SECONDS) : AUTOMATIC_COUNTDOWN_SECONDS;
 
 /** Whole seconds left, never negative; null if there is no deadline. */
 export function secondsLeft(endsAtMs: number | null, nowMs: number): number | null {

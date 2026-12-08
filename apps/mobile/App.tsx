@@ -22,6 +22,8 @@ import HistoryScreen from './components/HistoryScreen';
 import IncidentTimelineScreen from './components/IncidentTimelineScreen';
 import ProfileSharingScreen from './components/ProfileSharingScreen';
 import AlarmScreen from './components/AlarmScreen';
+import CancelPinScreen from './components/CancelPinScreen';
+import { primeCancelPin } from './services/cancelPin';
 import FakeCallScreen from './components/FakeCallScreen';
 import SettingsScreen from './components/settings/SettingsModal';
 import ProfileSettingsScreen from './components/settings/ProfileSettings';
@@ -350,6 +352,9 @@ const App = () => {
         return () => { cancelled = true; };
     }, []);
 
+    // Whether a cancel PIN is set, known before any press: the emergency screen opens signed out and offline, and a press must not wait on the keystore.
+    useEffect(() => { primeCancelPin(); }, []);
+
     const handleLogin = useCallback(() => setAuthState('signedIn'), []);
     // Stable identity: it is handed to screens through route params and read in
     // an effect dependency, so a new function each render would refetch forever.
@@ -414,6 +419,7 @@ const App = () => {
                             <MainStack.Screen name="History" component={HistoryScreen} />
                             <MainStack.Screen name="IncidentTimeline" component={IncidentTimelineScreen} />
                             <MainStack.Screen name="ProfileSharing" component={ProfileSharingScreen} />
+                            <MainStack.Screen name="CancelPin" component={CancelPinScreen} />
                             <MainStack.Screen name="FakeCall" component={FakeCallScreen} />
                             <MainStack.Screen name="ReportHazard" component={ReportHazardScreen} />
                             <MainStack.Screen name="SafetyAssistant" component={SafetyAssistantScreen} />

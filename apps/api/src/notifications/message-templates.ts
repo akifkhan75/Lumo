@@ -19,6 +19,13 @@ export function lateSentence(lateBySeconds: number): string {
   return ` This alert was triggered about ${how} before it could be sent: their phone had no signal until now.`;
 }
 
+/**
+ * Added to an alert raised under duress (the person was made to look as if they cancelled it). Guidance, not a claim: Lumo does not know what is
+ * happening, only that the person gave the signal they set up for this. It says what NOT to do first, because a call or message to their phone can be seen.
+ */
+export const DURESS_LINE = 'They may be under pressure right now: do not call or text them, as it may put them at risk. If you can, contact emergency services.';
+export const DURESS_SPOKEN = 'They may be under pressure right now. Please do not call or text them, as it may put them at risk. If you can, contact emergency services.';
+
 /** What Lumo last heard from a phone whose battery was nearly empty (RES-15). Both are facts the server holds; neither is a guess. */
 export interface QuietFact { readonly heardAt: number; readonly batteryPct: number }
 
@@ -36,15 +43,15 @@ export function quietSentence(senderName: string, q: QuietFact | null): string {
  * It names who asked and says nothing about what will happen; "answered" is never treated as
  * understood, and nothing here asks the listener to press anything (a call is not an acknowledgement).
  */
-export function voiceScript(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null): string {
+export function voiceScript(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null, duress = false): string {
   const what = kind === 'missed_check_in' ? `${senderName} has not answered a Lumo check-in.` : `${senderName} asked Lumo to alert you.`;
-  return `This is an automated call from Lumo. ${what}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)} Please check your messages or call them. This message is automated and cannot take a reply.`;
+  return `This is an automated call from Lumo. ${what}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)} ${duress ? DURESS_SPOKEN : 'Please check your messages or call them.'} This message is automated and cannot take a reply.`;
 }
 
 /** The push notification text. Ids and the sender's name only: it crosses third parties and shows on a lock screen. */
-export function pushBody(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null): string {
+export function pushBody(senderName: string, kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null, duress = false): string {
   const base = kind === 'missed_check_in' ? `${senderName} has not answered a Lumo check-in.` : `${senderName} asked Lumo to alert you.`;
-  return `${base}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)}`;
+  return `${base}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)}${duress ? ` ${DURESS_LINE}` : ''}`;
 }
 
 export interface AlertLocation {
@@ -80,12 +87,12 @@ export type AlertKind = 'sos' | 'missed_check_in';
  * A missed check-in is NOT someone asking for help: they had a check-in due and did not answer. The words say exactly that and no
  * more (they may simply have forgotten, or have no signal), so a contact weighs it as what it is.
  */
-export function alertBody(senderName: string, location: AlertLocation | null = null, now: number = Date.now(), kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null): string {
+export function alertBody(senderName: string, location: AlertLocation | null = null, now: number = Date.now(), kind: AlertKind = 'sos', lateBySeconds = 0, quiet: QuietFact | null = null, duress = false): string {
   const base = kind === 'missed_check_in'
     ? `${senderName} had a Lumo check-in due and has not answered it. They may have forgotten or have no signal.`
     : `${senderName} asked Lumo to alert you.`;
   const where = location ? ` ${locationLine(location, now)}.` : ' Their location was not available.';
-  return `${base}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)}${where} This is an automated message and replies are not read.`;
+  return `${base}${lateSentence(lateBySeconds)}${quietSentence(senderName, quiet)}${duress ? ` ${DURESS_LINE}` : ''}${where} This is an automated message and replies are not read.`;
 }
 
 /** Telling a contact it ended. Sent only to contacts whose alert actually went. */

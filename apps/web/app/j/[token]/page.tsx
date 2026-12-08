@@ -87,8 +87,7 @@ export default async function JourneyPage({ params, searchParams }: { params: Pr
           {j.responding ? (
             <>
               <p role="status">
-                Lumo has recorded that someone is responding and has paused its further alerts. {j.who} will see this the next time they open
-                Lumo; it has not been sent to them as a message.
+                Lumo has recorded that someone is responding and has paused its further alerts. It has not been sent to {j.who} as a message.
               </p>
               <form action={answer.bind(null, token, 'unrespond')}>
                 <button type="submit">I can&apos;t help after all</button>

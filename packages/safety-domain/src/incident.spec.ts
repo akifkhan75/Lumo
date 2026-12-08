@@ -158,17 +158,21 @@ describe('EmergencyIncident', () => {
 
   describe('duress: the device shows a cancellation, the incident proceeds (invariant 8)', () => {
     it('a duress cancel does NOT go to CANCELLED — it goes on to LOCATING, silently', () => {
-      const { snap, effects } = walk('CREATED', [['DURESS_CANCEL', 'user', { duressCodeMatched: true }]]);
+      const { snap, effects } = walk('CREATED', [['DURESS_CANCEL', 'user', { duressCodeMatched: true, withinCountdown: true }]]);
       expect(snap.state).toBe('LOCATING');
       expect(snap.state).not.toBe('CANCELLED');
       expect(effects).toEqual(['markDuress', 'suppressAllDeviceUi']);
     });
     it('only with the duress code', () => {
-      expect(attempt('CREATED', 'DURESS_CANCEL', 'user', { duressCodeMatched: false })).toMatchObject({ rejection: 'GUARD_FAILED' });
+      expect(attempt('CREATED', 'DURESS_CANCEL', 'user', { duressCodeMatched: false, withinCountdown: true })).toMatchObject({ rejection: 'GUARD_FAILED' });
+    });
+    it('and only within the countdown: once the deadline has passed it is refused exactly as a real cancel is', () => {
+      expect(attempt('CREATED', 'DURESS_CANCEL', 'user', { duressCodeMatched: true, withinCountdown: false })).toMatchObject({ rejection: 'GUARD_FAILED' });
+      expect(attempt('CREATED', 'CANCEL', 'user', { withinCountdown: false })).toMatchObject({ rejection: 'GUARD_FAILED' }); // the same answer
     });
     it('a duress cancel is still only possible at CREATED, like any cancel', () => {
       for (const s of INCIDENT_STATES.filter((s) => s !== 'CREATED')) {
-        expect(attempt(s, 'DURESS_CANCEL', 'user', { duressCodeMatched: true }).ok).toBe(false);
+        expect(attempt(s, 'DURESS_CANCEL', 'user', { duressCodeMatched: true, withinCountdown: true }).ok).toBe(false);
       }
     });
   });

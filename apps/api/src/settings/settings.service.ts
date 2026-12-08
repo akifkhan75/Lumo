@@ -1,3 +1,4 @@
+import * as argon2 from 'argon2';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { countryOfRegionProfile } from '../trusted-contacts/phone';
 import { PiiCipher, type PiiContext } from '../crypto/pii-cipher';
@@ -57,6 +58,17 @@ export class SettingsService {
   private sealOptional(value: string | undefined, cell: PiiContext) {
     if (value === undefined) return undefined;
     return value === '' ? null : this.cipher.encrypt(value, cell);
+  }
+
+  /** Record whether a cancel PIN is set. False (and nothing changed) if the password is wrong. */
+  async setCancelPinFlag(userId: string, enabled: boolean, password: string): Promise<boolean> {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+    if (!u) return false;
+    let ok = false;
+    try { ok = await argon2.verify(u.passwordHash, password); } catch { ok = false; }
+    if (!ok) return false;
+    await this.prisma.user.update({ where: { id: userId }, data: { cancelPinSet: enabled } });
+    return true;
   }
 
   /** "It is still right": the person looked at their saved medical details and they stand. Moves the date of each value that is set. */

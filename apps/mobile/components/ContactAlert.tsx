@@ -48,13 +48,15 @@ export default function ContactAlertScreen() {
   const p = (useRoute().params ?? {}) as { attemptId?: string; title?: string; body?: string; responded?: boolean };
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'already' | 'failed'>(p.responded ? 'done' : 'idle');
   const [incidentId, setIncidentId] = useState<string | null>(null);
+  // This alert was raised under duress: the person's own phone shows nothing, on purpose, so "they'll see" would be untrue (docs/specs/DURESS.md).
+  const [duress, setDuress] = useState(false);
   const [shared, setShared] = useState<SharedProfile | null>(null);
 
   // Answered from the notification's own button: this screen did not send it, so it asks again (a repeat is harmless) to learn the incident.
   useEffect(() => {
     if (!p.responded || !p.attemptId) return;
     let off = false;
-    reportReceived(p.attemptId, 'acknowledged').then(r => { if (!off && r?.incidentId) setIncidentId(r.incidentId); });
+    reportReceived(p.attemptId, 'acknowledged').then(r => { if (off) return; if (r?.incidentId) setIncidentId(r.incidentId); if (r?.duress) setDuress(true); });
     return () => { off = true; };
   }, [p.responded, p.attemptId]);
 
@@ -72,6 +74,7 @@ export default function ContactAlertScreen() {
     const r = await reportReceived(p.attemptId, 'acknowledged');
     setState(r === null ? 'failed' : r.recorded ? 'done' : 'already');
     if (r?.incidentId) setIncidentId(r.incidentId);
+    if (r?.duress) setDuress(true);
   };
 
   return (
@@ -81,7 +84,7 @@ export default function ContactAlertScreen() {
         <Body>{p.body ?? 'Someone asked Lumo to alert you.'}</Body>
         <Note>If this looks serious and you cannot reach them, call your local emergency number. Lumo does not contact emergency services.</Note>
         <Note accessibilityLiveRegion="polite">
-          {state === 'done' ? "Your answer was sent. They'll see that you are responding." : null}
+          {state === 'done' ? (duress ? 'Your answer was recorded. It is not shown on their phone, on purpose: do not call or text them.' : "Your answer was sent. They'll see that you are responding.") : null}
           {state === 'already' ? "Your answer had already been recorded." : null}
           {state === 'failed' ? "Couldn't send your answer just now. Check your connection and try again." : null}
           {state === 'sending' ? 'Sending…' : null}

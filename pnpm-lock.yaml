@@ -167,6 +167,9 @@ importers:
       '@lumo/types':
         specifier: workspace:*
         version: link:../../packages/types
+      '@noble/hashes':
+        specifier: ^1.8.0
+        version: 1.8.0
       '@react-native-voice/voice':
         specifier: ^3.2.4
         version: 3.2.4(patch_hash=4hxikfyfa3bgw3fotfk4ilxncq)(react-native@0.88.0(@babel/core@7.29.7)(@react-native-community/cli@19.0.0(typescript@6.0.3))(@react-native/metro-config@0.80.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))

@@ -13,6 +13,8 @@ import AuthScreen from '../components/auth/AuthScreen';
 import SettingsScreen from '../components/settings/SettingsModal';
 import ProfileSharingScreen from '../components/ProfileSharingScreen';
 import AlarmScreen from '../components/AlarmScreen';
+import CancelPinScreen from '../components/CancelPinScreen';
+import CancelPinPad from '../components/CancelPinPad';
 import AlertSettingsScreen from '../components/settings/AlertSettings';
 import ContactSettingsScreen from '../components/settings/ContactSettings';
 import * as apiService from '../services/apiService';
@@ -77,6 +79,8 @@ describe('the accessibility floor on the safety path (PLAT-2)', () => {
   it('settings', async () => { await show(<SettingsScreen />, saved); report('Settings'); });
   it('settings, with the medical-details row where the feature exists', async () => { (api as any).getProfileSharing.mockResolvedValue({ sharing: [] }); await show(<SettingsScreen />, saved); report('Settings with profile sharing'); });
   it('sharing medical details', async () => { (api as any).getProfileSharing.mockResolvedValue({ sharing: [{ contactId: 'c1', fields: ['bloodType'] }] }); (api as any).getProfileAccessLog.mockResolvedValue({ reads: [] }); await show(<ProfileSharingScreen />, { settings }); report('Profile sharing'); });
+  it('the cancel PIN setup', async () => { await show(<CancelPinScreen />, {}); report('Cancel PIN setup'); });
+  it('the cancel PIN pad', async () => { await show(<CancelPinPad onFirst={() => undefined} onSecond={() => undefined} onDismiss={() => undefined} />, {}); report('Cancel PIN pad'); });
   it('the loud alarm', async () => { await show(<AlarmScreen />, {}); report('Alarm'); });
   it('settings: alerts, where the automatic triggers are switched', async () => { await show(<AlertSettingsScreen />, saved); report('Alert settings'); });
   it('settings: contacts', async () => { await show(<ContactSettingsScreen />, saved); report('Contact settings'); });

@@ -183,8 +183,12 @@ export class ApiClient {
    * Cancel a press by the key it was made with, for a device that cancelled while offline and cannot know whether its request arrived. If it
    * did, that incident is cancelled; if not, an already-cancelled incident is made under the key, so a late arrival sends nothing.
    */
-  async cancelSosByKey(key: string, bearer?: string | null): Promise<Incident> {
-    return this.send('/api/v1/sos/cancel', { method: 'POST', headers: this.getHeaders({ 'Idempotency-Key': key }, bearer) });
+  async cancelSosByKey(key: string, bearer?: string | null, duress = false): Promise<Incident> {
+    return this.send('/api/v1/sos/cancel', {
+      method: 'POST',
+      headers: this.getHeaders({ 'Idempotency-Key': key, ...(duress ? { 'Content-Type': 'application/json' } : {}) }, bearer),
+      ...(duress ? { body: JSON.stringify({ duress: true }) } : {}),
+    });
   }
 
   /** The person's own history (login only). Real incidents unless `mode` is `practice`, which returns rehearsals only. */
@@ -210,8 +214,18 @@ export class ApiClient {
     return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/export`, { method: 'POST', headers: this.getHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ format: 'json', password }) });
   }
 
-  async cancelIncident(id: string, bearer?: string | null): Promise<Incident> {
-    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/cancel`, { method: 'POST', headers: this.getHeaders({}, bearer) });
+  /** `duress` is sent only when the person entered their duress code; the request and the answer look like any cancel (docs/specs/DURESS.md). */
+  async cancelIncident(id: string, bearer?: string | null, duress = false): Promise<Incident> {
+    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+      headers: this.getHeaders(duress ? { 'Content-Type': 'application/json' } : {}, bearer),
+      ...(duress ? { body: JSON.stringify({ duress: true }) } : {}),
+    });
+  }
+
+  /** Tell the server a cancel PIN is set or not (so its SOS countdown is long enough to type it). The PIN never goes. Needs the password again; a 403 changes nothing. */
+  async setCancelPinFlag(enabled: boolean, password: string): Promise<void> {
+    await this.sendNoBody('/api/v1/settings/cancel-pin', { method: 'POST', headers: this.getHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ enabled, password }) });
   }
 
   async resolveIncident(id: string, bearer?: string | null): Promise<Incident> {
@@ -282,7 +296,7 @@ export class ApiClient {
   }
 
   /** The device reports an alert it actually received, or the contact's "I'm responding". */
-  async postNotificationReceipt(attemptId: string, kind: 'delivered' | 'acknowledged'): Promise<{ recorded: boolean; incidentId?: string }> {
+  async postNotificationReceipt(attemptId: string, kind: 'delivered' | 'acknowledged'): Promise<{ recorded: boolean; incidentId?: string; duress?: boolean }> {
     return this.send(`/api/v1/notifications/${encodeURIComponent(attemptId)}/receipt`, {
       method: 'POST',
       headers: this.getHeaders({ 'Content-Type': 'application/json' }),

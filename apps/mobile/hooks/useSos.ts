@@ -4,6 +4,7 @@ import { ApiError } from '@lumo/api-client';
 import type { Incident, RaiseSosInput } from '@lumo/types';
 import * as api from '../services/apiService';
 import type { ActiveSos } from '../services/tokenStorage';
+import { cancelPinIsSet } from '../services/cancelPin';
 import { countdownFor, type SosTrigger } from '../services/sosCountdown';
 import { classifyFailure, retryDelayMs } from '../services/sosRetry';
 import { cancelSosReminder, scheduleSosReminder } from '../services/sosReminder';
@@ -81,6 +82,8 @@ export function useSos({ now = Date.now, buildInput, practice = false }: SosOpti
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptRef = useRef(0);
   const cancelledRef = useRef(false);
+  // The second PIN was entered (see services/cancelPin). Nothing on screen reads it: the cancel looks the same either way.
+  const secondPinRef = useRef(false);
   const inFlightRef = useRef(false);
   const buildRef = useRef(buildInput);
   buildRef.current = buildInput;
@@ -113,7 +116,7 @@ export function useSos({ now = Date.now, buildInput, practice = false }: SosOpti
       phase: counting ? 'counting' : 'live',
       stale: false,
       lastUpdatedAt: nowRef.current(),
-      countdownEndsAt: counting ? (s.countdownEndsAt ?? startedRef.current + countdownFor(triggerRef.current) * 1000) : null,
+      countdownEndsAt: counting ? (s.countdownEndsAt ?? startedRef.current + countdownFor(triggerRef.current, cancelPinIsSet()) * 1000) : null,
     }));
     if (TERMINAL.has(incident.state) && !practice) fire(api.clearActiveSos());
   }, [practice]);
@@ -131,7 +134,7 @@ export function useSos({ now = Date.now, buildInput, practice = false }: SosOpti
       const incident = await api.raiseSos(key, {
         triggerType: trigger,
         triggeredAt: new Date(startedRef.current).toISOString(),
-        countdownSeconds: countdownFor(trigger),
+        countdownSeconds: countdownFor(trigger, cancelPinIsSet()),
         // How long ago the press was, by this device's stopwatch: the server works out the time itself, so a wrong phone clock changes nothing.
         elapsedSeconds: Math.max(0, Math.floor((nowRef.current() - startedRef.current) / 1000)),
         ...(practice ? { mode: 'practice' as const } : {}),
@@ -198,7 +201,7 @@ export function useSos({ now = Date.now, buildInput, practice = false }: SosOpti
     if (!key || practice) return;
     stopRetry();
     try {
-      const incident = await api.cancelSosByKey(key);
+      const incident = await api.cancelSosByKey(key, secondPinRef.current);
       if (!aliveRef.current) return;
       attemptRef.current = 0;
       fire(cancelSosReminder());
@@ -232,6 +235,7 @@ export function useSos({ now = Date.now, buildInput, practice = false }: SosOpti
     if (active.cancelled && !active.incidentId) {
       // The person cancelled before Lumo could confirm. Finish THAT: never send it.
       cancelledRef.current = true;
+      secondPinRef.current = Boolean(active.duress);
       set({ phase: 'cancelling', error: null });
       fire(settleCancel());
       return true;
@@ -251,7 +255,10 @@ export function useSos({ now = Date.now, buildInput, practice = false }: SosOpti
     try { adopt(await api.getIncident(incidentId)); } catch { set({ phase: 'unreachable' }); }
   }, [adopt, set]);
 
-  const cancel = useCallback(async () => {
+  // An OPTIONS object, never a bare boolean: a button's `onPress={cancel}` hands over the press event, and a truthy event must never mean "second PIN".
+  const cancel = useCallback(async (opts?: { secondPin?: boolean }) => {
+    const secondPin = opts?.secondPin === true;
+    secondPinRef.current = secondPin;
     const id = incidentIdRef.current;
     if (!id) {
       // Pressed, and Lumo has not answered: the request may or may not have arrived. Stop sending FIRST (and write that down, so a restart
@@ -261,13 +268,13 @@ export function useSos({ now = Date.now, buildInput, practice = false }: SosOpti
       attemptRef.current = 0; // the cancel backs off from the start, not from where the send had got to
       stopRetry();
       fire(cancelSosReminder());
-      void api.saveActiveSos({ key: keyRef.current, startedAt: startedRef.current, trigger: triggerRef.current, cancelled: true });
+      void api.saveActiveSos({ key: keyRef.current, startedAt: startedRef.current, trigger: triggerRef.current, cancelled: true, ...(secondPin ? { duress: true } : {}) });
       set({ phase: 'cancelling', error: null, countdownEndsAt: null, retryAt: null });
       await settleCancel();
       return;
     }
     try {
-      adopt(await api.cancelIncident(id));
+      adopt(await api.cancelIncident(id, secondPin));
     } catch (e) {
       if (e instanceof ApiError && e.kind === 'http' && e.status === 409) {
         set({ tooLateToCancel: true });

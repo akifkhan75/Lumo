@@ -41,6 +41,11 @@ export class SosDto {
 const KEY = /^[A-Za-z0-9._:-]{8,128}$/;
 const caller = (req: any): Caller => ({ id: req.user.id, via: req.user.via ?? 'login' });
 
+/** Cancelling. `duress` is sent only by the app, when the person's duress code was the one entered; its name appears in no response and no screen. */
+export class CancelDto {
+  @IsOptional() @IsBoolean() duress?: boolean;
+}
+
 /** Raise, cancel, resolve and read an incident: the routes an emergency token may use. */
 @Controller('api/v1')
 @UseGuards(IncidentAuthGuard)
@@ -72,15 +77,15 @@ export class IncidentsController {
   @Post('sos/cancel')
   @HttpCode(200)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  cancelByKey(@Request() req: any, @Headers('idempotency-key') key: string | undefined) {
+  cancelByKey(@Request() req: any, @Headers('idempotency-key') key: string | undefined, @Body() b: CancelDto) {
     if (!key || !KEY.test(key)) throw new BadRequestException('An Idempotency-Key header (8–128 letters, digits or . _ : -) is required.');
-    return this.incidents.cancelByKey(caller(req), key);
+    return this.incidents.cancelByKey(caller(req), key, new Date(), Boolean(b?.duress));
   }
 
   @Post('incidents/:id/cancel')
   @HttpCode(200)
-  cancel(@Request() req: any, @Param('id', new ParseUUIDPipe()) id: string) {
-    return this.incidents.cancel(caller(req), id);
+  cancel(@Request() req: any, @Param('id', new ParseUUIDPipe()) id: string, @Body() b: CancelDto) {
+    return this.incidents.cancel(caller(req), id, new Date(), Boolean(b?.duress));
   }
 
   @Post('incidents/:id/resolve')
