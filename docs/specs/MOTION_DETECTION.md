@@ -31,7 +31,7 @@ a **sequence** can in part: free fall before the impact, how hard and how sharp 
 - **Latency of about 3 s** before the countdown starts, by design (it needs to see the stillness).
 - 50 Hz sampling has an **unmeasured battery cost**; the guardrail is under 3% an hour.
 - Low-end phones may deliver samples at a lower rate or with jitter; below about 16 Hz the detector abstains and **no crash detection happens**, silently. KI-151.
-- A person who is unconscious cannot cancel, so the countdown ends in an alert; that is intended. A person who is fine can cancel, and repeated cancellations lower sensitivity (not yet wired to a stored count: KI-152).
+- A person who is unconscious cannot cancel, so the countdown ends in an alert; that is intended. A person who is fine can say "I'm OK", and two of those in a day lower that trigger one band (kept on the phone only; the emergency countdown's own Cancel is not counted). The lowering is reported in the decision, but **the person is not yet told** that sensitivity was lowered (KI-152).
 
 ## The prompt's limits
 
