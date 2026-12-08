@@ -11,10 +11,11 @@ jest.mock('../services/apiService');
 const api = apiService as jest.Mocked<typeof apiService>;
 
 const mockGoBack = jest.fn();
+const mockNavigate = jest.fn();
 let mockParams: any = {};
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
-  useNavigation: () => ({ navigate: jest.fn(), goBack: mockGoBack }),
+  useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
   useRoute: () => ({ params: mockParams }),
 }));
 
@@ -116,6 +117,21 @@ describe('the SOS screen', () => {
   });
 
   describe('when the request does not complete', () => {
+    it('offers the loud alarm too, AFTER the dialler, and it opens the alarm screen without sending anything', async () => {
+      api.raiseSos.mockRejectedValueOnce(new ApiError('Network request failed', 'network'));
+      await open({ trigger: 'manual' });
+      const labels = tree.root.findAll(n => typeof n.props.onPress === 'function').map(n => String(n.props.accessibilityLabel));
+      const dialler = labels.findIndex(l => /Open the phone dialler to call/.test(l));
+      const alarm = labels.findIndex(l => /^Loud alarm/.test(l));
+      expect(dialler).toBeGreaterThanOrEqual(0);
+      expect(alarm).toBeGreaterThan(dialler);
+      mockNavigate.mockClear();
+      const raised = api.raiseSos.mock.calls.length;
+      await act(async () => { control(/^Loud alarm/).props.onPress(); });
+      expect(mockNavigate).toHaveBeenCalledWith('Alarm');
+      expect(api.raiseSos.mock.calls.length).toBe(raised); // making noise is not an alert, and starts none
+    });
+
     it('says NOTHING HAS BEEN SENT, puts the dialler first, and retries with the SAME key', async () => {
       api.raiseSos.mockRejectedValueOnce(new ApiError('Network request failed', 'network'));
       await open({ trigger: 'manual' });

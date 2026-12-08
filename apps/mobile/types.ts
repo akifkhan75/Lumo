@@ -28,6 +28,7 @@ export type RootStackParamList = {
   ContactAlert: { attemptId: string; title: string; body: string; responded: boolean };
   Practice: { settings?: UserSettings } | undefined;
   History: undefined;
+  Alarm: undefined;
   ProfileSharing: { settings?: UserSettings } | undefined;
   IncidentTimeline: { id: string };
   Emergency: { settings?: UserSettings; trigger?: 'manual' | 'shake' | 'voice' | 'crash'; resume?: boolean; incidentId?: string } | undefined;

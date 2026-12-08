@@ -269,6 +269,9 @@ const EmergencyScreen = () => {
           <Note>Might work where you are: {n.label} {n.number}</Note>
         </TouchableOpacity>
       ))}
+      <BottomButton onPress={() => (navigation as any).navigate('Alarm')} accessibilityRole="button" accessibilityLabel="Loud alarm and flashing screen. Makes noise only; it does not call or tell anyone">
+        <ButtonText>Loud alarm</ButtonText>
+      </BottomButton>
       {!numbers.verified ? <Note>This number has not been verified for where you are. Check it before relying on it.</Note> : null}
       {dialError ? (
         <DialErrorText accessibilityRole="alert" accessibilityLiveRegion="assertive">

@@ -21,6 +21,7 @@ import PracticeScreen from './components/PracticeScreen';
 import HistoryScreen from './components/HistoryScreen';
 import IncidentTimelineScreen from './components/IncidentTimelineScreen';
 import ProfileSharingScreen from './components/ProfileSharingScreen';
+import AlarmScreen from './components/AlarmScreen';
 import FakeCallScreen from './components/FakeCallScreen';
 import SettingsScreen from './components/settings/SettingsModal';
 import ProfileSettingsScreen from './components/settings/ProfileSettings';
@@ -425,6 +426,8 @@ const App = () => {
                     must exist whether or not anyone is signed in. */}
                 <MainStack.Group screenOptions={{ presentation: 'fullScreenModal' }}>
                     <MainStack.Screen name="Emergency" component={EmergencyScreen} />
+                    {/* Like Emergency, outside the auth conditional: the alarm needs no account and no network (RES-19). */}
+                    <MainStack.Screen name="Alarm" component={AlarmScreen} />
                 </MainStack.Group>
             </MainStack.Navigator>
         </NavigationContainer>

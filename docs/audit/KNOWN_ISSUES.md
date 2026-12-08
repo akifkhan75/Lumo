@@ -1291,3 +1291,12 @@ practice mode cannot: they are added when the app honours a key. A phone that ha
 predates 2.0 does not ask at all, so for those only halting the store rollout helps. The change is a script run by a person with the database
 address, so it is as fast as that person: there is no alert, dashboard or on-call process yet (OBSERVABILITY). It has not been applied to the Railway
 test environment, and nobody has rehearsed the runbook against it.
+
+## Found while building milestone 2.1 (the alarm), 2026-12-08
+
+### 🟠 KI-143: the alarm has never made a sound on a device, and needs a rebuilt dev client
+
+`expo-audio` and `expo-keep-awake` are new native modules, so the Android build queued on 2026-12-08 does **not** include them: rebuild before testing. Nothing
+is verified about real loudness, the silent switch on iOS (`playsInSilentMode` is set, not proven), looping without a gap, or the screen staying awake.
+The alarm stops when the app is backgrounded or the phone locks (by design, `specs/ALARM.md`), which a person being chased may not expect. There is no
+torch. The strobe is the screen only, and has had no review by someone who lives with photosensitive epilepsy.

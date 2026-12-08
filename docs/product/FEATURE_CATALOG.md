@@ -33,28 +33,28 @@
 
 ## Respond
 
-| Feature                        | ID     | Ph  | Tier | Now                                                                                                                 |
-| ------------------------------ | ------ | --- | ---- | ------------------------------------------------------------------------------------------------------------------- |
-| Incident creation (idempotent) | RES-1  | 1   | F    | 🟨 idempotent create; an offline press is saved and retried with the same key (1.8a, 1.13b); never run on a device  |
-| Trusted contact alerts         | RES-2  | 1   | F    | 🟨 push + SMS paths built and tested; no Expo/Twilio account, so never delivered to a real person                   |
-| **Verified Delivery Ledger**   | RES-3  | 1   | F    | 🟨 attempted / delivered / acknowledged kept apart per channel (ADR-0012); real receipts unproven                   |
-| Escalation ladder              | RES-4  | 1   | F    | 🟨 ladder executed server-side (1.9); never run against a real channel                                              |
-| Channel fallback               | RES-5  | 2   | F    | ❌                                                                                                                  |
-| Contact acknowledgement        | RES-6  | 1   | F    | 🟨 acknowledge from the app (1.8c) or the link (1.11); real push untested                                           |
-| Contact onboarding + consent   | RES-7  | 1   | F    | 🟨 consent, claim and withdrawal by link; not yet used with a real contact                                          |
-| Contact guidance               | RES-8  | 1   | F    | 🟨 message templates carry what-to-do text; per-region wording not verified                                         |
-| Emergency calling              | RES-9  | 1   | F    | 🟨 Lumo opens the dialler, never places the call; `tel:` unverified on a device (KI-34)                             |
-| Live location sharing          | RES-10 | 1   | F    | 🟨 foreground position with age and accuracy, shared on a live journey link; no background tracking by design       |
-| Install-free journey link      | RES-11 | 1   | F    | 🟨 `apps/web` page with PIN, revoke, stale-position labelling (1.11); not deployed, never opened on a second device |
-| Journey Guardian               | RES-12 | 1   | F    | 🟨 server-side journeys and deadlines (1.10); never run on a device                                                 |
-| Safety Check templates         | RES-13 | 1   | F    | 🟨 server-side timers; kinds walk_home, date, ride, travel, outdoor, custom                                         |
-| Route deviation                | RES-14 | 1   | P    | ❌ a grace-period policy field exists; nothing detects a deviation                                                  |
-| Battery-death alert            | RES-15 | 2   | F    | ❌                                                                                                                  |
-| Offline behaviour              | RES-16 | 1   | F    | 🟨 SOS queued offline and resumed (1.13b); only while Lumo is open (KI-123); never run on a device                  |
-| Fake call                      | RES-17 | 1   | F    | ✅                                                                                                                  |
-| **Practice Mode**              | RES-18 | 1   | F    | 🟨 whole path with invented contacts, no dialler (1.12); never run on a device                                      |
-| Siren + strobe                 | RES-19 | 2   | F    | ⛔ text label only                                                                                                  |
-| Nearby assistance              | RES-20 | 4   | P    | ⛔                                                                                                                  |
+| Feature                        | ID     | Ph  | Tier | Now                                                                                                                                   |
+| ------------------------------ | ------ | --- | ---- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Incident creation (idempotent) | RES-1  | 1   | F    | 🟨 idempotent create; an offline press is saved and retried with the same key (1.8a, 1.13b); never run on a device                    |
+| Trusted contact alerts         | RES-2  | 1   | F    | 🟨 push + SMS paths built and tested; no Expo/Twilio account, so never delivered to a real person                                     |
+| **Verified Delivery Ledger**   | RES-3  | 1   | F    | 🟨 attempted / delivered / acknowledged kept apart per channel (ADR-0012); real receipts unproven                                     |
+| Escalation ladder              | RES-4  | 1   | F    | 🟨 ladder executed server-side (1.9); never run against a real channel                                                                |
+| Channel fallback               | RES-5  | 2   | F    | ❌                                                                                                                                    |
+| Contact acknowledgement        | RES-6  | 1   | F    | 🟨 acknowledge from the app (1.8c) or the link (1.11); real push untested                                                             |
+| Contact onboarding + consent   | RES-7  | 1   | F    | 🟨 consent, claim and withdrawal by link; not yet used with a real contact                                                            |
+| Contact guidance               | RES-8  | 1   | F    | 🟨 message templates carry what-to-do text; per-region wording not verified                                                           |
+| Emergency calling              | RES-9  | 1   | F    | 🟨 Lumo opens the dialler, never places the call; `tel:` unverified on a device (KI-34)                                               |
+| Live location sharing          | RES-10 | 1   | F    | 🟨 foreground position with age and accuracy, shared on a live journey link; no background tracking by design                         |
+| Install-free journey link      | RES-11 | 1   | F    | 🟨 `apps/web` page with PIN, revoke, stale-position labelling (1.11); not deployed, never opened on a second device                   |
+| Journey Guardian               | RES-12 | 1   | F    | 🟨 server-side journeys and deadlines (1.10); never run on a device                                                                   |
+| Safety Check templates         | RES-13 | 1   | F    | 🟨 server-side timers; kinds walk_home, date, ride, travel, outdoor, custom                                                           |
+| Route deviation                | RES-14 | 1   | P    | ❌ a grace-period policy field exists; nothing detects a deviation                                                                    |
+| Battery-death alert            | RES-15 | 2   | F    | ❌                                                                                                                                    |
+| Offline behaviour              | RES-16 | 1   | F    | 🟨 SOS queued offline and resumed (1.13b); only while Lumo is open (KI-123); never run on a device                                    |
+| Fake call                      | RES-17 | 1   | F    | ✅                                                                                                                                    |
+| **Practice Mode**              | RES-18 | 1   | F    | 🟨 whole path with invented contacts, no dialler (1.12); never run on a device                                                        |
+| Siren + strobe                 | RES-19 | 2   | F    | 🟨 loud looping siren and an optional, rate-limited flashing screen, offline and signed out; never run on a device (`specs/ALARM.md`) |
+| Nearby assistance              | RES-20 | 4   | P    | ⛔                                                                                                                                    |
 
 ## Protect
 
@@ -98,7 +98,7 @@
 
 ## Summary
 
-**60 requirements · 6 real · 28 partial · 3 mock · 23 absent.**
+**60 requirements · 6 real · 29 partial · 2 mock · 23 absent.**
 
 Most Phase 1 rows are 🟨 on purpose: the code and tests exist, but no real SMS or push account is connected and nothing has run on a
 device, so none may be called ✅ until the Phase 1 exit has been run ([`../audit/PHASE1_EXIT.md`](../audit/PHASE1_EXIT.md)).
