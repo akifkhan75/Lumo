@@ -1,26 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NativeModules } from 'react-native';
+import { PROVISIONAL_SPEECH_THRESHOLDS, decideSignals, speechSignals, type SignalDecision, type SignalKind } from '@lumo/safety-domain';
 
-// "Lumo" is a coined word, so speech-to-text transcribes it inconsistently
-// ("loomo", "luma", "lou mo"). Matching a single literal phrase would silently
-// disable hands-free SOS for most users, so we look for any brand variant AND an
-// intent word in the same utterance.
-//
-// UNVALIDATED: this list is a starting point, not a measurement. It must be tuned
-// against real on-device transcripts before launch — a wake word that fails to
-// fire is a safety defect, and one that over-fires causes alert fatigue.
-// High-collision homophones ("limo", "lumen") are deliberately excluded.
-const BRAND_VARIANTS = ['lumo', 'loomo', 'luma', 'lou mo', 'loom o'];
-const INTENT_WORDS = ['emergency', 'help', 'sos'];
-
+// The matching moved to @lumo/safety-domain (speech.ts, docs/specs/SPEECH_TRIGGERS.md) so it is pure, tested, and judged by the same decision engine as the crash detector.
+// This hook only runs the platform recogniser and hands it the transcript alternatives. It is still string matching over a transcript, NOT a wake-word model: UNVALIDATED (KI-154).
 const RESTART_DELAY_MS = 500;
 
-const isWakeUtterance = (transcript: string): boolean => {
-    const t = transcript.toLowerCase();
-    return BRAND_VARIANTS.some(brand => t.includes(brand)) && INTENT_WORDS.some(intent => t.includes(intent));
-};
+const COOLDOWN_MS = 15_000;
 
-export const useVoiceActivation = (onActivate: () => void, enabled: boolean) => {
+export const useVoiceActivation = (
+    onDecision: (decision: SignalDecision) => void,
+    enabled: boolean,
+    /** The person's own safeword, held on the phone only. Null/undefined: none set. */
+    safeword?: string | null,
+    /** How many times in the last day the person has said "I'm OK" to each trigger. */
+    getCancellations?: () => Partial<Record<SignalKind, number>>,
+) => {
     const [isListening, setIsListening] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -28,8 +23,13 @@ export const useVoiceActivation = (onActivate: () => void, enabled: boolean) => 
     // restart the recognizer. The caller's onActivate is rebuilt whenever user
     // settings change, and destroying the recognizer on every settings save
     // left a window with no hands-free trigger at all.
-    const onActivateRef = useRef(onActivate);
-    onActivateRef.current = onActivate;
+    const onDecisionRef = useRef(onDecision);
+    onDecisionRef.current = onDecision;
+    const safewordRef = useRef(safeword);
+    safewordRef.current = safeword;
+    const cancellationsRef = useRef(getCancellations);
+    cancellationsRef.current = getCancellations;
+    const quietUntilRef = useRef(0);
 
     const clearError = useCallback(() => setError(null), []);
 
@@ -62,11 +62,22 @@ export const useVoiceActivation = (onActivate: () => void, enabled: boolean) => 
         let restartTimer: ReturnType<typeof setTimeout> | null = null;
 
         const onSpeechResults = (e: any) => {
-            // Check every alternative the recognizer returns, not just the top one:
-            // a coined wake word is often ranked second or third.
-            if (e.value?.some((alternative: string) => isWakeUtterance(alternative))) {
-                onActivateRef.current();
-            }
+            // Every alternative the recogniser returns, best first: a coined wake word is often ranked second or third. The pure matcher
+            // turns them into signals and the decision engine decides; a confident-looking transcript is not, by itself, a reason to alert anyone.
+            const alternatives: string[] = Array.isArray(e?.value) ? e.value.filter((v: unknown) => typeof v === 'string') : [];
+            const now = Date.now();
+            if (alternatives.length === 0 || now < quietUntilRef.current) return;
+            const decision = decideSignals({
+                signals: speechSignals(alternatives, { safeword: safewordRef.current, at: now, context: { sessionActive: false, isNight: false } }),
+                thresholds: PROVISIONAL_SPEECH_THRESHOLDS,
+                regionId: 'any',
+                enabled: { wake_word: true, distress_phrase: true, safeword: true },
+                cancellationsLastDay: cancellationsRef.current?.(),
+                now,
+            });
+            if (decision.action !== 'CONFIRM' && decision.action !== 'COUNTDOWN' && decision.action !== 'ESCALATE_NOW') return;
+            quietUntilRef.current = now + COOLDOWN_MS;
+            onDecisionRef.current(decision);
         };
 
         const onSpeechError = (e: any) => {

@@ -6,17 +6,19 @@ import { useVoiceActivation } from '../hooks/useVoiceActivation';
 function VoiceHookWrapper({
   onActivate,
   enabled,
+  safeword,
   onState,
 }: {
-  onActivate: () => void;
+  onActivate: (d: any) => void;
   enabled: boolean;
+  safeword?: string | null;
   onState?: (state: {
     isListening: boolean;
     error: string | null;
     clearError: () => void;
   }) => void;
 }) {
-  const result = useVoiceActivation(onActivate, enabled);
+  const result = useVoiceActivation(onActivate, enabled, safeword);
   if (onState) onState(result);
   return null;
 }
@@ -72,6 +74,7 @@ describe('useVoiceActivation', () => {
       mockVoice.onSpeechResults({ value: ['hey lumo emergency'] });
     });
     expect(onActivate).toHaveBeenCalledTimes(1);
+    expect(onActivate.mock.calls[0][0]).toMatchObject({ action: 'COUNTDOWN' });
 
     // Trigger onSpeechError
     act(() => {
@@ -177,5 +180,62 @@ describe('useVoiceActivation', () => {
       state.clearError();
     });
     expect(state.error).toBeNull();
+  });
+
+  describe('through the decision engine', () => {
+    let now = 5_000_000;
+    const mount = async (onActivate: jest.Mock, safeword?: string | null) => {
+      await act(async () => {
+        renderer.create(<VoiceHookWrapper onActivate={onActivate} enabled={true} safeword={safeword} />);
+        await Promise.resolve();
+      });
+    };
+    const say = (...value: string[]) => act(() => { mockVoice.onSpeechResults({ value }); });
+    beforeEach(() => { now = 5_000_000; jest.spyOn(Date, 'now').mockImplementation(() => now); });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('a weak match (a spelling variant) asks first instead of counting down', async () => {
+      const f = jest.fn();
+      await mount(f);
+      say('loomo help');
+      expect(f.mock.calls[0][0]).toMatchObject({ action: 'CONFIRM' });
+    });
+
+    it('a distress phrase alone asks', async () => {
+      const f = jest.fn();
+      await mount(f);
+      say('leave me alone');
+      expect(f.mock.calls[0][0]).toMatchObject({ action: 'CONFIRM' });
+    });
+
+    it('the safeword, when set, escalates at once; with none set the same words do nothing', async () => {
+      const f = jest.fn();
+      await mount(f, 'purple walrus');
+      say('purple walrus');
+      expect(f.mock.calls[0][0]).toMatchObject({ action: 'ESCALATE_NOW', countdownSeconds: 0 });
+      const g = jest.fn();
+      await mount(g, null);
+      say('purple walrus');
+      expect(g).not.toHaveBeenCalled();
+    });
+
+    it('speaks once, not once per recogniser result: a 15 s cooldown, then it can fire again', async () => {
+      const f = jest.fn();
+      await mount(f);
+      say('lumo help');
+      now += 2000;
+      say('lumo help');
+      expect(f).toHaveBeenCalledTimes(1);
+      now += 14_000;
+      say('lumo help');
+      expect(f).toHaveBeenCalledTimes(2);
+    });
+
+    it('junk results (no value, not strings, empty) raise nothing and do not throw', async () => {
+      const f = jest.fn();
+      await mount(f);
+      act(() => { mockVoice.onSpeechResults({}); mockVoice.onSpeechResults({ value: [1, null] }); mockVoice.onSpeechResults({ value: [] }); mockVoice.onSpeechResults(undefined); });
+      expect(f).not.toHaveBeenCalled();
+    });
   });
 });

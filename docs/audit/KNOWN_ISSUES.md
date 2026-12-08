@@ -1366,7 +1366,7 @@ on a device.
 never escalates, a cancellation lowers sensitivity, every escalation is reconstructible) hold for the product yet. It has no threshold table and no model: until a detector is routed through it (milestone
 3.2) and thresholds are supplied, it decides nothing. Its provisional numbers (6 m/s impact plausibility, two cancellations in a day) are judgement.
 
-**Update (milestone 3.2):** the crash and fall detector now goes through it. The wake word (`useVoiceActivation`) still raises an SOS directly and has none of the engine's guarantees.
+**Update (milestone 3.2):** the crash and fall detector now goes through it. The wake word now goes through it too (milestone 3.4a, KI-154); it is still text matching over an unmeasured transcript.
 
 ### 🟠 KI-151: the crash and fall thresholds are judgement, not measurement
 
@@ -1392,3 +1392,12 @@ The count of the person's cancellations that lowers sensitivity is not stored or
 `scripts/eval-motion.mjs` runs the real detector over labelled traces and refuses to imply a claim under 30 per group, but **there are no traces yet**: the dev-only recorder (3.3b, PR #53) has not been run on a phone. **There is no crash scenario by design, so the `impact` path stays unmeasured**; a hard impact at vehicle speed is only ever tested by synthetic traces. The wake word has no
 evaluation path at all: the open-source route needs our own trained model (the pre-trained openWakeWord phrase models are CC BY-NC-SA, so non-commercial), a native ONNX integration and a TTS whose terms permit training use, none of which exist. The Apache
 status of the backbone and the TTS terms are unread (ADR-0015). Voice collection from anyone but the owner waits on counsel.
+
+## Found while building milestone 3.4a (speech triggers through the engine), 2026-12-08
+
+### 🟠 KI-154: voice is text matching over an unmeasured transcript; the safeword cannot be set or skip the countdown
+
+Voice goes through the decision engine now (`speech.ts`), but it is still the OS recogniser's transcript matched against strings, English only, with confidence numbers that are a judgement (the recogniser gives none per alternative).
+The wake word, the distress phrases and the safeword have no measured false-negative or false-alarm rate, and a person with an accent, quiet voice or speech difference may not be heard (the manual SOS is the equivalent). **There is no UI to set a
+safeword, and no Practice Mode check that the recogniser hears it**, and the emergency screen has **no zero-countdown path**, so a safeword still opens the 10 s cancellable countdown instead of escalating at once. Voice remains foreground only on both platforms. The recogniser
+restart loop's battery cost is unmeasured. Fix: 3.4b, then a measured set (EVALUATION_PROTOCOL stage 2), then the trained model (ADR-0015).
