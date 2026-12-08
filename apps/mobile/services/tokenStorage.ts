@@ -93,6 +93,8 @@ export interface ActiveSos {
   fix?: { latitude: number; longitude: number; accuracyM: number | null; capturedAt: number };
   /** The person cancelled while Lumo could not be reached. Nothing may be sent for this key; the cancel is what is still being settled. */
   cancelled?: boolean;
+  /** The cancel was made with the second PIN. Kept so a restart settles it the same way. Nothing on screen reads this. */
+  duress?: boolean;
 }
 export const saveActiveSos = (v: ActiveSos) => writeKey(ACTIVE_KEY, JSON.stringify(v));
 export const loadActiveSos = async (): Promise<ActiveSos | null> => {
@@ -122,6 +124,25 @@ export const loadOfflineContacts = async (): Promise<{ id: string; name: string;
   } catch { return []; }
 };
 export const clearOfflineContacts = () => deleteKey(CONTACTS_KEY);
+
+const PIN_KEY = 'lumo.cancel.verifier';
+/** The salted PIN verifiers (never the PINs). Which is which is not recorded anywhere a person can see: see services/cancelPin.ts. */
+export const saveCancelVerifier = (v: { v: 1; salt: string; a: string; b: string }) => writeKey(PIN_KEY, JSON.stringify(v));
+export const loadCancelVerifier = async (): Promise<{ v: 1; salt: string; a: string; b: string } | null> => {
+  const raw = await readKey(PIN_KEY);
+  if (!raw) return null;
+  try { const v = JSON.parse(raw); return v && v.v === 1 && typeof v.salt === 'string' && typeof v.a === 'string' && typeof v.b === 'string' ? v : null; } catch { return null; }
+};
+export const clearCancelVerifier = () => deleteKey(PIN_KEY);
+
+const FLAGS_KEY = 'lumo.featureFlags';
+/** The last feature switches the server gave this install, kept so a dropped connection cannot turn a switched-off feature back on. */
+export const saveFlagCache = (value: Record<string, boolean>) => writeKey(FLAGS_KEY, JSON.stringify(value));
+export const loadFlagCache = async (): Promise<Record<string, boolean> | null> => {
+  const raw = await readKey(FLAGS_KEY);
+  if (!raw) return null;
+  try { const v = JSON.parse(raw); return v && typeof v === 'object' ? v : null; } catch { return null; }
+};
 
 const PUSH_DEVICE_KEY = 'lumo.push.deviceId';
 /** The server-side id of THIS phone's push registration, so logout can revoke it. Not the push token itself. */

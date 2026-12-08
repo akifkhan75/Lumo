@@ -20,6 +20,7 @@ export const EXPIRE_QUEUE = 'notify.expire';
 export const RECEIPTS_QUEUE = 'notify.receipts';
 export const COUNTDOWN_QUEUE = 'incident.countdown';
 export const STEP_QUEUE = 'incident.step';
+export const FALLBACK_QUEUE = 'incident.fallback';
 export const SESSION_QUEUE = 'session.tick';
 export const SWEEP_QUEUE = 'session.sweep';
 
@@ -40,6 +41,8 @@ export interface JobHandlers {
   countdown(incidentId: string): Promise<void>;
   /** An escalation step's timeout has come: advance the ladder. */
   step(incidentId: string, stepOrder: number): Promise<void>;
+  /** The pause before the next channel in a contact's chain has passed: try it if the earlier ones did not get through. */
+  fallback(incidentId: string, stepOrder: number): Promise<void>;
   /** A journey's deadline, prompt window or grace has come. `dueAt` is the check-in time the job was set for, so a stale one is ignored. */
   session(sessionId: string, step: 'deadline' | 'prompt' | 'grace', dueAt: number): Promise<void>;
   /** The backstop: find journeys whose timers should have fired and did not, and fire them. */
@@ -94,6 +97,10 @@ export class NotificationQueue implements OnModuleInit, OnModuleDestroy {
     await boss.work<{ incidentId: string; stepOrder: number }>(STEP_QUEUE, opts, async jobs => {
       for (const job of jobs) await this.handlers.step?.(job.data.incidentId, job.data.stepOrder);
     });
+    await boss.createQueue(FALLBACK_QUEUE, { retryLimit: 10, retryDelay: 2, retryBackoff: true });
+    await boss.work<{ incidentId: string; stepOrder: number }>(FALLBACK_QUEUE, opts, async jobs => {
+      for (const job of jobs) await this.handlers.fallback?.(job.data.incidentId, job.data.stepOrder);
+    });
     await boss.createQueue(COUNTDOWN_QUEUE, { retryLimit: 10, retryDelay: 2, retryBackoff: true });
     await boss.work<{ incidentId: string }>(COUNTDOWN_QUEUE, opts, async jobs => {
       for (const job of jobs) await this.handlers.countdown?.(job.data.incidentId);
@@ -134,14 +141,20 @@ export class NotificationQueue implements OnModuleInit, OnModuleDestroy {
     await this.requireBoss().send(SESSION_QUEUE, { sessionId, step, dueAt }, { db: asDb(tx), startAfter: Math.max(0, afterSeconds), singletonKey: `${sessionId}:${step}:${dueAt}` });
   }
 
+  /** Enqueue the check for the next channel in a contact's chain. Joins `tx`. `round` keeps two checks for one step apart; a repeat of the same one is a no-op. */
+  async enqueueFallback(tx: Tx, incidentId: string, stepOrder: number, afterSeconds: number, round: number): Promise<void> {
+    await this.requireBoss().send(FALLBACK_QUEUE, { incidentId, stepOrder }, { db: asDb(tx), startAfter: Math.max(0, afterSeconds), singletonKey: `${incidentId}:${stepOrder}:${round}` });
+  }
+
   /** Enqueue an escalation step's timeout. Joins `tx`. One job per (incident, step); a second for the same step is a no-op. */
   async enqueueStep(tx: Tx, incidentId: string, stepOrder: number, afterSeconds: number): Promise<void> {
     await this.requireBoss().send(STEP_QUEUE, { incidentId, stepOrder }, { db: asDb(tx), startAfter: afterSeconds, singletonKey: `${incidentId}:${stepOrder}:${Math.round(afterSeconds)}` });
   }
 
   /** Enqueue the countdown deadline. Joins `tx`: the incident and its deadline exist together. */
-  async enqueueCountdown(tx: Tx, incidentId: string, afterSeconds: number): Promise<void> {
-    await this.requireBoss().send(COUNTDOWN_QUEUE, { incidentId }, { db: asDb(tx), startAfter: afterSeconds, singletonKey: incidentId });
+  async enqueueCountdown(tx: Tx, incidentId: string, afterSeconds: number, key: string = incidentId): Promise<void> {
+    // A second job under another key is for an incident that must go NOW although its countdown job is still waiting (dispatch is idempotent).
+    await this.requireBoss().send(COUNTDOWN_QUEUE, { incidentId }, { db: asDb(tx), startAfter: afterSeconds, singletonKey: key });
   }
 
   /** Enqueue the push-receipt check (Expo advises ~15 minutes). Joins `tx`. */

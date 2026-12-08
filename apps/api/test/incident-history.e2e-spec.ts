@@ -55,7 +55,10 @@ async function owner(label: string, o: { contacts?: string[] } = {}) {
 const body = (over: Record<string, unknown> = {}) => ({ triggerType: 'manual', triggeredAt: new Date().toISOString(), ...over });
 const sos = (token: string, b: Record<string, unknown> = body(), k = key()) => api().post('/api/v1/sos').set(auth(token)).set('Idempotency-Key', k).send(b);
 const list = (token: string, q = '') => api().get(`/api/v1/incidents${q}`).set(auth(token));
-const timeline = (token: string, id: string, q = '') => api().get(`/api/v1/incidents/${id}/timeline${q}`).set(auth(token));
+const timeline = (token: string, id: string) => api().get(`/api/v1/incidents/${id}/timeline`).set(auth(token));
+const PASSWORD = 'password123';
+/** The download: a POST that re-proves the password (KI-139). */
+const exportOf = (token: string, id: string, format: string, password: string = PASSWORD) => api().post(`/api/v1/incidents/${id}/export`).set(auth(token)).send({ format, password });
 
 beforeAll(async () => {
   prisma = new PrismaClient();
@@ -179,12 +182,37 @@ describe('the timeline', () => {
     const o = await owner('priv');
     const made = await sos(o.token, body({ location: { latitude: 33.684412, longitude: 73.047912, accuracyM: 12, capturedAt: Date.now() - 1000 } })).expect(201);
     const json = JSON.stringify((await timeline(o.token, made.body.id).expect(200)).body);
-    const csv = (await timeline(o.token, made.body.id, '?format=csv').expect(200)).text;
+    const csv = (await exportOf(o.token, made.body.id, 'csv').expect(200)).text;
     for (const out of [json, csv]) {
       expect(out).not.toMatch(/33\.6844|73\.0479/);
       expect(out).not.toMatch(/\+92300|92300123450/);
     }
     expect(JSON.parse(json).incident.locationAvailable).toBe(true); // that one was available, not where
+  });
+
+  it('includes the journey it came from: its steps, and ONE line about positions with no coordinate (KI-138)', async () => {
+    const o = await owner('jny');
+    const j = await api().post('/api/v1/safety-sessions').set(auth(o.token)).send({ kind: 'walk_home', expectedArrivalAt: new Date(Date.now() + 30 * 60_000).toISOString() }).expect(201);
+    const fix = (ago: number) => ({ latitude: 33.684412, longitude: 73.047912, accuracyM: 12, capturedAt: Date.now() - ago, source: 'gps' });
+    await api().post(`/api/v1/safety-sessions/${j.body.id}/location`).set(auth(o.token)).send({ snapshots: [fix(60_000), fix(30_000)] }).expect(200);
+    const made = await sos(o.token, body({ sessionId: j.body.id })).expect(201);
+    const t = (await timeline(o.token, made.body.id).expect(200)).body;
+    const jour = t.entries.filter((e: { kind: string }) => e.kind === 'session');
+    expect(jour.length).toBeGreaterThan(0);
+    expect(jour.some((e: { event: string }) => e.event === 'START')).toBe(true);
+    const pos = jour.find((e: { event: string }) => e.event === 'POSITIONS_SHARED');
+    expect(pos.reason).toMatch(/^2 shared; the last within about 10 m$/);
+    const times = t.entries.map((e: { at: string }) => e.at);
+    expect([...times].sort()).toEqual(times);
+    const csv = (await exportOf(o.token, made.body.id, 'csv').expect(200)).text;
+    for (const out of [JSON.stringify(t), csv]) expect(out).not.toMatch(/33\.6844|73\.0479/);
+  });
+
+  it('a rehearsal, and an alert with no journey, have no journey entries', async () => {
+    const o = await owner('nojny');
+    const made = await sos(o.token).expect(201);
+    const t = (await timeline(o.token, made.body.id).expect(200)).body;
+    expect(t.entries.some((e: { kind: string }) => e.kind === 'session')).toBe(false);
   });
 
   it('is the caller\'s alone: someone else\'s incident is a 404, not a 403', async () => {
@@ -203,7 +231,7 @@ describe('the timeline', () => {
     const attempts = t.entries.filter((e: { kind: string }) => e.kind === 'attempt');
     expect(attempts.length).toBeGreaterThan(0);
     for (const a of attempts) expect(a.simulated).toBe(true);
-    const csv = (await timeline(o.token, made.body.id, '?format=csv').expect(200)).text;
+    const csv = (await exportOf(o.token, made.body.id, 'csv').expect(200)).text;
     expect(csv.split('\r\n')[1]).toContain(',practice,'); // the mode is on every row, so a filed-away export still says so
     expect(csv).toContain('SIMULATED_FAILURE');
   });
@@ -214,7 +242,7 @@ describe('the export', () => {
     const o = await owner('csv');
     const made = await sos(o.token).expect(201);
     const t = (await timeline(o.token, made.body.id).expect(200)).body;
-    const r = await timeline(o.token, made.body.id, '?format=csv').expect(200);
+    const r = await exportOf(o.token, made.body.id, 'csv').expect(200);
     expect(r.headers['content-type']).toContain('text/csv');
     expect(r.headers['content-disposition']).toBe(`attachment; filename="lumo-incident-${made.body.id}.csv"`);
     expect(r.headers['cache-control']).toBe('no-store');
@@ -227,7 +255,7 @@ describe('the export', () => {
   it('JSON is a download too', async () => {
     const o = await owner('json');
     const made = await sos(o.token).expect(201);
-    const r = await timeline(o.token, made.body.id, '?format=json').expect(200);
+    const r = await exportOf(o.token, made.body.id, 'json').expect(200);
     expect(r.headers['content-disposition']).toContain('lumo-incident-');
     expect(r.body.entries.length).toBeGreaterThan(0);
   });
@@ -235,7 +263,7 @@ describe('the export', () => {
   it('a contact named like a spreadsheet formula is text in the CSV, not a formula', async () => {
     const o = await owner('inject', { contacts: ['=HYPERLINK("http://evil.example","x")'] });
     const made = await sos(o.token).expect(201);
-    const csv = (await timeline(o.token, made.body.id, '?format=csv').expect(200)).text;
+    const csv = (await exportOf(o.token, made.body.id, 'csv').expect(200)).text;
     expect(csv).toContain(`"'=HYPERLINK(""http://evil.example"",""x"")"`);
     expect(csv.split('\r\n').some(l => /,=HYPERLINK/.test(l))).toBe(false);
   });
@@ -245,16 +273,39 @@ describe('the export', () => {
     const made = await sos(o.token).expect(201);
     await timeline(o.token, made.body.id).expect(200);
     expect(await prisma.auditLog.count({ where: { actorId: o.userId, subjectId: made.body.id } })).toBe(0);
-    await timeline(o.token, made.body.id, '?format=csv').expect(200);
-    await timeline(o.token, made.body.id, '?format=json').expect(200);
+    await exportOf(o.token, made.body.id, 'csv').expect(200);
+    await exportOf(o.token, made.body.id, 'json').expect(200);
     const rows = await prisma.auditLog.findMany({ where: { actorId: o.userId, subjectId: made.body.id }, orderBy: { at: 'asc' } });
     expect(rows.map(r => [r.action, (r.metadata as { format: string }).format])).toEqual([['incident.timeline_exported', 'csv'], ['incident.timeline_exported', 'json']]);
+  });
+
+  it('needs the password again: a login alone cannot download, and the refusal is on the owner\'s audit trail (KI-139)', async () => {
+    const o = await owner('pw');
+    const made = await sos(o.token).expect(201);
+    const wrong = await exportOf(o.token, made.body.id, 'csv', 'not-the-password').expect(403);
+    expect(wrong.text).not.toContain('incident,mode'); // nothing of the timeline came back
+    await api().post(`/api/v1/incidents/${made.body.id}/export`).set(auth(o.token)).send({ format: 'csv' }).expect(400); // no password at all
+    const rows = await prisma.auditLog.findMany({ where: { actorId: o.userId, subjectId: made.body.id } });
+    expect(rows.map(r => r.action)).toEqual(['incident.timeline_export_refused']);
+    expect(JSON.stringify(rows)).not.toContain('not-the-password');
+  });
+
+  it('the old download, GET ?format=, is gone rather than quietly skipping the password', async () => {
+    const o = await owner('oldget');
+    const made = await sos(o.token).expect(201);
+    await api().get(`/api/v1/incidents/${made.body.id}/timeline?format=csv`).set(auth(o.token)).expect(400);
+  });
+
+  it('is the owner\'s alone: someone else\'s incident cannot be exported even with their own password', async () => {
+    const a = await owner('ex_a'); const b = await owner('ex_b');
+    const made = await sos(a.token).expect(201);
+    await exportOf(b.token, made.body.id, 'json').expect(404);
   });
 
   it('refuses a format it does not know', async () => {
     const o = await owner('fmt');
     const made = await sos(o.token).expect(201);
-    await timeline(o.token, made.body.id, '?format=pdf').expect(400);
+    await exportOf(o.token, made.body.id, 'pdf').expect(400);
   });
 });
 

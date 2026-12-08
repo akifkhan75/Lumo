@@ -105,12 +105,15 @@ export class DispatchService {
    * address, and counted against the daily cap, or settled at once as "never attempted" with the reason. A recipient who may
    * not be alerted at all (`skipReason`) is ledgered the same way, spending no budget.
    *
+   * With `chain`, the channels are a CHAIN (RES-5): a channel that is skipped (no address, region, cap) is ledgered and the NEXT one is tried at once, but as
+   * soon as one is really queued the rest wait: the ladder plans them only if that one fails or stays unconfirmed. Without it, every channel is queued together.
+   *
    * The cap is read and spent under a per-user advisory lock, so two concurrent plans cannot both read the same budget.
    * The step it belongs to is recorded on the attempt (`escalationStep`), which is how the ladder knows whether a step failed.
    */
   async planRecipientIn(
     tx: Tx,
-    input: { incidentId: string; userId: string; recipientId: string; channels: readonly Channel[]; stepOrder: number; skipReason?: string; now?: Date },
+    input: { incidentId: string; userId: string; recipientId: string; channels: readonly Channel[]; stepOrder: number; skipReason?: string; now?: Date; chain?: boolean },
   ): Promise<PlannedAttempt[]> {
     const now = input.now ?? new Date();
     const incident = await tx.emergencyIncident.findUniqueOrThrow({ where: { id: input.incidentId }, select: { userId: true, regionProfileId: true, mode: true } });
@@ -154,6 +157,7 @@ export class DispatchService {
       await this.queue.enqueueExpiry(tx, attemptId, ttlSeconds(channel));
       if (channel === 'push') await this.queue.enqueueReceipts(tx, attemptId, PUSH_RECEIPT_CHECK_SECONDS);
       planned.push({ attemptId, recipientId: input.recipientId, channel, outcome: 'queued' });
+      if (input.chain) break; // the rest of the chain waits for this one
     }
     if (planned.some(p => p.outcome === 'capped')) this.logger.warn(`daily cap reached for a plan (incident ${input.incidentId}); the user must be told`);
     return planned;

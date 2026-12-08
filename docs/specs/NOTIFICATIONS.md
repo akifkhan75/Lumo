@@ -155,7 +155,7 @@ device.
 **Silent push is `UNKNOWN`, not `EXPIRED`** (owner's decision). A handset that is off, or an app that is backgrounded
 and cannot post a receipt (iOS needs the 1.16 extension), looks exactly like one that never got the message, so the
 honest state is "unconfirmed", the same as an SMS with no receipt. The rollup counts it as reached-but-unconfirmed,
-not "couldn't reach"; **escalation and fallback (1.9, 2.4) still advance by their own timeouts**, so a silent push
+not "couldn't reach"; **escalation and fallback (1.9, 2.3) still advance by their own timeouts**, so a silent push
 never blocks the next channel. The push TTL is 20 minutes so the 15-minute receipt check can run first.
 
 **A late acknowledgement is accepted from `UNKNOWN`** (where a person can acknowledge): "I'm responding" an hour

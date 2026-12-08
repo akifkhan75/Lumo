@@ -60,7 +60,7 @@ Lumo — Your Light in the Dark.
 
 [Requirements Audit](audit/REQUIREMENTS_AUDIT.md) ·
 [Technical Audit](audit/TECHNICAL_AUDIT.md) · [Features](audit/FEATURES.md) ·
-[Known Issues](audit/KNOWN_ISSUES.md) · ★ [Edge Cases](audit/EDGE_CASES.md)
+[Known Issues](audit/KNOWN_ISSUES.md) · ★ [Edge Cases](audit/EDGE_CASES.md) · [Phase 1 exit plan](audit/PHASE1_EXIT.md) · [External setup still to do](engineering/EXTERNAL_SETUP.md)
 
 ## Go to market
 

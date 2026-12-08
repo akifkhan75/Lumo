@@ -3,7 +3,7 @@ import { CHANNEL_CAPABILITIES, type AttemptEvent } from '@lumo/safety-domain';
 import { PrismaService } from '../prisma/prisma.service';
 import { TrustedContactsService } from '../trusted-contacts/trusted-contacts.service';
 import { LedgerService, type Step } from './ledger.service';
-import { alertBody, pushBody, resolvedBody, voiceScript, type AlertKind, type AlertLocation } from './message-templates';
+import { alertBody, pushBody, resolvedBody, voiceScript, type AlertKind, type AlertLocation, type QuietFact } from './message-templates';
 import { NotificationQueue } from './queue';
 import { SMS_PROVIDER, type SmsProvider } from './sms/sms-provider';
 import { VOICE_PROVIDER, type VoiceProvider } from './voice/voice-provider';
@@ -54,7 +54,7 @@ export class SendWorker implements OnModuleInit {
     }
 
     // The practice boundary, before anything else can lead to a provider: a rehearsal is never sent (docs/specs/PRACTICE_MODE.md).
-    const incident = await this.prisma.emergencyIncident.findUnique({ where: { id: attempt.incidentId }, select: { triggerType: true, mode: true, lateBySeconds: true } });
+    const incident = await this.prisma.emergencyIncident.findUnique({ where: { id: attempt.incidentId }, select: { triggerType: true, mode: true, lateBySeconds: true, sessionId: true, isDuress: true } });
     if (incident?.mode === 'practice') {
       this.ledger.counters.set('send.practice_refused', (this.ledger.counters.get('send.practice_refused') ?? 0) + 1);
       return void (await this.skip(attemptId, 'PRACTICE_MODE', now));
@@ -80,6 +80,7 @@ export class SendWorker implements OnModuleInit {
     const name = owner?.fullName ?? 'Someone';
     const resolved = attempt.purpose === 'RESOLVED';
     const kind: AlertKind = incident?.triggerType === 'missed_check_in' ? 'missed_check_in' : 'sos';
+    const quiet = kind === 'missed_check_in' && incident?.sessionId ? await this.quietFact(incident.sessionId) : null;
     // A position goes into a message only if the user allows it, and only for an alert (not for "it ended").
     const location = !resolved && owner?.shareLocationOnSos ? await this.latestLocation(attempt.incidentId) : null;
 
@@ -90,12 +91,12 @@ export class SendWorker implements OnModuleInit {
     });
     if (claimed.count !== 1) return;
 
-    if (attempt.channel === 'push') return this.sendPush(attemptId, tokens.map(t => t.pushToken), name, resolved, kind, now, incident?.lateBySeconds ?? 0);
+    if (attempt.channel === 'push') return this.sendPush(attemptId, tokens.map(t => t.pushToken), name, resolved, kind, now, incident?.lateBySeconds ?? 0, quiet, Boolean(incident?.isDuress));
 
     const outcome =
       attempt.channel === 'sms'
-        ? await this.sms.send({ to: contact.phone, body: resolved ? resolvedBody(name) : alertBody(name, location, now.getTime(), kind, incident?.lateBySeconds ?? 0), attemptId })
-        : await this.voice.call({ to: contact.phone, script: voiceScript(name, kind, incident?.lateBySeconds ?? 0), attemptId });
+        ? await this.sms.send({ to: contact.phone, body: resolved ? resolvedBody(name) : alertBody(name, location, now.getTime(), kind, incident?.lateBySeconds ?? 0, quiet, Boolean(incident?.isDuress)), attemptId })
+        : await this.voice.call({ to: contact.phone, script: voiceScript(name, kind, incident?.lateBySeconds ?? 0, quiet, Boolean(incident?.isDuress)), attemptId });
 
     if (outcome.kind === 'accepted') {
       await this.ledger.apply(
@@ -118,8 +119,14 @@ export class SendWorker implements OnModuleInit {
     return s ? { latitude: s.latitude, longitude: s.longitude, accuracyM: s.accuracyM, capturedAt: s.capturedAt.getTime() } : null;
   }
 
-  private async sendPush(attemptId: string, tokens: string[], name: string, resolved: boolean, kind: AlertKind, now: Date, lateBySeconds = 0): Promise<void> {
-    const outcome = await this.push.send({ tokens, title: resolved ? 'Lumo' : 'Lumo alert', body: resolved ? resolvedBody(name) : pushBody(name, kind, lateBySeconds), attemptId });
+  /** Present only when the watchdog brought this journey's check-in forward: what the server last heard, and the battery then. Else null. */
+  private async quietFact(sessionId: string): Promise<QuietFact | null> {
+    const s = await this.prisma.safetySession.findUnique({ where: { id: sessionId }, select: { quietAdvancedAt: true, lastHeardAt: true, lastBatteryPct: true } });
+    return s?.quietAdvancedAt && s.lastHeardAt && s.lastBatteryPct !== null ? { heardAt: s.lastHeardAt.getTime(), batteryPct: s.lastBatteryPct } : null;
+  }
+
+  private async sendPush(attemptId: string, tokens: string[], name: string, resolved: boolean, kind: AlertKind, now: Date, lateBySeconds = 0, quiet: QuietFact | null = null, duress = false): Promise<void> {
+    const outcome = await this.push.send({ tokens, title: resolved ? 'Lumo' : 'Lumo alert', body: resolved ? resolvedBody(name) : pushBody(name, kind, lateBySeconds, quiet, duress), attemptId });
     // A token the service says is dead stops receiving anything.
     for (const dead of outcome.kind === 'ambiguous' ? [] : outcome.deadTokens) await this.devices.revokeToken(dead, now);
 

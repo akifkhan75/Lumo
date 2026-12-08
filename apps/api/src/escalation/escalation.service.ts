@@ -33,6 +33,11 @@ export type Tx = Prisma.TransactionClient;
 type StoredPolicy = Prisma.EscalationPolicyGetPayload<object>;
 
 const FAILED_STATES = new Set(['FAILED', 'EXPIRED']);
+/** A contact's channels are a chain (push, then SMS) only for a missed check-in. An SOS fires every channel at once: never wait on a push that may be silent (RES-5). */
+export const usesFallbackChain = (triggerType: string): boolean => triggerType === 'missed_check_in';
+/** How long the first channel may stay unconfirmed before the next is tried. A channel that FAILS moves on at once. */
+export const FALLBACK_AFTER_SECONDS = 60;
+const REACHED_STATES = new Set(['DELIVERED', 'ACKNOWLEDGED']);
 /** How many of the person's first contacts a derived (no stored plan) SOS alerts at once. */
 export const FIRST_STEP_TOGETHER = 2;
 
@@ -132,14 +137,17 @@ export class EscalationService {
   }
 
   /** Carry out what the evaluator decided. */
-  private async execute(tx: Tx, inc: { id: string; userId: string }, policy: EscalationPolicy, decisions: readonly Decision[], now: Date): Promise<{ dispatched: number }> {
+  private async execute(tx: Tx, inc: { id: string; userId: string; triggerType: string }, policy: EscalationPolicy, decisions: readonly Decision[], now: Date): Promise<{ dispatched: number }> {
     const { reasons } = await this.directory(tx, inc.userId);
     let dispatched = 0;
+    const chain = usesFallbackChain(inc.triggerType);
+    const chained = new Set<number>();
     for (const d of decisions) {
       switch (d.type) {
         case 'DISPATCH':
           dispatched += 1;
-          await this.dispatch.planRecipientIn(tx, { incidentId: inc.id, userId: inc.userId, recipientId: d.recipientId, channels: d.channels, stepOrder: d.stepOrder, now });
+          await this.dispatch.planRecipientIn(tx, { incidentId: inc.id, userId: inc.userId, recipientId: d.recipientId, channels: d.channels, stepOrder: d.stepOrder, now, chain });
+          if (chain && d.channels.length > 1) chained.add(d.stepOrder);
           break;
         case 'SKIP': {
           if (d.reason === 'ALREADY_CONTACTED') break; // they already have attempts
@@ -158,6 +166,8 @@ export class EscalationService {
           break; // HALT, RESUME, ACK_RECORDED, PROMPT_EMERGENCY_NUMBER, EXHAUSTED: carried by the ladder state and the rollup
       }
     }
+    // The chain's pause: check the step again once the first channel has had its chance (a failure moves on sooner, via settleFailedSteps).
+    for (const stepOrder of chained) await this.queue.enqueueFallback(tx, inc.id, stepOrder, FALLBACK_AFTER_SECONDS, 1);
     return { dispatched };
   }
 
@@ -184,11 +194,56 @@ export class EscalationService {
       const policy = inc.policySnapshot as unknown as EscalationPolicy | null;
       if (!state || !policy || state.phase !== 'RUNNING') return;
       const step = policy.steps[state.stepIndex];
+      // A contact whose first channel failed still has the rest of their chain: try it BEFORE deciding the step has failed.
+      if ((await this.advanceChains(tx, inc, step, now, false)) > 0) continue;
       const attempts = await tx.notificationAttempt.findMany({ where: { incidentId, purpose: 'ALERT', escalationStep: step.order }, select: { state: true } });
       if (attempts.length === 0 || !attempts.every(a => FAILED_STATES.has(a.state))) return;
       const out = await this.run(tx, inc, { type: 'STEP_ALL_FAILED', stepOrder: step.order }, now);
       if (!out.ok) return;
     }
+  }
+
+  /**
+   * The chain (RES-5): for each contact in the step in flight, plan the next channel they have not been tried on, when everything tried so far has
+   * FAILED (at once), or has stayed unconfirmed for the pause (`timeBased`). Nobody who was reached (delivered or acknowledged) gets another channel. Every
+   * channel is its own attempt, its own ledger row; nothing is overwritten. Returns how many contacts moved to a next channel.
+   */
+  private async advanceChains(tx: Tx, inc: { id: string; userId: string; triggerType: string }, step: EscalationPolicy['steps'][number], now: Date, timeBased: boolean): Promise<number> {
+    if (!usesFallbackChain(inc.triggerType) || step.channels.length < 2) return 0;
+    let moved = 0;
+    let more = false;
+    for (const r of step.recipients) {
+      if (r.kind !== 'contact') continue;
+      const attempts = await tx.notificationAttempt.findMany({ where: { incidentId: inc.id, purpose: 'ALERT', escalationStep: step.order, recipientId: r.id }, select: { channel: true, state: true, queuedAt: true } });
+      if (attempts.length === 0) continue; // never dispatched to (skipped for the whole step): nothing to continue
+      const tried = new Set<string>(attempts.map(a => a.channel));
+      const remaining = step.channels.filter(c => !tried.has(c));
+      if (remaining.length === 0 || attempts.some(a => REACHED_STATES.has(a.state))) continue;
+      const lastQueued = Math.max(...attempts.map(a => a.queuedAt.getTime()));
+      const paused = timeBased && now.getTime() - lastQueued >= (FALLBACK_AFTER_SECONDS - 1) * 1000;
+      if (!(attempts.every(a => FAILED_STATES.has(a.state)) || paused)) { more = true; continue; }
+      await this.dispatch.planRecipientIn(tx, { incidentId: inc.id, userId: inc.userId, recipientId: r.id, channels: remaining, stepOrder: step.order, now, chain: true });
+      moved += 1;
+      const after = new Set([...tried, ...(await tx.notificationAttempt.findMany({ where: { incidentId: inc.id, purpose: 'ALERT', escalationStep: step.order, recipientId: r.id }, select: { channel: true } })).map(a => a.channel)]);
+      if (step.channels.some(c => !after.has(c))) more = true;
+    }
+    if (moved > 0 && more) await this.queue.enqueueFallback(tx, inc.id, step.order, FALLBACK_AFTER_SECONDS, Math.floor(now.getTime() / 1000));
+    return moved;
+  }
+
+  /** The chain's pause has passed (a queue job): try the next channel for whoever has not been reached. Stale, early and repeated jobs change nothing. */
+  async fallback(incidentId: string, stepOrder: number, now: Date = new Date()): Promise<void> {
+    await this.prisma.$transaction(async tx => {
+      const inc = await this.load(tx, incidentId);
+      if (!inc || inc.state === 'CLOSED' || inc.state === 'CANCELLED') return;
+      const state = inc.ladder as unknown as LadderState | null;
+      const policy = inc.policySnapshot as unknown as EscalationPolicy | null;
+      if (!state || !policy || state.phase !== 'RUNNING') return; // acknowledged or finished: no new channel
+      const step = policy.steps[state.stepIndex];
+      if (!step || step.order !== stepOrder) return; // the ladder has moved on
+      if ((await this.advanceChains(tx, inc, step, now, true)) > 0) await this.settleFailedSteps(tx, incidentId, now);
+    });
+    for (const l of this.afterAdvance) await l(incidentId, now).catch(() => undefined);
   }
 
   // ---------------------------------------------------------------- the entry points
@@ -238,6 +293,11 @@ export class EscalationService {
     await this.prisma.$transaction(async tx => {
       const inc = await this.load(tx, incidentId);
       if (!inc || inc.state === 'CLOSED' || inc.state === 'CANCELLED') return;
+      // Backstop for a lost fallback job: before the step is given up on, the contacts in it get the rest of their chain.
+      const state = inc.ladder as unknown as LadderState | null;
+      const policy = inc.policySnapshot as unknown as EscalationPolicy | null;
+      const step = state && policy && state.phase === 'RUNNING' ? policy.steps[state.stepIndex] : undefined;
+      if (step && step.order === stepOrder) await this.advanceChains(tx, inc, step, now, true);
       const out = await this.run(tx, inc, { type: 'STEP_TIMEOUT', stepOrder }, now);
       if (out.ok) await this.settleFailedSteps(tx, incidentId, now);
     });

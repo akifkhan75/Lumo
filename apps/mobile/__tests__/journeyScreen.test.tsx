@@ -287,3 +287,35 @@ describe('the position, in plain view', () => {
     expect(api.postJourneyLocation).not.toHaveBeenCalled();
   });
 });
+
+describe('the phone-went-quiet check (RES-15) on the running screen', () => {
+  const withFlag = (on: boolean) => {
+    const tokenStorage = require('../services/tokenStorage');
+    jest.spyOn(tokenStorage, 'loadFlagCache').mockResolvedValue({ battery_watchdog: on });
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  it('says what will happen, and that Lumo only hears while the app is open, when the server has it on and positions are being saved', async () => {
+    withFlag(true);
+    (Location.getForegroundPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true });
+    await open(journey());
+    await flush(); await flush();
+    expect(text()).toContain("ask if you're OK a little early");
+    expect(text()).toContain('Lumo only hears from your phone while the app is open');
+  });
+
+  it('says it is OFF when positions are not being saved, rather than leave the person thinking it is watching', async () => {
+    withFlag(true);
+    await open(journey({ shareLocation: false }));
+    await flush(); await flush();
+    expect(text()).toContain('The early check for a very low battery is off');
+    expect(text()).not.toContain("ask if you're OK a little early");
+  });
+
+  it('says nothing about it when the server has it off (the default)', async () => {
+    withFlag(false);
+    await open(journey());
+    await flush(); await flush();
+    expect(text()).not.toMatch(/very low battery|a little early/);
+  });
+});

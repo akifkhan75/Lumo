@@ -19,12 +19,12 @@ background task: see Limits). A person who is offline and whose app is killed is
 
 ## The four-part contract
 
-| Part              | Offline SOS                                                                                                                                                 |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Owner             | The device until the server has the incident; the server after.                                                                                             |
-| Platform          | Android and iOS, foreground. Background send is not offered.                                                                                                |
-| Failure path      | Offline · API down but network up · request lost mid-flight · app killed · token expired · clock wrong · cancelled while offline. Each below.               |
-| Completion        | An incident the server holds with the **same idempotency key**, and its ledger. Until that exists the screen says "not sent", never "queued for delivery". |
+| Part         | Offline SOS                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner        | The device until the server has the incident; the server after.                                                                                            |
+| Platform     | Android and iOS, foreground. Background send is not offered.                                                                                               |
+| Failure path | Offline · API down but network up · request lost mid-flight · app killed · token expired · clock wrong · cancelled while offline. Each below.              |
+| Completion   | An incident the server holds with the **same idempotency key**, and its ledger. Until that exists the screen says "not sent", never "queued for delivery". |
 
 ## The press (device)
 
@@ -85,7 +85,7 @@ Idempotency key first; the server's state wins; an illegal-on-arrival event is l
 
 - **No background send.** No background-task module is installed, iOS limits background work, and a dead or off phone sends nothing.
   Only the dialler, and the reminder notification, work with the app killed.
-- **No siren or strobe** (RES-19, Phase 2).
+- **No siren or strobe** in the SOS flow itself. The loud alarm (RES-19) is a separate screen, offered next to the dialler: [`ALARM.md`](ALARM.md).
 - **Journey check-ins and positions are not queued by this slice** (KI-57, KI-107): a journey's deadline is the server's, and an
   offline phone simply stops saving positions, as today.
 - The text fallback depends on a SIM and credit, and is one tap by the person, never silent.

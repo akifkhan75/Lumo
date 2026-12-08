@@ -43,7 +43,8 @@ would be worse.
 - `POST /incidents/:id/cancel` — countdown window only
 - `GET /incidents/:id` — incident + per-channel ledger
 - `GET /incidents` — the caller's history, newest first; real only unless `mode=practice` (login only)
-- `GET /incidents/:id/timeline` — every event and attempt in order; `?format=csv|json` downloads it, audited (login only; PRO-9)
+- `GET /incidents/:id/timeline` — every event and attempt in order; viewing only (login only; PRO-9)
+- `POST /incidents/:id/export` — `{ format: csv|json, password }`; downloads the timeline, password re-checked by the server, audited (login + password; KI-139)
 - `GET /incidents/:id/export` — timeline, ledger, **hashes and evidence** (REC-1, Phase 2)
 
 ### Sessions and journeys

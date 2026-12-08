@@ -183,7 +183,7 @@ describe('cancelling while offline', () => {
     await act(async () => { control('Cancel the alert. Nothing has been sent').props.onPress(); });
     await flush();
     expect(order).toEqual(['wrote-cancelled', 'cancel-by-key']);
-    expect(api.cancelSosByKey).toHaveBeenCalledWith(api.raiseSos.mock.calls[0][0]);
+    expect(api.cancelSosByKey).toHaveBeenCalledWith(api.raiseSos.mock.calls[0][0], false);
     expect(text()).toContain('Cancelled');
     await flush(60_000);
     expect(api.raiseSos).toHaveBeenCalledTimes(1); // no retry sends it after it was cancelled
@@ -236,7 +236,7 @@ describe('cancelling while offline', () => {
     await press();
     await act(async () => { control('Cancel the alert. Nothing has been sent yet').props.onPress(); });
     await flush();
-    expect(api.cancelIncident).toHaveBeenCalledWith('inc-1');
+    expect(api.cancelIncident).toHaveBeenCalledWith('inc-1', false);
     expect(api.cancelSosByKey).not.toHaveBeenCalled();
   });
 });
@@ -260,7 +260,7 @@ describe('the app was closed and reopened', () => {
     api.loadActiveSos.mockResolvedValue({ key: 'sos-saved-2', startedAt: now() - 60_000, trigger: 'manual', cancelled: true } as never);
     api.cancelSosByKey.mockResolvedValue(inc('CANCELLED'));
     await open({ resume: true });
-    expect(api.cancelSosByKey).toHaveBeenCalledWith('sos-saved-2');
+    expect(api.cancelSosByKey).toHaveBeenCalledWith('sos-saved-2', false);
     expect(api.raiseSos).not.toHaveBeenCalled();
     expect(text()).toContain('Cancelled');
   });

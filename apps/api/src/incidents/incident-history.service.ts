@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { INCIDENT_TERMINAL, rollupIncident, type AttemptState, type Channel } from '@lumo/safety-domain';
+import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -38,7 +39,7 @@ export interface IncidentSummary {
 
 export interface TimelineEntry {
   readonly at: string;
-  readonly kind: 'incident' | 'attempt';
+  readonly kind: 'incident' | 'attempt' | 'session';
   readonly event: string;
   readonly from: string | null;
   readonly to: string;
@@ -74,9 +75,12 @@ export class IncidentHistoryService {
   constructor(private readonly prisma: PrismaService) {}
 
   private summarise(
-    inc: { id: string; mode: 'real' | 'practice'; state: string; triggerType: string; triggeredAt: Date; createdAt: Date; lateBySeconds: number; locationAvailable: boolean; resolvedAt: Date | null; closedAt: Date | null },
-    attempts: readonly { recipientId: string; channel: Channel; state: AttemptState }[],
+    incident: { id: string; mode: 'real' | 'practice'; state: string; triggerType: string; triggeredAt: Date; createdAt: Date; lateBySeconds: number; locationAvailable: boolean; resolvedAt: Date | null; closedAt: Date | null; isDuress?: boolean },
+    realAttempts: readonly { recipientId: string; channel: Channel; state: AttemptState }[],
   ): IncidentSummary {
+    // A duress incident is shown to its owner as the cancelled incident they saw on their screen: nothing tried, nothing reached (docs/specs/DURESS.md).
+    const inc = incident.isDuress ? { ...incident, state: 'CANCELLED', resolvedAt: null, closedAt: null } : incident;
+    const attempts = incident.isDuress ? [] : realAttempts;
     const roll = rollupIncident(attempts);
     const tried = new Set(attempts.map(a => a.recipientId)).size;
     return {
@@ -120,10 +124,14 @@ export class IncidentHistoryService {
   async timeline(userId: string, id: string): Promise<Timeline> {
     const inc = await this.prisma.emergencyIncident.findFirst({ where: { id, userId } });
     if (!inc) throw new NotFoundException();
-    const events = await this.prisma.incidentEvent.findMany({ where: { incidentId: id }, orderBy: { seq: 'asc' } });
+    const stored = await this.prisma.incidentEvent.findMany({ where: { incidentId: id }, orderBy: { seq: 'asc' } });
+    // A duress incident reads as the cancelled one its owner saw: its creation, then a cancel, and nothing after (docs/specs/DURESS.md). The rest is not theirs to read.
+    const events = inc.isDuress
+      ? stored.flatMap(e => (e.event === 'CREATED' ? [e] : e.event === 'DURESS_CANCEL' ? [{ ...e, event: 'CANCEL', fromState: 'CREATED' as const, toState: 'CANCELLED' as const, actor: 'user' as const }] : []))
+      : stored;
     const practice = inc.mode === 'practice';
 
-    const attempts = practice
+    const attempts = inc.isDuress ? [] : practice
       ? (await this.prisma.practiceAttempt.findMany({ where: { incidentId: id }, orderBy: [{ queuedAt: 'asc' }, { id: 'asc' }] })).map(a => ({
           id: a.id, recipientId: a.recipientId, channel: a.channel as Channel, purpose: 'ALERT', state: a.state as AttemptState,
           events: [
@@ -150,6 +158,27 @@ export class IncidentHistoryService {
       recipient: names.get(a.recipientId) ?? 'A contact who was removed', channel: a.channel, purpose: a.purpose, simulated: practice,
       _order: 100_000 + ai * 100 + ei,
     })));
+    // The journey this alert came out of, if it came out of one (KI-138): its own steps (check-in due, no answer, grace) so the person can see
+    // WHY an alert went. Positions are NOT here: a coordinate never enters a timeline, so they are one line that says how many were shared and
+    // how precise the last was. A rehearsal has no journey.
+    if (!practice && inc.sessionId) {
+      const until = inc.closedAt ?? new Date();
+      const sessionEvents = await this.prisma.sessionEvent.findMany({ where: { sessionId: inc.sessionId, occurredAt: { lte: until } }, orderBy: { seq: 'asc' } });
+      sessionEvents.forEach((e, i) => entries.push({
+        at: e.occurredAt.toISOString(), kind: 'session', event: e.event, from: e.fromState, to: e.toState, actor: e.actor, reason: e.reason,
+        recipient: null, channel: null, purpose: null, simulated: false, _order: 50_000 + i,
+      }));
+      const where = { sessionId: inc.sessionId, capturedAt: { lte: until } };
+      const [count, last] = await Promise.all([
+        this.prisma.locationSnapshot.count({ where }),
+        this.prisma.locationSnapshot.findFirst({ where, orderBy: { capturedAt: 'desc' }, select: { capturedAt: true, accuracyM: true } }),
+      ]);
+      if (last) entries.push({
+        at: last.capturedAt.toISOString(), kind: 'session', event: 'POSITIONS_SHARED', from: null, to: 'POSITIONS', actor: null,
+        reason: `${count} shared; the last within about ${Math.max(5, Math.round(last.accuracyM / 5) * 5)} m`,
+        recipient: null, channel: null, purpose: null, simulated: false, _order: 60_000,
+      });
+    }
     // By when it happened; where two things share a moment, the incident's own step first, then attempts in the order they were made.
     entries.sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : x._order - y._order));
 
@@ -157,6 +186,18 @@ export class IncidentHistoryService {
       incident: this.summarise(inc, attempts.filter(a => a.purpose === 'ALERT')),
       entries: entries.map(({ _order, ...e }) => e),
     };
+  }
+
+  /** Re-checks the account password for an export (KI-139). False for a wrong password and for an account that cannot be found: one answer. */
+  async confirmPassword(userId: string, password: string): Promise<boolean> {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+    if (!u) return false;
+    try { return await argon2.verify(u.passwordHash, password); } catch { return false; }
+  }
+
+  /** A refused export is on the owner's audit trail too: someone with the phone tried (T1). The password is never recorded. */
+  async recordExportRefused(userId: string, incidentId: string): Promise<void> {
+    await this.prisma.auditLog.create({ data: { actorId: userId, action: 'incident.timeline_export_refused', subjectType: 'EmergencyIncident', subjectId: incidentId, metadata: {} } });
   }
 
   async recordExport(userId: string, incidentId: string, format: 'json' | 'csv'): Promise<void> {

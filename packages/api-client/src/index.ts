@@ -1,4 +1,4 @@
-import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline } from '@lumo/types';
+import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, ContactInvite, Incident, RaiseSosInput, EmergencyToken, Journey, CreateJourneyInput, JourneyFix, JourneyLinkInfo, CreateJourneyLinkInput, CreatedJourneyLink, IncidentHistoryPage, IncidentTimeline, FeatureConfig, ProfileFieldName, ProfileSharing, ProfileAccessLog, SharedProfile } from '@lumo/types';
 
 export interface AuthResponse {
   user: PersonalInfo;
@@ -183,8 +183,12 @@ export class ApiClient {
    * Cancel a press by the key it was made with, for a device that cancelled while offline and cannot know whether its request arrived. If it
    * did, that incident is cancelled; if not, an already-cancelled incident is made under the key, so a late arrival sends nothing.
    */
-  async cancelSosByKey(key: string, bearer?: string | null): Promise<Incident> {
-    return this.send('/api/v1/sos/cancel', { method: 'POST', headers: this.getHeaders({ 'Idempotency-Key': key }, bearer) });
+  async cancelSosByKey(key: string, bearer?: string | null, duress = false): Promise<Incident> {
+    return this.send('/api/v1/sos/cancel', {
+      method: 'POST',
+      headers: this.getHeaders({ 'Idempotency-Key': key, ...(duress ? { 'Content-Type': 'application/json' } : {}) }, bearer),
+      ...(duress ? { body: JSON.stringify({ duress: true }) } : {}),
+    });
   }
 
   /** The person's own history (login only). Real incidents unless `mode` is `practice`, which returns rehearsals only. */
@@ -197,13 +201,31 @@ export class ApiClient {
     return this.send(`/api/v1/incidents${qs ? `?${qs}` : ''}`, { headers: this.getHeaders() });
   }
 
-  /** One incident's timeline. `forExport` asks the server for the download form, which it WRITES TO THE AUDIT LOG; plain viewing is not an export. */
-  async getIncidentTimeline(id: string, forExport = false): Promise<IncidentTimeline> {
-    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/timeline${forExport ? '?format=json' : ''}`, { headers: this.getHeaders() });
+  /** One incident's timeline, to look at. Viewing is not an export and is not audited. */
+  async getIncidentTimeline(id: string): Promise<IncidentTimeline> {
+    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/timeline`, { headers: this.getHeaders() });
   }
 
-  async cancelIncident(id: string, bearer?: string | null): Promise<Incident> {
-    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/cancel`, { method: 'POST', headers: this.getHeaders({}, bearer) });
+  /**
+   * The download form of a timeline (JSON). It needs the account password again, checked by the server, and WRITES TO THE AUDIT LOG. A wrong
+   * password is a 403, which is not a 401: it never ends the session.
+   */
+  async exportIncidentTimeline(id: string, password: string): Promise<IncidentTimeline> {
+    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/export`, { method: 'POST', headers: this.getHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ format: 'json', password }) });
+  }
+
+  /** `duress` is sent only when the person entered their duress code; the request and the answer look like any cancel (docs/specs/DURESS.md). */
+  async cancelIncident(id: string, bearer?: string | null, duress = false): Promise<Incident> {
+    return this.send(`/api/v1/incidents/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+      headers: this.getHeaders(duress ? { 'Content-Type': 'application/json' } : {}, bearer),
+      ...(duress ? { body: JSON.stringify({ duress: true }) } : {}),
+    });
+  }
+
+  /** Tell the server a cancel PIN is set or not (so its SOS countdown is long enough to type it). The PIN never goes. Needs the password again; a 403 changes nothing. */
+  async setCancelPinFlag(enabled: boolean, password: string): Promise<void> {
+    await this.sendNoBody('/api/v1/settings/cancel-pin', { method: 'POST', headers: this.getHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ enabled, password }) });
   }
 
   async resolveIncident(id: string, bearer?: string | null): Promise<Incident> {
@@ -274,12 +296,37 @@ export class ApiClient {
   }
 
   /** The device reports an alert it actually received, or the contact's "I'm responding". */
-  async postNotificationReceipt(attemptId: string, kind: 'delivered' | 'acknowledged'): Promise<{ recorded: boolean }> {
+  async postNotificationReceipt(attemptId: string, kind: 'delivered' | 'acknowledged'): Promise<{ recorded: boolean; incidentId?: string; duress?: boolean }> {
     return this.send(`/api/v1/notifications/${encodeURIComponent(attemptId)}/receipt`, {
       method: 'POST',
       headers: this.getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ kind }),
     });
+  }
+
+  // Emergency profile sharing (PRO-6). Login only. Each of these is a 404 until the market is switched on: callers treat `status === 404` as "this
+  // feature is not available", not as an error to show.
+  async getProfileSharing(): Promise<ProfileSharing> {
+    return this.send('/api/v1/profile/sharing', { headers: this.getHeaders() });
+  }
+
+  /** Replaces the set of fields one contact may read; an empty list means none. */
+  async setProfileSharing(contactId: string, fields: ProfileFieldName[]): Promise<ProfileSharing> {
+    return this.send(`/api/v1/profile/sharing/${encodeURIComponent(contactId)}`, { method: 'PUT', headers: this.getHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ fields }) });
+  }
+
+  /** Stop sharing with everyone at once. Nobody is told. */
+  async revokeAllProfileSharing(): Promise<void> {
+    await this.sendNoBody('/api/v1/profile/sharing', { method: 'DELETE', headers: this.getHeaders() });
+  }
+
+  async getProfileAccessLog(): Promise<ProfileAccessLog> {
+    return this.send('/api/v1/profile/access', { headers: this.getHeaders() });
+  }
+
+  /** A linked contact's read of the owner's shared fields. 404 for every reason it may not answer, including "nothing shared". */
+  async getSharedProfile(incidentId: string): Promise<SharedProfile> {
+    return this.send(`/api/v1/incidents/${encodeURIComponent(incidentId)}/profile`, { headers: this.getHeaders() });
   }
 
   async mintEmergencyToken(deviceKey: string): Promise<EmergencyToken> {
@@ -288,6 +335,11 @@ export class ApiClient {
       headers: this.getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ deviceKey }),
     });
+  }
+
+  /** Which features the server has switched on for this install. Public: it works signed out. A failure is for the caller to keep its last answer. */
+  async getFeatureConfig(installId: string): Promise<FeatureConfig> {
+    return this.send(`/api/v1/config?installId=${encodeURIComponent(installId)}`);
   }
 
   // Settings
@@ -302,13 +354,19 @@ export class ApiClient {
     });
   }
 
+  /** "My saved blood type and allergies are still right." Moves their dates; changes no value. */
+  async confirmMedical(): Promise<UserSettings> {
+    return this.send('/api/v1/settings/medical/confirm', { method: 'POST', headers: this.getHeaders() });
+  }
+
   async updateSettings(settings: UserSettings): Promise<UserSettings> {
     return this.send('/api/v1/settings', {
       method: 'PUT',
       headers: this.getHeaders({ 'Content-Type': 'application/json' }),
-      // consentStatus is read-only and set by the server; never send it back.
+      // consentStatus and medicalEnteredAt are read-only and set by the server; never send them back.
       body: JSON.stringify({
         ...settings,
+        medicalEnteredAt: undefined,
         trustedContacts: settings.trustedContacts?.map(({ consentStatus: _status, ...contact }) => contact),
       }),
     });

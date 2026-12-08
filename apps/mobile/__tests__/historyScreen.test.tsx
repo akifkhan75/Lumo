@@ -102,6 +102,20 @@ describe('a timeline', () => {
     expect(text()).toContain('never includes a position or a phone number');
   });
 
+  it('shows the journey it came from in words, and the positions as one line with no coordinate (KI-138)', async () => {
+    api.getIncidentTimeline.mockResolvedValue(tl({}, [
+      entry({ kind: 'session', event: 'START', from: 'CREATED', to: 'ACTIVE', actor: 'user', recipient: null, channel: null, purpose: null }),
+      entry({ kind: 'session', event: 'POSITIONS_SHARED', from: null, to: 'POSITIONS', reason: '12 shared; the last within about 10 m', recipient: null, channel: null, purpose: null }),
+      entry({ kind: 'session', event: 'CHECK_IN_DEADLINE_REACHED', from: 'ACTIVE', to: 'CHECK_IN_DUE', actor: 'system', recipient: null, channel: null, purpose: null }),
+      entry({ kind: 'session', event: 'NO_RESPONSE', from: 'CHECK_IN_DUE', to: 'GRACE', actor: 'system', recipient: null, channel: null, purpose: null }),
+    ]));
+    await show(<IncidentTimelineScreen />, { id: 'i1' });
+    expect(text()).toContain('Journey started');
+    expect(text()).toContain('Position shared with your contacts (12 shared; the last within about 10 m)');
+    expect(text()).toContain('A check-in was due');
+    expect(text()).toContain('No answer; Lumo waited a little longer');
+  });
+
   it('a rehearsal has the banner and says nobody was contacted', async () => {
     api.getIncidentTimeline.mockResolvedValue(tl({ mode: 'practice' }, [entry({ simulated: true })]));
     await show(<IncidentTimelineScreen />, { id: 'p1' });
@@ -109,26 +123,49 @@ describe('a timeline', () => {
     expect(text()).toContain('(practice)');
   });
 
-  it('sharing asks the server for the AUDITED export, shares its words, and says Lumo sent nothing', async () => {
+  it('sharing asks for the password first, then the AUDITED export, shares its words, and says Lumo sent nothing', async () => {
     api.getIncidentTimeline.mockResolvedValue(tl());
+    api.exportIncidentTimeline.mockResolvedValue(tl());
     const spy = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     await show(<IncidentTimelineScreen />, { id: 'i1' });
     await act(async () => { control(/^Share this timeline/).props.onPress(); });
+    expect(api.exportIncidentTimeline).not.toHaveBeenCalled(); // a tap alone exports nothing
+    expect(spy).not.toHaveBeenCalled();
+    await act(async () => { tree.root.findByProps({ accessibilityLabel: 'Your Lumo password' }).props.onChangeText('pw-1'); });
+    await act(async () => { control(/^Confirm and share/).props.onPress(); });
     await flush();
-    expect(api.getIncidentTimeline).toHaveBeenLastCalledWith('i1', true);
+    expect(api.exportIncidentTimeline).toHaveBeenCalledWith('i1', 'pw-1');
     expect((spy.mock.calls[0][0] as { message: string }).message).toContain('Text to Maya');
     expect(text()).toContain('Lumo does not send it anywhere');
     spy.mockRestore();
   });
 
-  it('if the export cannot be prepared, shares nothing and says so', async () => {
-    api.getIncidentTimeline.mockResolvedValueOnce(tl()).mockRejectedValueOnce(new ApiError('x', 'network'));
+  it('a wrong password shares nothing and says it was the password', async () => {
+    api.getIncidentTimeline.mockResolvedValue(tl());
+    api.exportIncidentTimeline.mockRejectedValue(new ApiError('That password is not right.', 'http', 403));
     const spy = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     await show(<IncidentTimelineScreen />, { id: 'i1' });
     await act(async () => { control(/^Share this timeline/).props.onPress(); });
+    await act(async () => { tree.root.findByProps({ accessibilityLabel: 'Your Lumo password' }).props.onChangeText('nope'); });
+    await act(async () => { control(/^Confirm and share/).props.onPress(); });
+    await flush();
+    expect(spy).not.toHaveBeenCalled();
+    expect(text()).toContain("That password isn't right. Nothing was shared.");
+    spy.mockRestore();
+  });
+
+  it('if the export cannot be prepared (no connection), shares nothing and does not blame the password', async () => {
+    api.getIncidentTimeline.mockResolvedValue(tl());
+    api.exportIncidentTimeline.mockRejectedValue(new ApiError('x', 'network'));
+    const spy = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    await show(<IncidentTimelineScreen />, { id: 'i1' });
+    await act(async () => { control(/^Share this timeline/).props.onPress(); });
+    await act(async () => { tree.root.findByProps({ accessibilityLabel: 'Your Lumo password' }).props.onChangeText('pw'); });
+    await act(async () => { control(/^Confirm and share/).props.onPress(); });
     await flush();
     expect(spy).not.toHaveBeenCalled();
     expect(text()).toContain('Nothing was shared');
+    expect(text()).not.toContain("isn't right");
     spy.mockRestore();
   });
 

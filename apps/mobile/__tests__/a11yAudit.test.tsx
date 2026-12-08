@@ -11,6 +11,10 @@ import HistoryScreen from '../components/HistoryScreen';
 import IncidentTimelineScreen from '../components/IncidentTimelineScreen';
 import AuthScreen from '../components/auth/AuthScreen';
 import SettingsScreen from '../components/settings/SettingsModal';
+import ProfileSharingScreen from '../components/ProfileSharingScreen';
+import AlarmScreen from '../components/AlarmScreen';
+import CancelPinScreen from '../components/CancelPinScreen';
+import CancelPinPad from '../components/CancelPinPad';
 import AlertSettingsScreen from '../components/settings/AlertSettings';
 import ContactSettingsScreen from '../components/settings/ContactSettings';
 import * as apiService from '../services/apiService';
@@ -73,6 +77,11 @@ describe('the accessibility floor on the safety path (PLAT-2)', () => {
   const saved = { currentSettings: full, onSave: jest.fn(), onLogout: jest.fn() };
   it('a contact\'s alert: the "I\'m responding" control', async () => { await show(<ContactAlertScreen />, { attemptId: 'a1', title: 'Lumo alert', body: 'Sam asked Lumo to alert you.', responded: false }); report('Contact alert'); });
   it('settings', async () => { await show(<SettingsScreen />, saved); report('Settings'); });
+  it('settings, with the medical-details row where the feature exists', async () => { (api as any).getProfileSharing.mockResolvedValue({ sharing: [] }); await show(<SettingsScreen />, saved); report('Settings with profile sharing'); });
+  it('sharing medical details', async () => { (api as any).getProfileSharing.mockResolvedValue({ sharing: [{ contactId: 'c1', fields: ['bloodType'] }] }); (api as any).getProfileAccessLog.mockResolvedValue({ reads: [] }); await show(<ProfileSharingScreen />, { settings }); report('Profile sharing'); });
+  it('the cancel PIN setup', async () => { await show(<CancelPinScreen />, {}); report('Cancel PIN setup'); });
+  it('the cancel PIN pad', async () => { await show(<CancelPinPad onFirst={() => undefined} onSecond={() => undefined} onDismiss={() => undefined} />, {}); report('Cancel PIN pad'); });
+  it('the loud alarm', async () => { await show(<AlarmScreen />, {}); report('Alarm'); });
   it('settings: alerts, where the automatic triggers are switched', async () => { await show(<AlertSettingsScreen />, saved); report('Alert settings'); });
   it('settings: contacts', async () => { await show(<ContactSettingsScreen />, saved); report('Contact settings'); });
 
@@ -90,5 +99,6 @@ describe('the accessibility floor on the safety path (PLAT-2)', () => {
   const summary: any = { id: 'i1', mode: 'real', state: 'CLOSED', outcome: 'CLOSED', triggerType: 'manual', triggeredAt: T, createdAt: T, lateBySeconds: 0, locationAvailable: false, contactsTried: 2, contactsReached: 1, contactsFailed: 1, resolvedAt: null, closedAt: null };
   it('past alerts', async () => { (api as any).listIncidents.mockResolvedValue({ incidents: [summary], nextCursor: 'c' }); await show(<HistoryScreen />); report('History'); });
   it('a timeline', async () => { (api as any).getIncidentTimeline.mockResolvedValue({ incident: summary, entries: [{ at: T, kind: 'attempt', event: 'ATTEMPT_SENT', from: null, to: 'SENT', actor: null, reason: null, recipient: 'Maya', channel: 'sms', purpose: 'ALERT', simulated: false }] }); await show(<IncidentTimelineScreen />, { id: 'i1' }); report('Timeline'); });
+  it('a timeline, asking for the password before sharing', async () => { (api as any).getIncidentTimeline.mockResolvedValue({ incident: summary, entries: [] }); await show(<IncidentTimelineScreen />, { id: 'i1' }); await act(async () => { pressables(tree).find(n => /^Share this timeline/.test(String(n.props.accessibilityLabel)))!.props.onPress(); }); report('Timeline, password'); });
 });
 

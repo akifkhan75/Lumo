@@ -208,3 +208,41 @@ web deploy.
 
 Privacy constraint: **no coordinates and no contact details in logs or analytics
 events.** Aggregate counts only. See [SECURITY_AND_PRIVACY.md](SECURITY.md).
+
+## The pre-launch test environment (2026-12-08)
+
+Not production, and it says so: `NODE_ENV=development`, so the PK and US profiles (both `legalReviewStatus: pending`) are served as
+`internal-testing` and never as live. Production, with `NODE_ENV=production`, refuses to start with an unapproved market.
+
+| Part     | Where                                                                                                                    | Notes                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| API      | Railway project `lumo`, service `lumo-api`, built from `apps/api/Dockerfile` (`railway.json`, `RAILWAY_DOCKERFILE_PATH`) | `https://lumo-api-production-61c11825.up.railway.app`                 |
+| Database | Railway Postgres in the same project                                                                                     | `DATABASE_URL` is a reference to it                                   |
+| Web      | Vercel project `lumo-web`, root `apps/web`                                                                               | `https://lumo-web-three.vercel.app`; `LUMO_API_URL` points at the API |
+| Push     | Expo project `@akifkhan0375/lumo`                                                                                        | `EXPO_PUSH_ENABLED=true`, `EXPO_ACCESS_TOKEN` set on the API only     |
+
+Variables live on Railway and nowhere in the repo: `JWT_SECRET`, `DATA_ENCRYPTION_KEY` (**back it up: without it every stored phone number,
+blood type and allergy is unreadable**), `EXPO_ACCESS_TOKEN`, `PUBLIC_API_URL`, `ENABLED_REGIONS=PK,US`, `NODE_ENV=development`, `API_PORT=PORT=8080`.
+`PROFILE_SHARING_REGIONS` is deliberately unset: medical-details sharing is off.
+
+**Migrations are a deliberate step**, not a start command (the Dockerfile says why). Apply them from a machine, against the database's public
+address: `DATABASE_URL=<DATABASE_PUBLIC_URL from the Postgres service> pnpm --filter api exec prisma migrate deploy`. The first deploy applied all 18.
+
+**The web page must be public.** A contact with no app opens `/j/<token>` with no Vercel account. Vercel's _Deployment Protection_ (Vercel
+Authentication) is on by default for a new project and sends every visitor to a login page; it has to be switched off for this project
+(Project Settings, Deployment Protection). The token in the URL is the credential (T6), by design.
+
+Not yet true: the app does not know the web address (`EXPO_PUBLIC_WEB_URL`), the API has no Twilio, and there is no Android FCM or iOS APNs key.
+
+### Deploying a new API build to the test environment
+
+The Railway database has **no public address**, so migrations are applied from inside the running container, after the new image is up:
+
+1. `railway up --service lumo-api --detach` (builds `apps/api/Dockerfile`; wait for the deployment to be `SUCCESS`).
+2. `railway ssh --service lumo-api -- sh -c "cd /repo/apps/api && ./node_modules/.bin/prisma migrate deploy"` (the image carries the migrations folder and the Prisma CLI; this exact command was run on 2026-12-08). The new code runs against the old schema for the
+   minute between steps 1 and 2; the sweep that reads the new columns catches its own errors, and nothing else touches them until a request arrives.
+3. Check `GET /` is 200 and `GET /api/v1/config` lists the flags.
+4. A new build that changes the app's native modules needs a new dev client: `eas build --profile development --platform android` from `apps/mobile`.
+
+Milestones 2.0 to 2.5 add these migrations: `feature_flags`, `journey_watchdog`, `cancel_pin_flag`, plus `emergency_profile_sharing`, `profile_entered_at` from earlier.
+**Done 2026-12-08:** milestones 2.0 to 2.5 are on the Railway API, `feature_flags`, `journey_watchdog` and `cancel_pin_flag` applied. `battery_watchdog` is off by default and stays off until push is verified.

@@ -119,6 +119,8 @@ export interface RegionProfile {
       readonly audioDays: number;
       readonly videoDays: number;
       readonly incidentYears: number;
+      /** How long a PRACTICE run's record is kept. A rehearsal is not evidence and holds no real person's emergency, so it need not outlive its use. */
+      readonly practiceDays: number;
     };
     readonly erasureSlaDays: number;
   };

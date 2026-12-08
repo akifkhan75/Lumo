@@ -145,3 +145,7 @@ pnpm-debug.log*
 *.swp
 *.swo
 *~
+
+# Vercel
+.vercel
+.env*.local

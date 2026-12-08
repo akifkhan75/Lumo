@@ -64,7 +64,16 @@ describe('env', () => {
   describe('getPort', () => {
     it('defaults to 3005, matching .env.example and the mobile client', () => {
       delete process.env.API_PORT;
+      delete process.env.PORT;
       expect(getPort()).toBe(3005);
+    });
+
+    it('honours the PORT a host assigns, but API_PORT wins when both are set', () => {
+      delete process.env.API_PORT;
+      process.env.PORT = '8123';
+      expect(getPort()).toBe(8123);
+      process.env.API_PORT = '4000';
+      expect(getPort()).toBe(4000);
     });
 
     it('rejects a port that is not a number', () => {

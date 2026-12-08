@@ -926,25 +926,25 @@ describe('push: what the service and the device each tell us', () => {
 
   it('the linked contact’s device reports delivery: DELIVERED, by the device', async () => {
     const { c, id } = await sentPush('pr_dev');
-    expect((await postReceipt(c.claimer.token, id, 'delivered').expect(200)).body).toEqual({ recorded: true });
+    expect((await postReceipt(c.claimer.token, id, 'delivered').expect(200)).body).toMatchObject({ recorded: true });
     expect(await events(id)).toEqual(['QUEUED:PLANNED', 'SENT:PROVIDER_ACCEPTED', 'DELIVERED:DEVICE_RECEIPT']);
   });
 
   it('"I’m responding" acknowledges, and so does a LATE one after the ledger settled UNKNOWN', async () => {
     const { c, id } = await sentPush('pr_ack');
     await worker.expire(id);
-    expect((await postReceipt(c.claimer.token, id, 'acknowledged').expect(200)).body).toEqual({ recorded: true });
+    expect((await postReceipt(c.claimer.token, id, 'acknowledged').expect(200)).body).toMatchObject({ recorded: true });
     expect((await attempt(id)).state).toBe('ACKNOWLEDGED');
   });
 
   it('a late DELIVERED after UNKNOWN is not recorded (it adds nothing), and a duplicate is harmless', async () => {
     const { c, id } = await sentPush('pr_late');
     await worker.expire(id);
-    expect((await postReceipt(c.claimer.token, id, 'delivered').expect(200)).body).toEqual({ recorded: false });
+    expect((await postReceipt(c.claimer.token, id, 'delivered').expect(200)).body).toMatchObject({ recorded: false });
     expect((await attempt(id)).state).toBe('UNKNOWN');
     const d = await sentPush('pr_dup');
     await postReceipt(d.c.claimer.token, d.id, 'delivered').expect(200);
-    expect((await postReceipt(d.c.claimer.token, d.id, 'delivered').expect(200)).body).toEqual({ recorded: false });
+    expect((await postReceipt(d.c.claimer.token, d.id, 'delivered').expect(200)).body).toMatchObject({ recorded: false });
   });
 
   it('only the linked account may report; everything else is one 404', async () => {

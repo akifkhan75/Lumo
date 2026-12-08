@@ -273,12 +273,48 @@ describe('ApiClient', () => {
       await client.listIncidents();
       expect((global.fetch as any).mock.calls[1][0]).toBe(`${baseUrl}/api/v1/incidents`);
     });
-    it('viewing a timeline is not an export; asking for the download form is', async () => {
+    it('viewing a timeline is a plain GET; the export is a POST that carries the password', async () => {
       global.fetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ incident: {}, entries: [] }) });
       await client.getIncidentTimeline('i 1');
       expect((global.fetch as any).mock.calls[0][0]).toBe(`${baseUrl}/api/v1/incidents/i%201/timeline`);
-      await client.getIncidentTimeline('i1', true);
-      expect((global.fetch as any).mock.calls[1][0]).toBe(`${baseUrl}/api/v1/incidents/i1/timeline?format=json`);
+      expect((global.fetch as any).mock.calls[0][1].method).toBeUndefined();
+      await client.exportIncidentTimeline('i1', 'pw');
+      const [url, init] = (global.fetch as any).mock.calls[1];
+      expect(url).toBe(`${baseUrl}/api/v1/incidents/i1/export`);
+      expect(init.method).toBe('POST');
+      expect(JSON.parse(init.body)).toEqual({ format: 'json', password: 'pw' });
+    });
+    it('a wrong export password is a 403, which does not look like an expired session', async () => {
+      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 403, json: () => Promise.resolve({ message: 'That password is not right. Nothing was exported.' }) });
+      await expect(client.exportIncidentTimeline('i1', 'x')).rejects.toMatchObject({ kind: 'http', status: 403, isUnauthorized: false });
+    });
+  });
+
+  describe('emergency profile sharing (PRO-6)', () => {
+    const ok = (body: unknown) => vi.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve(body) });
+    it('sets the whole set for one contact with a PUT, and reads the log, with the login', async () => {
+      global.fetch = ok({ sharing: [] });
+      client.setToken('login');
+      await client.setProfileSharing('c 1', ['bloodType']);
+      const [url, init] = (global.fetch as any).mock.calls[0];
+      expect(url).toBe(`${baseUrl}/api/v1/profile/sharing/c%201`);
+      expect(init.method).toBe('PUT');
+      expect(JSON.parse(init.body)).toEqual({ fields: ['bloodType'] });
+      expect(init.headers.Authorization).toBe('Bearer login');
+      await client.getProfileAccessLog();
+      expect((global.fetch as any).mock.calls[1][0]).toBe(`${baseUrl}/api/v1/profile/access`);
+    });
+    it('revokes everyone with a DELETE and expects no body', async () => {
+      global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 204, json: () => Promise.reject(new Error('no body')), text: () => Promise.resolve('') });
+      await client.revokeAllProfileSharing();
+      expect((global.fetch as any).mock.calls[0][1].method).toBe('DELETE');
+    });
+    it('a contact reads by incident id; the "off" and "may not" answers are the same 404', async () => {
+      global.fetch = ok({ from: 'A', fields: [], notVerified: true });
+      await client.getSharedProfile('i/1');
+      expect((global.fetch as any).mock.calls[0][0]).toBe(`${baseUrl}/api/v1/incidents/i%2F1/profile`);
+      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 404, json: () => Promise.resolve({ message: 'Not Found' }) });
+      await expect(client.getSharedProfile('i1')).rejects.toMatchObject({ kind: 'http', status: 404 });
     });
   });
 

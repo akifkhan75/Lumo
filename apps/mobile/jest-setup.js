@@ -102,3 +102,11 @@ jest.mock('expo-notifications', () => ({
 }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { extra: {} }, easConfig: undefined } }));
 jest.mock('expo-device', () => ({ isDevice: true }));
+
+// The shared emergency profile must not be screenshot (PRO-6). The hook is a native FLAG_SECURE on Android; nothing to do under test.
+jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }));
+
+// The alarm (RES-19): the player and keep-awake are native. The siren asset is a plain file.
+jest.mock('expo-audio', () => ({ setAudioModeAsync: jest.fn(async () => undefined), useAudioPlayer: jest.fn(() => ({ play: jest.fn(), pause: jest.fn(), seekTo: jest.fn(), loop: false, volume: 1 })), useAudioPlayerStatus: jest.fn(() => ({ playing: false })) }));
+jest.mock('expo-battery', () => ({ useBatteryLevel: jest.fn(() => -1), useBatteryState: jest.fn(() => 0) }));
+jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn(async () => undefined) }));

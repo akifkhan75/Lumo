@@ -15,6 +15,12 @@ model User {
   // bloodType and allergies are encrypted at rest (KI-26): see src/crypto.
   bloodType    String?
   allergies    String?
+  // Whether a cancel PIN is set on this person's phone. Only the SERVER-owned countdown length reads it (a person typing a PIN needs 10 s, not 3). Never in any
+  // response: it says nothing about the PIN, and nothing else in the app or the API may be derived from it.
+  cancelPinSet Boolean @default(false)
+  // When the person last CHANGED each value (null = unknown, e.g. entered before this was recorded). Shown to a contact with the value (PRO-6, rule 7).
+  bloodTypeEnteredAt DateTime?
+  allergiesEnteredAt DateTime?
 
   locationSharingEnabled   Boolean @default(true)
   shareLocationOnSos       Boolean @default(true)
@@ -33,6 +39,8 @@ model User {
   trustedContacts     TrustedContact[]
   // Contacts (of other users) that this account has claimed.
   contactLinks        TrustedContact[]     @relation("ContactLink")
+  profileShares       ProfileShare[]
+  profileAccesses     ProfileAccess[]      @relation("ProfileOwner")
   hazardReports       HazardReport[] // conditions this user has reported
   hazardConfirmations HazardConfirmation[] // reports this user has confirmed
 
@@ -340,6 +348,14 @@ model SafetySession {
   escalationPolicyId String
   escalationPolicy   EscalationPolicy @relation(fields: [escalationPolicyId], references: [id], onDelete: NoAction)
   shareLocation      Boolean          @default(true)
+  // The phone-went-quiet watchdog (RES-15, docs/specs/BATTERY_WATCHDOG.md). `lastHeardAt` is the SERVER's clock when a position last arrived
+  // (a phone that reconnects and uploads old fixes is heard NOW); the battery is that of the newest fix (`lastFixAt` guards against a late,
+  // older batch overwriting it) and is null when the phone was charging or sent none. `quietAdvancedAt` is set once: the watchdog fires at most
+  // once per journey.
+  lastHeardAt        DateTime?
+  lastFixAt          DateTime?
+  lastBatteryPct     Int?
+  quietAdvancedAt    DateTime?
   startedAt          DateTime?
   endedAt            DateTime?
   createdAt          DateTime         @default(now())
@@ -636,4 +652,59 @@ model PracticeAttempt {
   failedAt    DateTime?
 
   @@index([incidentId])
+}
+
+// PRO-6 (docs/specs/EMERGENCY_PROFILE.md). The two profile fields are User.bloodType / User.allergies (encrypted). Which contact may read
+// which field is a ROW per contact per field: revoking sets revokedAt, a grant is never edited. Default is no rows, which shares nothing.
+enum ProfileField {
+  bloodType
+  allergies
+}
+
+model ProfileShare {
+  id        String       @id @default(uuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // A TrustedContact id (soft-deleted contacts keep their id).
+  contactId String
+  field     ProfileField
+  grantedAt DateTime     @default(now())
+  revokedAt DateTime?
+
+  @@index([userId, contactId])
+}
+
+// Every read of the profile by a contact. Append-only (a trigger). It holds FIELD NAMES, never values.
+model ProfileAccess {
+  id         String   @id @default(uuid())
+  ownerId    String
+  owner      User     @relation("ProfileOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  viewerId   String
+  incidentId String
+  fields     String[]
+  at         DateTime @default(now())
+
+  @@index([ownerId, at])
+}
+
+// "I'm responding", per contact. The incident's ACKNOWLEDGED state does not say WHO acknowledged (a link holder can too), and the profile
+// opens only for a contact who pressed it themselves.
+model IncidentResponder {
+  incidentId  String
+  contactId   String
+  respondedAt DateTime  @default(now())
+  withdrawnAt DateTime?
+
+  @@id([incidentId, contactId])
+}
+
+// PLAT-6, docs/specs/KILL_SWITCH.md. A row only OVERRIDES the default in src/flags/registry.ts; no row means the default. Changed by
+// `pnpm --filter api flag:set` (which also writes the AuditLog), never over HTTP, so there is no network surface that can switch a feature.
+model FeatureFlag {
+  key            String   @id
+  enabled        Boolean  @default(true)
+  // Staged rollout: 0-100, the share of installs that get it when enabled. A given install always lands in the same place.
+  rolloutPercent Int      @default(100)
+  reason         String?
+  updatedAt      DateTime @updatedAt
 }

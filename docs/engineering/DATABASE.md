@@ -181,6 +181,26 @@ The same command with no `--script` is the drift check: it must print
 
 ---
 
+`User.cancelPinSet` (default false): a cancel PIN is set on the person's phone; read only by the SOS countdown clamp, in no response. `EmergencyIncident.isDuress` is true once a duress cancel was
+made: the true record, projected to its owner as a cancelled incident (`specs/DURESS.md`).
+
+## Journey watchdog columns (RES-15)
+
+`SafetySession.lastHeardAt` (the server's clock when a position last arrived), `lastFixAt` and `lastBatteryPct` (the newest fix's battery, null while charging
+or when none was sent; only a newer fix overwrites it), `quietAdvancedAt` (set once, when the watchdog brought the check-in forward). See `specs/BATTERY_WATCHDOG.md`.
+
+## Feature flags (PLAT-6)
+
+`FeatureFlag` (key, enabled, rolloutPercent, reason, updatedAt): overrides only; no row means the registry default. Changed by `flag:set`, which also
+writes `AuditLog` (`flag.changed`). See `specs/KILL_SWITCH.md`.
+
+## Emergency profile sharing (PRO-6)
+
+`ProfileShare` (one row per user, contact and field; revoking sets `revokedAt`, rows are never edited), `ProfileAccess` (every contact read: owner,
+viewer, incident, field **names**, time; append-only by trigger, like the other ledgers) and `IncidentResponder` (which contact pressed "I'm
+responding", because the incident's `ACKNOWLEDGED` state does not say who). Enum `ProfileField` (`bloodType`, `allergies`). The values stay in the
+encrypted `User.bloodType` / `User.allergies`. `User.bloodTypeEnteredAt` / `allergiesEnteredAt` record when each value last changed (null = unknown). Nothing is read unless `PROFILE_SHARING_REGIONS` lists the incident's region.
+
 ## Seeding
 
 ```bash

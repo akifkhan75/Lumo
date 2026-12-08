@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, SafeAreaView, ActivityIndicator, StyleSheet, Share } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, SafeAreaView, ActivityIndicator, StyleSheet, Share } from 'react-native';
 import styled from 'styled-components/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { IncidentTimeline } from '@lumo/types';
@@ -20,12 +20,14 @@ const Time = styled(Text)`width: 84px; font-size: 13px; color: #4b5563;`;
 const What = styled(Text)`flex: 1; font-size: 15px; color: #111827;`;
 const Big = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 16px; padding: 14px 20px; border-radius: 9999px; background-color: #1e3a8a;`;
 const BigText = styled(Text)`font-size: 17px; font-weight: bold; color: white;`;
+const Input = styled(TextInput)`min-height: 48px; margin-top: 12px; padding: 8px 12px; border-width: 2px; border-color: #6b7280; border-radius: 8px; font-size: 16px; color: #111827;`;
 const Notice = styled(Text)`font-size: 15px; font-weight: 600; color: #111827; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #111827; border-radius: 12px;`;
 const styles = StyleSheet.create({ scroll: { paddingHorizontal: 16, paddingBottom: 32 } });
 
 /**
  * One incident, in order (docs/specs/INCIDENT_HISTORY.md, PRO-9). Sharing asks the server for the EXPORT form, which writes the audit log:
- * the share is the act that leaves the app, so that is what is recorded. Viewing is not. The shared text has names and times, and no
+ * the share is the act that leaves the app, so that is what is recorded. Viewing is not. The export asks for the account password again,
+ * and the SERVER checks it (KI-139): a phone handed over unlocked is logged in, but does not know the password. The shared text has names and times, and no
  * position or number, because the export has none.
  */
 export default function IncidentTimelineScreen() {
@@ -42,15 +44,22 @@ export default function IncidentTimelineScreen() {
     return () => { off = true; };
   }, [id]);
 
+  const [asking, setAsking] = useState(false);
+  const [password, setPassword] = useState('');
+
   const share = useCallback(async () => {
     setBusy(true); setNote(null);
     try {
-      const exported = await api.getIncidentTimeline(id, true); // this is the audited call
+      const exported = await api.exportIncidentTimeline(id, password); // this is the audited call, and the server checks the password
+      setPassword(''); setAsking(false);
       await Share.share({ message: timelineShareText(exported) });
       setNote('Opened your share sheet. Lumo does not send it anywhere: you choose where it goes.');
-    } catch { setNote("Couldn't prepare the timeline to share. Nothing was shared."); }
+    } catch (e) {
+      // Only a wrong password is said as such; a dropped connection must not look like one. The password stays so it can be corrected.
+      setNote((e as { status?: number })?.status === 403 ? "That password isn't right. Nothing was shared." : "Couldn't prepare the timeline to share. Nothing was shared.");
+    }
     finally { setBusy(false); }
-  }, [id]);
+  }, [id, password]);
 
   const practice = t?.incident.mode === 'practice';
   return (
@@ -76,9 +85,19 @@ export default function IncidentTimelineScreen() {
               </Entry>
             ))}
             <Body>This shows names and times. It never includes a position or a phone number.</Body>
-            <Big disabled={busy} onPress={share} accessibilityRole="button" accessibilityLabel="Share this timeline. Each share is recorded in your audit log">
-              <BigText>{busy ? 'Preparing…' : 'Share this timeline'}</BigText>
-            </Big>
+            {asking ? (
+              <>
+                <Body>Enter your Lumo password to share this. A phone left unlocked should not be able to send your history.</Body>
+                <Input value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} textContentType="password" accessibilityLabel="Your Lumo password" placeholder="Password" placeholderTextColor="#4b5563" />
+                <Big disabled={busy || password.length === 0} onPress={share} accessibilityRole="button" accessibilityLabel="Confirm and share this timeline. Each share is recorded in your audit log">
+                  <BigText>{busy ? 'Preparing…' : 'Confirm and share'}</BigText>
+                </Big>
+              </>
+            ) : (
+              <Big onPress={() => { setNote(null); setAsking(true); }} accessibilityRole="button" accessibilityLabel="Share this timeline. You will be asked for your password, and each share is recorded in your audit log">
+                <BigText>Share this timeline</BigText>
+              </Big>
+            )}
             {note ? <Notice accessibilityLiveRegion="polite">{note}</Notice> : null}
           </>
         ) : null}

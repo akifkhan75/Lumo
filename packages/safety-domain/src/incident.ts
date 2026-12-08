@@ -100,9 +100,10 @@ const settled = (c: IncidentContext) => c.pending === 0 && !c.moreStepsRemain;
 
 const rows: R[] = [
   ...row('CREATED', 'CANCEL', 'CANCELLED', ['user'], { guard: (c) => c.withinCountdown, effects: ['stopCountdown'] }),
-  // The device renders a cancellation; the incident proceeds silently (invariant 8).
+  // The device renders a cancellation; the incident proceeds silently (invariant 8). Only WITHIN the countdown, exactly like a real cancel: after the
+  // deadline a real cancel is refused, and a duress cancel that succeeded then would be the one way to tell the two apart.
   ...row('CREATED', 'DURESS_CANCEL', 'LOCATING', ['user'], {
-    guard: (c) => c.duressCodeMatched,
+    guard: (c) => c.duressCodeMatched && c.withinCountdown,
     effects: ['markDuress', 'suppressAllDeviceUi'],
   }),
   ...row('CREATED', 'COUNTDOWN_ELAPSED', 'LOCATING', ['system'], { effects: ['startLocationFix'] }),

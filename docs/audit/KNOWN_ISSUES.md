@@ -914,7 +914,7 @@ decision, and the answer decides whether the headline feature does anything for 
 ### 🔴 KI-84 — No app side, and nothing sent to anyone real
 
 1.8b (countdown UI, live ledger, trigger wiring, the "all failed" screen, region-correct dialling, emergency-token minting)
-is not built. No Twilio or Expo account exists. The plan's two-device exit is open.
+is not built. No Twilio or Expo account exists. The plan's two-device exit is open. _(Update 2026-12-08: an Expo account and the project `@akifkhan0375/lumo` now exist and `app.json` carries its id, so the app can ask for a push token. Still missing for real push: `EXPO_ACCESS_TOKEN` on the API, Android FCM credentials, an iOS APNs key. No Twilio account yet. See `audit/PHASE1_EXIT.md`.)_
 
 ### 🟠 KI-85 — Without the escalation engine, one plan only
 
@@ -1239,21 +1239,31 @@ The routes exist and are tested; the app has no history screen, so a person cann
 
 ### 🟠 KI-137 — No retention for incident rows
 
+_Decision (2026-12-08, owner): **document, do not delete.** The proposed windows stay in the region profiles (PK 2 years, US 7 years, practice runs 30 days: `practiceDays` is new, same in both), and are written into `PRIVACY_AND_CONSENT.md`. No deletion job until counsel has reviewed each market, because it cannot be undone; a person deleting their own history is PRO-5 (Phase 2). Until then every incident and timeline is kept, and no screen or message may say otherwise. Stays open until the job exists._
+
+_Update (2026-12-07): the premise below was half wrong. `@lumo/region-profiles` already carries `privacy.retention.incidentYears` (PK 2, US 7), alongside the media windows, so the value lives where market data belongs. What is true is that **nothing reads it**: no job deletes an incident or its events, and both profiles are `legalReviewStatus: 'pending'`, so the numbers are proposals. `PRIVACY_AND_CONSENT.md` now says exactly that and no longer claims a job enforces them. Decided not to build the deletion job yet: it is irreversible and the window has not been reviewed. Still open, and the owner's/counsel's to decide: the window per market, whether a person can delete their own history sooner (PRO-5, Phase 2), and whether practice runs expire faster than real ones._ Original text:
+
 Incidents and their events are kept indefinitely: nothing deletes them, and the region profiles define retention for positions, not for the
 record that an alert was raised. PRIVACY_AND_CONSENT.md should say how long a timeline lives and how a person deletes theirs (PRO-5 is Phase 2,
 but the history makes the question real now). Until it is decided the timeline is, in effect, permanent.
 
-### 🟡 KI-138 — The timeline stops at the incident
+### ✅ KI-138 — The timeline stopped at the incident (fixed 2026-12-08)
+
+_Update: an alert that came out of a journey now carries that journey's own steps (started, check-in due, no answer, grace, alerted) and **one** line about positions ("12 shared; the last within about 10 m"). Still no coordinate anywhere in a timeline or export. A rehearsal and an SOS with no journey have none. Still true: a contact's view of the alert is not the person's to export._ Original text:
 
 A journey's positions and check-in history are not in an incident's timeline, and a contact's view of the alert (what they saw, when) is not
 the person's to export. The timeline is what Lumo did, in order, not everything that surrounded it.
 
-### 🟡 KI-139 — An export can be shared by anyone who holds the unlocked phone
+### ✅ KI-139 — An export could be shared by anyone who held the unlocked phone (fixed 2026-12-07)
+
+_Update: the export is now `POST /api/v1/incidents/:id/export` with the account password, **checked by the server** (a confirmation tap would not have helped: the person holding the phone can tap). A wrong password is a 403 and an audited refusal; the app asks for the password before it calls the server. Not a biometric: that remains Phase 6. Untested on a device (KI-124). Remaining: the password can be typed by anyone who knows it, which is the owner's own coercion case (T1), not a thing this fixes._ Original text:
 
 Exporting needs a login, not a re-check. A person who hands over an unlocked phone has handed over their emergency history (T1). Requiring a
 fresh confirmation before an export is the likely fix; biometric lock is Phase 6.
 
-### 🟡 KI-140 — The feature catalog's status column is out of date
+### ✅ KI-140 — The feature catalog's status column was out of date (reconciled 2026-12-07)
+
+_Update: every row was re-read against the code and the milestone commits; Phase 1 rows are capped at 🟨 while nothing has run on a device or against a real provider, and the summary count is recomputed (6 real · 27 partial · 3 mock · 24 absent). `audit/FEATURES.md` rows for contacts, SOS, journeys, the link, push and offline were corrected too. The device run that would lift them is [`PHASE1_EXIT.md`](PHASE1_EXIT.md)._ Original text:
 
 `docs/product/FEATURE_CATALOG.md` still marks features that now exist as ❌ or ⛔ (the delivery ledger, Journey Guardian, Practice Mode and
 others). 1.15a corrected only the two rows it touched (PRO-9, PRO-7). The rest should be reconciled against the code in one pass, by reading
@@ -1261,7 +1271,9 @@ each, because the honesty rule is that this file must not say something is missi
 
 ## Found while writing the PRO-6 design — 2026-11-18
 
-### 🟠 KI-141 — PRO-6 (emergency profile sharing) is designed, not built, and waits on decisions
+### 🟠 KI-141 — PRO-6 (emergency profile sharing): server built behind a flag, no screens, no market on
+
+_Update (2026-12-07): the owner took the six decisions as recommended (see `specs/EMERGENCY_PROFILE.md`). The API is built and tested against Postgres: default nobody, per field, only a linked agreed contact who was alerted and pressed "I'm responding" themselves, 2 h tail, silent instant revoke, an append-only access log of field names, and the value in no timeline, export, log or response beyond the one read. **Every route answers 404 until a region is listed in `PROFILE_SHARING_REGIONS`, which is empty**, and counsel has not reviewed any market. The app is built too (owner screen with the access log; the contact's read on the alert screen, secure on Android; `@lumo/api-client` methods; the Settings row is absent while the market is off). Per-field "entered on" dates are recorded when a value changes and shown to the contact, with a warning after six months (a value entered before this existed shows "date not known"). The owner is prompted in Update Profile when a value is six months old or undated. Still open: legal review per market, and a **dev-build rebuild** (`expo-screen-capture` is a new native module, KI-124). Untested on a device, so the Android screenshot block and the push-button path are unverified._ Original text:
 
 `docs/specs/EMERGENCY_PROFILE.md` sets out the rules (default nobody; never in a link, SMS, push, timeline or log; only an agreed, linked,
 alerted contact, after "I'm responding"; per field; instant and silent revoke; every read logged for the owner), the model and the threats.
@@ -1270,3 +1282,50 @@ incident ends, whether Phase 1 may ship without PRO-8, the first market, and whe
 reviewed health-data sharing for that market. Until then the profile is two encrypted fields shown to the owner alone, which is safe, and a
 contact still cannot see any of it, which is the gap. PRO-6 is the one Phase 1 item that should not be rushed.
 
+## Found while building milestone 2.0 (the kill switch), 2026-12-08
+
+### 🟠 KI-142: the kill switch covers three triggers, and has never been used on a real incident
+
+Only `shake_trigger`, `voice_trigger` and `crash_trigger` can be switched from a distance (`specs/KILL_SWITCH.md`). Journey links, the AI assistant and
+practice mode cannot: they are added when the app honours a key. A phone that has never reached the server runs the defaults, and a build that
+predates 2.0 does not ask at all, so for those only halting the store rollout helps. The change is a script run by a person with the database
+address, so it is as fast as that person: there is no alert, dashboard or on-call process yet (OBSERVABILITY). It has not been applied to the Railway
+test environment, and nobody has rehearsed the runbook against it.
+
+## Found while building milestone 2.1 (the alarm), 2026-12-08
+
+### 🟠 KI-143: the alarm has never made a sound on a device, and needs a rebuilt dev client
+
+`expo-audio` and `expo-keep-awake` are new native modules, so the Android build queued on 2026-12-08 does **not** include them: rebuild before testing. Nothing
+is verified about real loudness, the silent switch on iOS (`playsInSilentMode` is set, not proven), looping without a gap, or the screen staying awake.
+The alarm stops when the app is backgrounded or the phone locks (by design, `specs/ALARM.md`), which a person being chased may not expect. There is no
+torch. The strobe is the screen only, and has had no review by someone who lives with photosensitive epilepsy.
+
+## Found while building milestone 2.2 (the phone-went-quiet watchdog), 2026-12-08
+
+### 🟠 KI-144: the watchdog sees only what the app uploads in the foreground, and cannot ask the person yet
+
+`battery_watchdog` is off by default and must stay off: its first step is a push to the person's own phone, which works on neither platform until FCM and APNs are
+set up (EXTERNAL_SETUP). If that push is lost, their contacts are told after grace although they are fine. It hears only while the app is open, so a phone that
+dies after the app was last open at a healthy level is caught only by the ETA deadline; it fires once per journey; and it has never run on a device. `expo-battery` is a
+new native module (rebuild the dev client; KI-143 lists the others). The `WENT_QUIET` session event is written beside the machine, as `CHECKED_IN` is, not as a
+machine transition, and `SUSPENDED` is still not driven by the server.
+
+## Found while building milestone 2.3 (the channel chain), 2026-12-08
+
+### 🟠 KI-145: the chain waits 60 s on a push that cannot report, and has met no real provider
+
+A missed check-in tries push, then SMS after a failure or 60 s unconfirmed (`ESCALATION_POLICY.md`). On iOS a backgrounded app cannot post a delivery receipt, so a push
+that did arrive reads "unconfirmed" and the contact also gets the SMS; on Android with no FCM key (EXTERNAL_SETUP) every push is unconfirmed. So until the real receipts exist the
+chain mostly behaves like "push, then SMS a minute later", not "push, SMS only if it failed". 60 s is not a measured number. An SOS is deliberately not chained, so nothing here
+slows a real alert. Nothing has been sent through Twilio or Expo, so no leg has ever reached `delivered` in this environment.
+
+## Found while building milestone 2.5 (the duress code), 2026-12-08
+
+### 🔴 KI-146: the duress code works only inside a 10 second countdown, hides the person's own record, and has never been used
+
+The second PIN is useful only while the alert is still counting down (3 s without a PIN, 10 s with). After dispatch there is no duress cancel and no duress resolve, so a person
+under coercion after that point cannot end or hide anything. The owner's own history shows a cancel for ever: they learn the truth from their contacts (`specs/DURESS.md`). The PIN is a UI
+gate, not a secret (4 to 8 digits), and the Settings row shows the feature exists. It has no kill switch on purpose. If the queue is down the duress cancel is refused, which could be noticed.
+Nothing has run on a device: the keystore, the pad under a screen reader and the offline path are unverified. A rehearsal (Practice Mode) does not exercise the second PIN.
+KI-28 stands: **no capture happens during a duress incident**, so evidence (milestone 2.6) must refuse a duress incident.

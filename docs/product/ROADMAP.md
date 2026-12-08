@@ -39,6 +39,10 @@ journey in a browser.
 
 ## Phase 2 — Evidence and discreet safety
 
+> **Started 2026-12-08, before the Phase 1 exit has been run** (owner's decision; the device run waits on accounts listed in
+> [`../engineering/EXTERNAL_SETUP.md`](../engineering/EXTERNAL_SETUP.md)). The sequencing note below still stands for **shipping**: nothing in
+> Phase 2 reaches a real user until the Phase 1 exit is run and recorded. Milestones: [`PHASE2_PLAN.md`](PHASE2_PLAN.md).
+
 `PRO-1…PRO-5` `PRO-8` · `DET-8` · `RES-5` `RES-15` `RES-19` · `REC-1` · `PLAT-6`
 
 Authorised capture · encrypted resumable upload with verification · Integrity Report ·

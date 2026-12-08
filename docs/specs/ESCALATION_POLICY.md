@@ -166,5 +166,25 @@ attempt). Each decision-to-action choice below was made where this document was 
 - **API:** `GET /api/v1/escalation-policy` (the plan, in plain words, before it runs: "Try to alert…", never "will be notified")
   and `PUT` (validated: grace ≥ 60 s with its own message, no email-only step, only your own contacts, no circles yet). Login only.
 - **Not built:** the app has no screen to read or edit the policy yet (KI-95); per-template defaults are in the evaluator but no
-  session creates one until 1.10; channel fallback _within_ a step is parallel (every listed channel at once), not sequential,
-  until 2.4.
+  session creates one until 1.10; channel fallback _within_ a step is parallel (every listed channel at once) for an SOS, and **sequential for a missed check-in** since milestone 2.3
+  (RES-5): see the next section.
+
+## The channel chain (RES-5, milestone 2.3)
+
+**Decision (owner, 2026-12-08): fast for an SOS, a chain for a missed check-in.**
+
+- **An SOS** (manual, shake, voice, crash) plans every channel of the step at once, for every contact, exactly as before. A push that is silently dead must never
+  hold back the SMS to someone who may be the only person who can help. The cost is more SMS; that trade was chosen on purpose.
+- **A missed check-in** (the person had a grace period and did not answer) plans the channels as a **chain**, per contact:
+  1. The first channel that can really be tried is queued. A channel that is **skipped** (no app, region disallows it, daily cap) is ledgered with its reason and the
+     **next is tried at once**.
+  2. The next channel is planned when the first one **FAILS or EXPIRES** (immediately, before the step is judged failed), or when it is **still unconfirmed after
+     60 seconds** (`FALLBACK_AFTER_SECONDS`), by a queue job, with the step's own timeout as a backstop if that job is lost.
+  3. A contact who has **really been reached** (a delivered or acknowledged leg) gets no further channel. An acknowledgement halts the ladder, so no new leg starts.
+  4. The chain ends when its channels are exhausted. The step is only judged failed after that, so `ALL_CHANNELS_FAILED` still means every leg failed.
+- **Each leg is its own attempt and ledger row.** Fallbacks never overwrite history, the daily cap binds each leg, and a repeat of the job plans nothing twice.
+- **The last leg is the person's own phone.** When nothing got through, the app offers the pre-filled text from the person's SIM (OFFLINE_SOS, 1.13c). Lumo cannot send
+  it silently and does not say it does. **Voice** is not in the default chain; a policy that lists it gets it as a later leg like any other.
+
+**Limits.** 60 seconds is a guess, not a measurement. A push is "unconfirmed" until the device receipts it, and iOS cannot receipt while backgrounded (KI-above), so an iPhone
+contact will often get both. Nothing has run against a real SMS provider (EXTERNAL_SETUP).

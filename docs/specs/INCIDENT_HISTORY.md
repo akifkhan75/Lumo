@@ -5,19 +5,20 @@
 
 ## The four-part contract
 
-| Part         | History and export                                                                                                                                  |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Owner        | The person who raised the incident. Nobody else reads it through these routes.                                                                      |
-| Platform     | The API (1.15a). The app screen is 1.15b.                                                                                                           |
-| Failure path | Unknown or another user's incident: `404`, never `403`. A page marker that is not one of ours: `400`. A format we do not know: `400`.              |
-| Completion   | A page of the person's own incidents, or one incident's every event in the order they happened, each with the time it really happened.              |
+| Part         | History and export                                                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner        | The person who raised the incident. Nobody else reads it through these routes.                                                         |
+| Platform     | The API (1.15a). The app screen is 1.15b.                                                                                              |
+| Failure path | Unknown or another user's incident: `404`, never `403`. A page marker that is not one of ours: `400`. A format we do not know: `400`.  |
+| Completion   | A page of the person's own incidents, or one incident's every event in the order they happened, each with the time it really happened. |
 
 ## Routes
 
-| Route                                     | Auth                | Does                                                                                          |
-| ----------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
-| `GET /api/v1/incidents`                   | **login only**      | the caller's incidents, newest first. `limit` 1–50 (default 20), `cursor`, `mode=real\|practice` |
-| `GET /api/v1/incidents/:id/timeline`      | **login only**      | the incident and every entry. `?format=csv` or `json` downloads it and is audited             |
+| Route                                | Auth                 | Does                                                                                                                                                                                                                                    |
+| ------------------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/incidents`              | **login only**       | the caller's incidents, newest first. `limit` 1–50 (default 20), `cursor`, `mode=real\|practice`                                                                                                                                        |
+| `GET /api/v1/incidents/:id/timeline` | **login only**       | the incident and every entry. Viewing only: not an export, not audited; `?format=` is refused (400)                                                                                                                                     |
+| `POST /api/v1/incidents/:id/export`  | **login + password** | body `{ format: 'csv'\|'json', password }`. Downloads it. The password is re-checked by the server (403 if wrong), the export is audited as `incident.timeline_exported`, a refusal as `incident.timeline_export_refused`; 5 per minute |
 
 **Login only, deliberately.** An emergency token can raise, cancel, resolve and read the status of the alert it started (ids and states). It
 cannot read the person's past: a phone that holds a token, found or stolen, must not be a window onto every emergency its owner has had.
@@ -33,6 +34,8 @@ still says it was never real. (PRACTICE_MODE.md: "cannot be confused with a real
 - **Carries:** every incident state change (`CREATED` … `CLOSED`) with its event, who caused it (user, system, policy, contact) and why;
   every attempt event (`QUEUED`, `SENT`, `DELIVERED`, `FAILED` …) with its channel, purpose and reason; the contact's **name**; how late an alert
   was (`lateBySeconds`); that a position was available (a boolean).
+  If the alert came out of a journey (`kind: 'session'`): that journey's own steps (started, check-in due, no answer, grace, alerted, arrived) and **one**
+  `POSITIONS_SHARED` line, a count and the last position's precision. Not a rehearsal, and not an SOS raised with no journey.
 - **Never carries:** a **coordinate**, a **phone number**, an email, a message body, or a push token. A timeline says what happened and to
   whom by name; where the person was, and how to reach their contacts, are not its business, and an export leaves the app.
 - Order is by the time it happened; where two things share a moment, the incident's own step comes first, then the attempts in the order they

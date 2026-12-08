@@ -1,5 +1,5 @@
 import { NativeModules } from 'react-native';
-import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, Incident, RaiseSosInput, CreateJourneyInput, JourneyFix, CreateJourneyLinkInput } from '@lumo/types';
+import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, Incident, RaiseSosInput, CreateJourneyInput, JourneyFix, CreateJourneyLinkInput, ProfileFieldName } from '@lumo/types';
 import { ApiClient } from '@lumo/api-client';
 import * as tokenStorage from './tokenStorage';
 import { agreedForCache } from './offlineText';
@@ -115,6 +115,13 @@ export const revokePushDevice = async (): Promise<void> => {
 export const claimContactInvite = (token: string) => apiClient.claimContactInvite(token);
 export const postNotificationReceipt = (attemptId: string, kind: 'delivered' | 'acknowledged') => apiClient.postNotificationReceipt(attemptId, kind);
 
+// Emergency profile sharing (PRO-6). Each rejects with a 404 ApiError while the market is off.
+export const getProfileSharing = () => apiClient.getProfileSharing();
+export const setProfileSharing = (contactId: string, fields: ProfileFieldName[]) => apiClient.setProfileSharing(contactId, fields);
+export const revokeAllProfileSharing = () => apiClient.revokeAllProfileSharing();
+export const getProfileAccessLog = () => apiClient.getProfileAccessLog();
+export const getSharedProfile = (incidentId: string) => apiClient.getSharedProfile(incidentId);
+
 // Incidents (docs/specs/INCIDENTS.md). The emergency token is tried FIRST for raising an SOS, so it never
 // depends on the login being valid; reading falls back the other way to get contact names when a login exists.
 export interface SosCredential { bearer: string | null; }
@@ -151,9 +158,11 @@ export const raiseSos = (key: string, input: RaiseSosInput): Promise<Incident> =
     withCredentials(b => apiClient.raiseSos(key, input, b)).then(r => r.incident);
 export const getIncident = (id: string): Promise<Incident> => withCredentials(b => apiClient.getIncident(id, b === undefined ? undefined : b));
 export const listIncidents = (q?: { limit?: number; cursor?: string | null; mode?: 'real' | 'practice' }) => apiClient.listIncidents(q);
-export const getIncidentTimeline = (id: string, forExport = false) => apiClient.getIncidentTimeline(id, forExport);
-export const cancelSosByKey = (key: string): Promise<Incident> => withCredentials(b => apiClient.cancelSosByKey(key, b));
-export const cancelIncident = (id: string): Promise<Incident> => withCredentials(b => apiClient.cancelIncident(id, b));
+export const getIncidentTimeline = (id: string) => apiClient.getIncidentTimeline(id);
+export const exportIncidentTimeline = (id: string, password: string) => apiClient.exportIncidentTimeline(id, password);
+export const cancelSosByKey = (key: string, duress = false): Promise<Incident> => withCredentials(b => apiClient.cancelSosByKey(key, b, duress));
+export const cancelIncident = (id: string, duress = false): Promise<Incident> => withCredentials(b => apiClient.cancelIncident(id, b, duress));
+export const setCancelPinFlag = (enabled: boolean, password: string): Promise<void> => apiClient.setCancelPinFlag(enabled, password);
 export const resolveIncident = (id: string): Promise<Incident> => withCredentials(b => apiClient.resolveIncident(id, b));
 export const loadActiveSos = tokenStorage.loadActiveSos;
 export const loadOfflineContacts = tokenStorage.loadOfflineContacts;
@@ -206,6 +215,10 @@ export const createContactInvite = async (contactId: string): Promise<{ url: str
     const { path, expiresAt } = await apiClient.createContactInvite(contactId);
     return { url: `${API_BASE_URL}${path}`, expiresAt };
 };
+
+export const getFeatureConfig = async () => apiClient.getFeatureConfig(await tokenStorage.loadOrCreateDeviceKey());
+
+export const confirmMedical = (): Promise<UserSettings> => apiClient.confirmMedical();
 
 export const updateSettings = async (settings: UserSettings): Promise<UserSettings> => {
     const saved = await apiClient.updateSettings(settings);

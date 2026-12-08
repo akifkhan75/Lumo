@@ -55,10 +55,11 @@ export function getCorsOrigins(): string[] {
 }
 
 export function getPort(): number {
-  const raw = process.env.API_PORT ?? '3005';
+  // API_PORT wins; a host that assigns a port (Railway sets PORT) is honoured next; 3005 is the local default.
+  const raw = process.env.API_PORT ?? process.env.PORT ?? '3005';
   const port = Number(raw);
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    throw new Error(`API_PORT must be a valid port number, got "${raw}".`);
+    throw new Error(`API_PORT (or PORT) must be a valid port number, got "${raw}".`);
   }
   return port;
 }
@@ -145,4 +146,12 @@ export function getDataEncryptionKeyring(env: NodeJS.ProcessEnv = process.env): 
 export function getRegionRegistry(env: NodeJS.ProcessEnv = process.env): RegionRegistry {
   const environment = env.NODE_ENV === 'production' ? 'production' : env.NODE_ENV === 'test' ? 'test' : 'development';
   return createRegionRegistry({ enabled: parseEnabledRegions(env.ENABLED_REGIONS), environment });
+}
+
+/**
+ * PRO-6: the markets where emergency-profile sharing exists at all (docs/specs/EMERGENCY_PROFILE.md). EMPTY BY DEFAULT: health-data sharing
+ * must not run in a market until counsel has reviewed it there, so it is off everywhere until someone writes a region code here on purpose.
+ */
+export function getProfileSharingRegions(env: NodeJS.ProcessEnv = process.env): readonly string[] {
+  return (env.PROFILE_SHARING_REGIONS ?? '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
 }

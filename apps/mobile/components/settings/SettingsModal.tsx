@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import * as api from '../../services/apiService';
 import { View, Text, TouchableOpacity, Switch, SafeAreaView } from 'react-native';
 import styled from 'styled-components/native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -103,6 +104,14 @@ const SettingsScreen = () => {
     const navigation = useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
     const route = useRoute<RouteProp<SettingsStackParamList, 'SettingsRoot'>>();
     const { onLogout, currentSettings, onSave } = route.params;
+    // The entry exists only where the server says the feature does (PRO-6 is off in every market until reviewed): a 404, a failure or no
+    // answer all mean "not here", and the row is simply absent rather than a promise.
+    const [profileSharingAvailable, setProfileSharingAvailable] = useState(false);
+    useEffect(() => {
+        let off = false;
+        Promise.resolve(api.getProfileSharing()).then(r => { if (!off && r) setProfileSharingAvailable(true); }).catch(() => undefined);
+        return () => { off = true; };
+    }, []);
 
     const onClose = () => navigation.goBack();
 
@@ -139,6 +148,8 @@ const SettingsScreen = () => {
                 />
                 <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Setup Alert" description="Configure alert settings" onPress={() => navigation.navigate('AlertSettings', { currentSettings, onSave })} />
                 <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Past alerts" description="See what happened, and share a timeline" onPress={() => (navigation as any).navigate('History')} />
+                {profileSharingAvailable ? <SettingItem icon={<IconProfile size={24} color="#16a34a" />} title="Share medical details" description="Choose who sees your blood type and allergies during an alert" onPress={() => (navigation as any).navigate('ProfileSharing', { settings: currentSettings })} /> : null}
+                <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Cancel PIN" description="Ask for a PIN to cancel an alert" onPress={() => (navigation as any).navigate('CancelPin')} />
                 <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Practise an emergency" description="Try the SOS path. Nobody is contacted" onPress={() => (navigation as any).navigate('Practice', { settings: currentSettings })} />
                 <View style={{marginTop: 16, borderTopWidth: 1, borderColor: '#e5e7eb', paddingTop: 8}} />
                 <SettingItem icon={<IconLogout size={24} color="#16a34a" />} title="Logout" description="Click here to logout" onPress={() => {

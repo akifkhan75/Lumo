@@ -18,6 +18,42 @@ method there over calling `fetch` anywhere else.
 
 ---
 
+## The cancel PIN and the countdown (DET-8)
+
+`POST /api/v1/settings/cancel-pin` `{ enabled, password }` (login only, 5 a minute, 204; 403 and nothing changed if the password is wrong): records that a cancel PIN is set, so a
+manual SOS may ask for a countdown of up to **10 s** instead of 3. The PIN never reaches the server and the flag is in no response. `POST /incidents/:id/cancel` and `POST /sos/cancel`
+accept an optional body `{ duress?: boolean }` and answer identically either way; see `specs/DURESS.md`. A contact's `POST /notifications/:attemptId/receipt` also returns `duress` (true only for
+their own alert raised under duress).
+
+## Battery on journey positions (RES-15)
+
+`POST /api/v1/safety-sessions/:id/location` snapshots may carry `batteryPct` (0-100, or null: absent while charging). The server keeps the newest fix's reading
+on the journey; it is used only by the phone-went-quiet watchdog (`specs/BATTERY_WATCHDOG.md`) and appears in no response and no timeline. `GET /config` also
+returns `battery_watchdog` (default false).
+
+## Feature switches (PLAT-6)
+
+`GET /api/v1/config?installId=<8-128 chars>` (public, `no-store`): `{ flags: { shake_trigger, voice_trigger, crash_trigger }, fetchedAt }` for that install.
+503 if the flags cannot be read (never the defaults). Nothing about the caller is stored. Flags are changed with `pnpm --filter api flag:set`, not
+over HTTP. See `specs/KILL_SWITCH.md`.
+
+## Medical details re-check (PRO-6, rule 7)
+
+`GET /api/v1/settings` also returns `medicalEnteredAt: { bloodType, allergies }` (ISO time, or null when unknown or not set): read-only, and
+**never sent back** (the API refuses it with 400; the client strips it). `POST /api/v1/settings/medical/confirm` (login only) marks the saved values
+as checked today without changing them. A value's date moves when it changes, is cleared when it is cleared, and is kept when the same value is
+re-saved. The incident timeline (`GET /incidents/:id/timeline` and the export) now includes `kind: 'session'` entries for the journey it came from,
+with positions as one `POSITIONS_SHARED` line (a count and precision, no coordinate).
+
+## Emergency profile sharing (PRO-6)
+
+All login-only (never an emergency token) and **404 until `PROFILE_SHARING_REGIONS` lists a region** (empty by default). `GET /api/v1/profile/sharing`
+(who may read which field), `PUT /api/v1/profile/sharing/:contactId` (`{ fields: ('bloodType'|'allergies')[] }`, replaces the set, `[]` = none; only a
+linked, agreed contact), `DELETE /api/v1/profile/sharing` (stop everyone, 204, nobody is told), `GET /api/v1/profile/access` (reads of the owner's
+profile: viewer, incident, field names, time; never values). `GET /api/v1/incidents/:id/profile`: a linked contact's read; **404 for every reason it
+may not answer** (market off, rehearsal, not linked or agreed, not alerted, has not pressed "I'm responding", withdrew, outside the 2 h tail, cancelled,
+nothing granted). Returns `{ from, fields: [{ field, value, enteredAt }], notVerified: true }` and records a `ProfileAccess` row. The device receipt (`POST /notifications/:attemptId/receipt`) now also returns `incidentId`, and an `acknowledged` receipt records which contact is responding (the profile opens only for that). See `specs/EMERGENCY_PROFILE.md`.
+
 ## Health
 
 ### `GET /`
@@ -344,13 +380,13 @@ Tracked in [ROADMAP.md](../product/ROADMAP.md); listed here so nobody looks for 
 
 ## Journey links (1.11)
 
-| Endpoint | Auth | Notes |
-| --- | --- | --- |
-| `POST /api/v1/safety-sessions/:id/links` | JWT | Mint a link: `{ expiresInMinutes?: 15–10080, pin?: "4–8 digits" }`. Returns `path` (`/j/<token>`) **once**; only a SHA-256 of the token is stored. Max 5 live links per journey. Lumo sends nothing (`sentByLumo: false`). |
-| `GET /api/v1/safety-sessions/:id/links` | JWT | Every link with `viewCount`, `lastViewedAt`, `live`, `hasPin`. Never the token. |
-| `DELETE /api/v1/safety-sessions/:id/links/:linkId` | JWT | Revoke. Idempotent; unknown id is 404. |
-| `GET /api/v1/j/:token` | token (+ optional `x-link-pin`) | The link holder's view: exact keys `who, status, expectedArrivalAt, location, asOf, canRespond, responding`. Unknown, expired and revoked are one 404; a missing or wrong PIN is 401 `{ pinRequired }`. `Cache-Control: no-store`. The PIN locks the link after 10 wrong guesses. |
-| `POST /api/v1/j/:token/respond`, `/unrespond` | token (+ PIN) | "I'm responding": recorded as someone holding the link, halts or resumes escalation. Only while an incident is active. |
+| Endpoint                                           | Auth                            | Notes                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/safety-sessions/:id/links`           | JWT                             | Mint a link: `{ expiresInMinutes?: 15–10080, pin?: "4–8 digits" }`. Returns `path` (`/j/<token>`) **once**; only a SHA-256 of the token is stored. Max 5 live links per journey. Lumo sends nothing (`sentByLumo: false`).                                                        |
+| `GET /api/v1/safety-sessions/:id/links`            | JWT                             | Every link with `viewCount`, `lastViewedAt`, `live`, `hasPin`. Never the token.                                                                                                                                                                                                   |
+| `DELETE /api/v1/safety-sessions/:id/links/:linkId` | JWT                             | Revoke. Idempotent; unknown id is 404.                                                                                                                                                                                                                                            |
+| `GET /api/v1/j/:token`                             | token (+ optional `x-link-pin`) | The link holder's view: exact keys `who, status, expectedArrivalAt, location, asOf, canRespond, responding`. Unknown, expired and revoked are one 404; a missing or wrong PIN is 401 `{ pinRequired }`. `Cache-Control: no-store`. The PIN locks the link after 10 wrong guesses. |
+| `POST /api/v1/j/:token/respond`, `/unrespond`      | token (+ PIN)                   | "I'm responding": recorded as someone holding the link, halts or resumes escalation. Only while an incident is active.                                                                                                                                                            |
 
 When a journey ends (arrived, cancelled, expired or closed), every link of it is capped to expire 30 minutes later, so a contact who opens one just
 after still reads "This journey has ended" and then it stops working. A link already shorter is left alone.
@@ -380,5 +416,7 @@ late arrival is a replay of a cancelled incident and sends nothing. Already gone
 `GET /api/v1/incidents` (login only): the caller's incidents, newest first. Query: `limit` (1–50, default 20), `cursor` (the `nextCursor` of the
 previous page), `mode` (`real`, the default, or `practice`: rehearsals only). Each row: id, mode, state, outcome, trigger, times,
 `lateBySeconds`, and counts of contacts tried/reached/failed, with **no names**. `GET /api/v1/incidents/:id/timeline` (login only): the
-incident and every state change and attempt event in order, with contact names and **no coordinate or phone number**; `?format=csv` or `json`
-downloads it and is written to `AuditLog`. An emergency token is refused (401) on both. See `docs/specs/INCIDENT_HISTORY.md`.
+incident and every state change and attempt event in order, with contact names and **no coordinate or phone number**; viewing is not audited, and `?format=` is
+refused (400). `POST /api/v1/incidents/:id/export` with `{ format: 'csv' | 'json', password }` downloads it: the account password is re-checked by
+the server (403 if wrong, which is not a 401 and does not end the session), the export is written to `AuditLog` as `incident.timeline_exported`
+and a refusal as `incident.timeline_export_refused` (the password is never stored), and it is limited to 5 a minute. An emergency token is refused (401) on both. See `docs/specs/INCIDENT_HISTORY.md`.

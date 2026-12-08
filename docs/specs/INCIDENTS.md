@@ -35,7 +35,7 @@ device shows a countdown and can `POST /incidents/:id/cancel` until then. A kill
 
 ### Refused until they exist
 
-`duress: true` (no device suppression until 2.5) is **refused with 400**, not accepted and ignored: it would show a ledger that must be
+`duress: true` on `POST /sos` is **still refused with 400** (a duress CANCEL exists since 2.5: see [`DURESS.md`](DURESS.md)), not accepted and ignored: it would show a ledger that must be
 hidden. `mode: "practice"` is accepted (1.12, `PRACTICE_MODE.md`): it runs the whole path and contacts nobody.
 
 ### The emergency token (PLAT-4)
@@ -73,18 +73,19 @@ No coordinate is ever logged.
 
 ## Endpoints
 
-| Route                                | Auth               | Does                                                                     |
-| ------------------------------------ | ------------------ | ------------------------------------------------------------------------ |
-| `POST /api/v1/emergency-token`       | login              | mint (and rotate) this device's emergency token                          |
-| `DELETE /api/v1/emergency-token/:id` | login              | revoke (logout)                                                          |
-| `POST /api/v1/sos`                   | login **or** token | create the incident; `Idempotency-Key` required; `201`, `200` on replay  |
-| `POST /api/v1/incidents/:id/cancel`  | login or token     | only while `CREATED` and before the deadline; else 409 "resolve instead" |
-| `POST /api/v1/incidents/:id/resolve` | login or token     | tells the contacts whose alert was sent that it ended                    |
-| `GET /api/v1/incidents/:id`          | login or token     | status and ledger (names only with a login)                              |
-| `GET /api/v1/incidents`              | **login only**     | the person's history, newest first; real only unless `mode=practice` (`INCIDENT_HISTORY.md`) |
-| `GET /api/v1/incidents/:id/timeline` | **login only**     | every event and attempt in order; `?format=csv\|json` downloads it, audited |
-| `POST /api/v1/incidents/:id/ack`     | a linked contact   | "I'm responding": `ACK_RECEIVED`, halts escalation                       |
-| `POST /api/v1/incidents/:id/unack`   | a linked contact   | "I can't help after all": back to the prior state                        |
+| Route                                | Auth                 | Does                                                                                                                    |
+| ------------------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/emergency-token`       | login                | mint (and rotate) this device's emergency token                                                                         |
+| `DELETE /api/v1/emergency-token/:id` | login                | revoke (logout)                                                                                                         |
+| `POST /api/v1/sos`                   | login **or** token   | create the incident; `Idempotency-Key` required; `201`, `200` on replay                                                 |
+| `POST /api/v1/incidents/:id/cancel`  | login or token       | only while `CREATED` and before the deadline; else 409 "resolve instead"                                                |
+| `POST /api/v1/incidents/:id/resolve` | login or token       | tells the contacts whose alert was sent that it ended                                                                   |
+| `GET /api/v1/incidents/:id`          | login or token       | status and ledger (names only with a login)                                                                             |
+| `GET /api/v1/incidents`              | **login only**       | the person's history, newest first; real only unless `mode=practice` (`INCIDENT_HISTORY.md`)                            |
+| `GET /api/v1/incidents/:id/timeline` | **login only**       | every event and attempt in order; viewing only, `?format=` is refused                                                   |
+| `POST /api/v1/incidents/:id/export`  | **login + password** | `{ format: csv\|json, password }` downloads it; password re-checked server-side, audited, refusals audited too (KI-139) |
+| `POST /api/v1/incidents/:id/ack`     | a linked contact     | "I'm responding": `ACK_RECEIVED`, halts escalation                                                                      |
+| `POST /api/v1/incidents/:id/unack`   | a linked contact     | "I can't help after all": back to the prior state                                                                       |
 
 **Idempotency.** The key is unique **globally**, not per user. A replay by the same user returns the existing incident
 (`200`) and **never re-plans**, even with two requests at once. A key already used by another user is `409` with no data.

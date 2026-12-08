@@ -56,6 +56,8 @@ export interface UserSettings {
   personalInfo: PersonalInfo;
   trustedContacts: TrustedContact[];
   security: SecuritySettings;
+  /** Read-only, set by the server: when each saved medical value last changed or was confirmed. null = unknown or not set. */
+  medicalEnteredAt?: { bloodType: string | null; allergies: string | null };
 }
 
 export interface FakeCallScript {
@@ -214,7 +216,7 @@ export interface IncidentHistoryPage { incidents: IncidentSummary[]; nextCursor:
 /** One thing that happened, in order. Never a coordinate or a phone number. */
 export interface TimelineEntry {
   at: string;
-  kind: 'incident' | 'attempt';
+  kind: 'incident' | 'attempt' | 'session';
   event: string;
   from: string | null;
   to: string;
@@ -227,6 +229,20 @@ export interface TimelineEntry {
   simulated: boolean;
 }
 export interface IncidentTimeline { incident: IncidentSummary; entries: TimelineEntry[] }
+
+// Emergency profile sharing (PRO-6, docs/specs/EMERGENCY_PROFILE.md). Every route 404s until a market is switched on server side.
+export type ProfileFieldName = 'bloodType' | 'allergies';
+export const PROFILE_FIELD_NAMES: readonly ProfileFieldName[] = ['bloodType', 'allergies'];
+export interface ProfileSharing { sharing: { contactId: string; fields: ProfileFieldName[] }[] }
+/** Field NAMES only: the log never holds a value. */
+export interface ProfileAccessLog { reads: { viewer: string; incidentId: string; fields: ProfileFieldName[]; at: string }[] }
+/** What a linked contact may read, after pressing "I'm responding". `notVerified` is always true: Lumo checks none of it. */
+export interface SharedProfile { from: string; fields: { field: ProfileFieldName; value: string; enteredAt: string | null }[]; notVerified: true }
+
+// The kill switch (PLAT-6, docs/specs/KILL_SWITCH.md). Only the AUTOMATIC triggers can be switched; the manual SOS path never can.
+export type FeatureFlagKey = 'shake_trigger' | 'voice_trigger' | 'crash_trigger' | 'battery_watchdog';
+export const FEATURE_FLAG_KEYS: readonly FeatureFlagKey[] = ['shake_trigger', 'voice_trigger', 'crash_trigger', 'battery_watchdog'];
+export interface FeatureConfig { flags: Record<FeatureFlagKey, boolean>; fetchedAt: string }
 
 export interface RaiseSosInput {
   triggerType: 'manual' | 'shake' | 'voice' | 'safeword' | 'crash' | 'fall';

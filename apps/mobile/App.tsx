@@ -6,6 +6,7 @@ import { ActionButton, BottomNavContainer, Container, Header, HeaderActions, Hea
 import { useShakeDetector } from './hooks/useShakeDetector';
 import { useVoiceActivation } from './hooks/useVoiceActivation';
 import { useAccidentDetector } from './hooks/useAccidentDetector';
+import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { ApiError } from '@lumo/api-client';
 import * as apiService from './services/apiService';
 import { IconSettings, IconShield, IconWalk, IconTimer, IconFakeCall, IconSOS, IconAlert, IconMic, IconBot } from './constants';
@@ -19,6 +20,10 @@ import EmergencyScreen from './components/EmergencyModal';
 import PracticeScreen from './components/PracticeScreen';
 import HistoryScreen from './components/HistoryScreen';
 import IncidentTimelineScreen from './components/IncidentTimelineScreen';
+import ProfileSharingScreen from './components/ProfileSharingScreen';
+import AlarmScreen from './components/AlarmScreen';
+import CancelPinScreen from './components/CancelPinScreen';
+import { primeCancelPin } from './services/cancelPin';
 import FakeCallScreen from './components/FakeCallScreen';
 import SettingsScreen from './components/settings/SettingsModal';
 import ProfileSettingsScreen from './components/settings/ProfileSettings';
@@ -144,9 +149,11 @@ const DashboardScreen = () => {
 
   const sharing = useSharingIndicator(true);
 
-  const shakeEnabled = userSettings?.security.shakeToSosEnabled ?? false;
-  const voiceEnabled = userSettings?.security.voiceActivationEnabled ?? false;
-  const accidentEnabled = userSettings?.security.accidentDetectionEnabled ?? false;
+  // The person's own setting AND the server's switch (PLAT-6): a trigger Lumo has paused does nothing, whatever the setting says.
+  const featureFlags = useFeatureFlags();
+  const shakeEnabled = (userSettings?.security.shakeToSosEnabled ?? false) && featureFlags.shake_trigger;
+  const voiceEnabled = (userSettings?.security.voiceActivationEnabled ?? false) && featureFlags.voice_trigger;
+  const accidentEnabled = (userSettings?.security.accidentDetectionEnabled ?? false) && featureFlags.crash_trigger;
 
   useShakeDetector(handleShake, shakeEnabled);
   const { error: voiceError, isListening, clearError: clearVoiceError } = useVoiceActivation(handleVoice, voiceEnabled);
@@ -345,6 +352,9 @@ const App = () => {
         return () => { cancelled = true; };
     }, []);
 
+    // Whether a cancel PIN is set, known before any press: the emergency screen opens signed out and offline, and a press must not wait on the keystore.
+    useEffect(() => { primeCancelPin(); }, []);
+
     const handleLogin = useCallback(() => setAuthState('signedIn'), []);
     // Stable identity: it is handed to screens through route params and read in
     // an effect dependency, so a new function each render would refetch forever.
@@ -408,6 +418,8 @@ const App = () => {
                             <MainStack.Screen name="Practice" component={PracticeScreen} />
                             <MainStack.Screen name="History" component={HistoryScreen} />
                             <MainStack.Screen name="IncidentTimeline" component={IncidentTimelineScreen} />
+                            <MainStack.Screen name="ProfileSharing" component={ProfileSharingScreen} />
+                            <MainStack.Screen name="CancelPin" component={CancelPinScreen} />
                             <MainStack.Screen name="FakeCall" component={FakeCallScreen} />
                             <MainStack.Screen name="ReportHazard" component={ReportHazardScreen} />
                             <MainStack.Screen name="SafetyAssistant" component={SafetyAssistantScreen} />
@@ -420,6 +432,8 @@ const App = () => {
                     must exist whether or not anyone is signed in. */}
                 <MainStack.Group screenOptions={{ presentation: 'fullScreenModal' }}>
                     <MainStack.Screen name="Emergency" component={EmergencyScreen} />
+                    {/* Like Emergency, outside the auth conditional: the alarm needs no account and no network (RES-19). */}
+                    <MainStack.Screen name="Alarm" component={AlarmScreen} />
                 </MainStack.Group>
             </MainStack.Navigator>
         </NavigationContainer>

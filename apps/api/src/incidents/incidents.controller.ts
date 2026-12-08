@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Request, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Request, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
@@ -41,6 +41,11 @@ export class SosDto {
 const KEY = /^[A-Za-z0-9._:-]{8,128}$/;
 const caller = (req: any): Caller => ({ id: req.user.id, via: req.user.via ?? 'login' });
 
+/** Cancelling. `duress` is sent only by the app, when the person's duress code was the one entered; its name appears in no response and no screen. */
+export class CancelDto {
+  @IsOptional() @IsBoolean() duress?: boolean;
+}
+
 /** Raise, cancel, resolve and read an incident: the routes an emergency token may use. */
 @Controller('api/v1')
 @UseGuards(IncidentAuthGuard)
@@ -72,15 +77,15 @@ export class IncidentsController {
   @Post('sos/cancel')
   @HttpCode(200)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  cancelByKey(@Request() req: any, @Headers('idempotency-key') key: string | undefined) {
+  cancelByKey(@Request() req: any, @Headers('idempotency-key') key: string | undefined, @Body() b: CancelDto) {
     if (!key || !KEY.test(key)) throw new BadRequestException('An Idempotency-Key header (8–128 letters, digits or . _ : -) is required.');
-    return this.incidents.cancelByKey(caller(req), key);
+    return this.incidents.cancelByKey(caller(req), key, new Date(), Boolean(b?.duress));
   }
 
   @Post('incidents/:id/cancel')
   @HttpCode(200)
-  cancel(@Request() req: any, @Param('id', new ParseUUIDPipe()) id: string) {
-    return this.incidents.cancel(caller(req), id);
+  cancel(@Request() req: any, @Param('id', new ParseUUIDPipe()) id: string, @Body() b: CancelDto) {
+    return this.incidents.cancel(caller(req), id, new Date(), Boolean(b?.duress));
   }
 
   @Post('incidents/:id/resolve')
@@ -144,8 +149,13 @@ export class HistoryQueryDto {
   @IsOptional() @IsIn(['real', 'practice']) mode?: 'real' | 'practice';
 }
 
-export class ExportQueryDto {
-  @IsOptional() @IsIn(['json', 'csv']) format?: 'json' | 'csv';
+/** The timeline view takes no query: a download is a POST that proves the password (KI-139), so `?format=` is refused rather than ignored. */
+export class TimelineQueryDto {}
+
+export class ExportBodyDto {
+  @IsIn(['json', 'csv']) format!: 'json' | 'csv';
+  /** Re-entered for every export: a phone handed over unlocked holds a login, not this password (T1). */
+  @IsString() @Length(1, 200) password!: string;
 }
 
 /**
@@ -163,15 +173,30 @@ export class IncidentHistoryController {
     return this.history.list(req.user.id, q);
   }
 
-  /** Every state change and attempt event, in order. `?format=csv` downloads it. Each export is recorded in the audit log. */
+  /** Every state change and attempt event, in order. Viewing is not an export and is not audited; to download, POST `/:id/export`. */
   @Get(':id/timeline')
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  async timeline(@Request() req: any, @Param('id', new ParseUUIDPipe()) id: string, @Query() q: ExportQueryDto, @Res({ passthrough: true }) res: Response) {
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  timeline(@Request() req: any, @Param('id', new ParseUUIDPipe()) id: string, @Query() _q: TimelineQueryDto) {
+    return this.history.timeline(req.user.id, id);
+  }
+
+  /**
+   * The download (JSON or CSV). It needs the account password again, checked here, because a login alone is what an unlocked phone in
+   * someone else's hand has (KI-139). Every export is recorded in the audit log, and so is a refused one. The tight throttle is what stops
+   * this being a password-guessing oracle.
+   */
+  @Post(':id/export')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async export(@Request() req: any, @Param('id', new ParseUUIDPipe()) id: string, @Body() b: ExportBodyDto, @Res({ passthrough: true }) res: Response) {
+    if (!(await this.history.confirmPassword(req.user.id, b.password))) {
+      await this.history.recordExportRefused(req.user.id, id);
+      throw new ForbiddenException('That password is not right. Nothing was exported.');
+    }
     const t = await this.history.timeline(req.user.id, id);
-    if (!q.format) return t;
-    await this.history.recordExport(req.user.id, id, q.format);
+    await this.history.recordExport(req.user.id, id, b.format);
     res.setHeader('Cache-Control', 'no-store');
-    if (q.format === 'csv') {
+    if (b.format === 'csv') {
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="lumo-incident-${id}.csv"`);
       return timelineToCsv(t);

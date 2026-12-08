@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Linking, ScrollView } from 'react-native';
 import styled from 'styled-components/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import CancelPinPad from './CancelPinPad';
+import { cancelPinIsSet } from '../services/cancelPin';
 import { UserSettings } from '../types';
 import { getSelfDefenseTips } from '../services/apiService';
 import { IconArrowLeft, IconVolumeUp, IconZap } from '../constants';
@@ -225,6 +227,12 @@ const EmergencyScreen = () => {
   const sos = useSos({ buildInput });
   const { state } = sos;
 
+  // Cancel: one tap, unless the person set a cancel PIN, in which case the pad asks for it. The countdown is the server's and never waits on the pad.
+  const [padOpen, setPadOpen] = useState(false);
+  const askCancel = () => { if (cancelPinIsSet()) setPadOpen(true); else sos.cancel().catch(() => undefined); };
+  const cancelPhase = state.phase === 'counting' || state.phase === 'requesting' || state.phase === 'unreachable';
+  useEffect(() => { if (!cancelPhase) setPadOpen(false); }, [cancelPhase]);
+
   // The number comes from WHERE THE DEVICE IS, not from the account.
   const numbers = useMemo(() => {
     const fix = location.fix;
@@ -269,6 +277,9 @@ const EmergencyScreen = () => {
           <Note>Might work where you are: {n.label} {n.number}</Note>
         </TouchableOpacity>
       ))}
+      <BottomButton onPress={() => (navigation as any).navigate('Alarm')} accessibilityRole="button" accessibilityLabel="Loud alarm and flashing screen. Makes noise only; it does not call or tell anyone">
+        <ButtonText>Loud alarm</ButtonText>
+      </BottomButton>
       {!numbers.verified ? <Note>This number has not been verified for where you are. Check it before relying on it.</Note> : null}
       {dialError ? (
         <DialErrorText accessibilityRole="alert" accessibilityLiveRegion="assertive">
@@ -412,25 +423,28 @@ const EmergencyScreen = () => {
       </MainContent>
 
       <Footer>
-        {state.phase === 'counting' ? (
-          <CancelButton onPress={sos.cancel} accessibilityRole="button" accessibilityLabel="Cancel the alert. Nothing has been sent yet">
+        {padOpen ? (
+          <CancelPinPad onFirst={() => { setPadOpen(false); sos.cancel().catch(() => undefined); }} onSecond={() => { setPadOpen(false); sos.cancel({ secondPin: true }).catch(() => undefined); }} onDismiss={() => setPadOpen(false)} />
+        ) : null}
+        {state.phase === 'counting' && !padOpen ? (
+          <CancelButton onPress={askCancel} accessibilityRole="button" accessibilityLabel="Cancel the alert. Nothing has been sent yet">
             <CancelText>Cancel</CancelText>
           </CancelButton>
         ) : null}
         {/* While a request is in flight Lumo has not answered, so nothing is confirmed sent and the person must be able to stop it. With no signal a
             request can hang for its whole timeout: Cancel must not disappear for that long. */}
-        {state.phase === 'requesting' ? (
-          <CancelButton onPress={sos.cancel} accessibilityRole="button" accessibilityLabel="Cancel the alert. Nothing has been sent">
+        {state.phase === 'requesting' && !padOpen ? (
+          <CancelButton onPress={askCancel} accessibilityRole="button" accessibilityLabel="Cancel the alert. Nothing has been sent">
             <CancelText>Cancel</CancelText>
           </CancelButton>
         ) : null}
-        {state.phase === 'unreachable' ? (
+        {state.phase === 'unreachable' && !padOpen ? (
           <>
             <BottomButton onPress={sos.retry} accessibilityRole="button" accessibilityLabel="Try to start the alert again">
               <ButtonText>Try now</ButtonText>
             </BottomButton>
             {/* Nothing has been confirmed sent, so cancelling is always on offer while Lumo cannot be reached. */}
-            <CancelButton onPress={sos.cancel} accessibilityRole="button" accessibilityLabel="Cancel the alert. Nothing has been sent">
+            <CancelButton onPress={askCancel} accessibilityRole="button" accessibilityLabel="Cancel the alert. Nothing has been sent">
               <CancelText>Cancel</CancelText>
             </CancelButton>
           </>
