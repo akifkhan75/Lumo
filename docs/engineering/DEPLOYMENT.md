@@ -233,3 +233,16 @@ Authentication) is on by default for a new project and sends every visitor to a 
 (Project Settings, Deployment Protection). The token in the URL is the credential (T6), by design.
 
 Not yet true: the app does not know the web address (`EXPO_PUBLIC_WEB_URL`), the API has no Twilio, and there is no Android FCM or iOS APNs key.
+
+### Deploying a new API build to the test environment
+
+The Railway database has **no public address**, so migrations are applied from inside the running container, after the new image is up:
+
+1. `railway up --service lumo-api --detach` (builds `apps/api/Dockerfile`; wait for the deployment to be `SUCCESS`).
+2. `railway ssh --service lumo-api -- pnpm exec prisma migrate deploy` (the image carries the migrations folder and the Prisma CLI). The new code runs against the old schema for the
+   minute between steps 1 and 2; the sweep that reads the new columns catches its own errors, and nothing else touches them until a request arrives.
+3. Check `GET /` is 200 and `GET /api/v1/config` lists the flags.
+4. A new build that changes the app's native modules needs a new dev client: `eas build --profile development --platform android` from `apps/mobile`.
+
+Milestones 2.0 to 2.5 add these migrations: `feature_flags`, `journey_watchdog`, `cancel_pin_flag`, plus `emergency_profile_sharing`, `profile_entered_at` from earlier.
+Nothing from 2.0 onward is on the Railway API until this has been run. `battery_watchdog` is off by default and stays off until push is verified.
