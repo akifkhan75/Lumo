@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import styled from 'styled-components/native';
 import { Accelerometer } from 'expo-sensors';
+import { accelerometerBus } from '../services/accelerometerBus';
 import { useNavigation } from '@react-navigation/native';
 import {
   CONSENT_TEXT, COUNTDOWN_SECONDS, RECORD_SECONDS, SAMPLE_INTERVAL_MS, SCENARIOS,
@@ -62,10 +63,10 @@ export default function TraceRecorderScreen() {
       clearInterval(tick);
       try {
         if (!(await Accelerometer.isAvailableAsync())) { setNote('This phone has no usable motion sensor.'); setPhase('done'); return; }
-        Accelerometer.setUpdateInterval(SAMPLE_INTERVAL_MS);
         const t0 = Date.now();
         setPhase('recording');
-        sub = Accelerometer.addListener(({ x, y, z }) => { samples.push({ t: Date.now() - t0, x, y, z }); });
+        // Through the shared bus, so another detector cannot change the interval under the recording (the platform's interval is global).
+        sub = { remove: accelerometerBus.subscribe({ intervalMs: SAMPLE_INTERVAL_MS, onSample: ({ x, y, z }, at) => { samples.push({ t: at - t0, x, y, z }); } }) };
         stop = setTimeout(finish, RECORD_SECONDS * 1000);
       } catch { setNote('The motion sensor could not be read.'); setPhase('done'); }
     }, 1000);

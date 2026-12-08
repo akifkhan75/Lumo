@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Accelerometer } from 'expo-sensors';
+import { accelerometerBus } from '../services/accelerometerBus';
 import {
   IMPACT_FLOOR_G,
   POST_MS,
@@ -13,8 +13,6 @@ import {
   type SignalKind,
   type SignalDecision,
 } from '@lumo/safety-domain';
-
-type AccelerometerSubscription = ReturnType<typeof Accelerometer.addListener>;
 
 /** 50 Hz: the sequence detector needs to see a free fall (about 100 to 400 ms), which a 10 Hz stream cannot. Foreground only; the battery cost is unmeasured (KI-151). */
 const SAMPLE_INTERVAL_MS = 20;
@@ -49,8 +47,6 @@ export const useAccidentDetector = (
 
   useEffect(() => {
     if (!enabled) return undefined;
-    let isMounted = true;
-    let subscription: AccelerometerSubscription | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let buffer: MotionSample[] = [];
     let quietUntil = 0;
@@ -75,30 +71,21 @@ export const useAccidentDetector = (
       onDecisionRef.current(decision);
     };
 
-    const start = async () => {
-      try {
-        const available = await Accelerometer.isAvailableAsync();
-        if (!available || !isMounted) return;
-        Accelerometer.setUpdateInterval(SAMPLE_INTERVAL_MS);
-        subscription = Accelerometer.addListener(({ x, y, z }) => {
-          const t = Date.now();
-          buffer.push({ t, x, y, z });
-          if (buffer.length > 1 && buffer[0].t < t - KEEP_MS) buffer = buffer.filter(s => s.t >= t - KEEP_MS);
-          if (timer === null && t >= quietUntil && Math.sqrt(x * x + y * y + z * z) >= IMPACT_FLOOR_G) {
-            timer = setTimeout(() => evaluate(t), POST_MS);
-          }
-        });
-      } catch (err) {
-        console.warn('Accident detector sensor error:', err);
-      }
-    };
-
-    start();
+    // The shared bus owns the sensor and its interval (services/accelerometerBus.ts): crash detection asks for 20 ms and is never slowed by another detector asking for less.
+    const unsubscribe = accelerometerBus.subscribe({
+      intervalMs: SAMPLE_INTERVAL_MS,
+      onSample: ({ x, y, z }, t) => {
+        buffer.push({ t, x, y, z });
+        if (buffer.length > 1 && buffer[0].t < t - KEEP_MS) buffer = buffer.filter(s => s.t >= t - KEEP_MS);
+        if (timer === null && t >= quietUntil && Math.sqrt(x * x + y * y + z * z) >= IMPACT_FLOOR_G) {
+          timer = setTimeout(() => evaluate(t), POST_MS);
+        }
+      },
+    });
 
     return () => {
-      isMounted = false;
       if (timer !== null) clearTimeout(timer);
-      if (subscription) subscription.remove();
+      unsubscribe();
     };
   }, [enabled]);
 };

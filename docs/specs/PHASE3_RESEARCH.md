@@ -101,6 +101,8 @@ path stays as it is, labelled unvalidated, and no new wake-word claim is made.**
 
 > **Also built (3.7a):** the per-escalation record ([`DETECTION_RECORD.md`](DETECTION_RECORD.md)), the Phase 3 "reconstructible" exit item. The person's own explanation and the contacts' wording (3.7b) are built too.
 
+> **Also built:** a shared accelerometer feed (`MOTION_DETECTION.md`, KI-156), which fixed a defect where shake could silently slow the sensor below what crash detection needs. Duty cycling and the battery measurement are not done.
+
 ## 6. What this spike needs from the owner
 
 > **Answered 2026-12-08, see [ADR-0015](../adr/0015-phase-3-owner-decisions.md):** open-source wake word (and the research found the pre-trained openWakeWord models are non-commercial, so we train our own head), English only, a staged consented data protocol ([`EVALUATION_PROTOCOL.md`](EVALUATION_PROTOCOL.md)), an iPhone X and a low-end Android.

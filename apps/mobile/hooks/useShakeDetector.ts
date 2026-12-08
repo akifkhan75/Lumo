@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Accelerometer } from 'expo-sensors';
+import { accelerometerBus } from '../services/accelerometerBus';
 
-type AccelerometerSubscription = ReturnType<typeof Accelerometer.addListener>;
+type AccelerometerSubscription = { remove: () => void };
 
 // Physics-based thresholds (in G-force, 1G = 1.0 in expo-sensors)
 const SHAKE_THRESHOLD = 2.5; // G-force
@@ -74,10 +75,10 @@ export const useShakeDetector = (
       }
 
       stopDetection();
-      Accelerometer.setUpdateInterval(UPDATE_INTERVAL);
       setIsActive(true);
 
-      subscriptionRef.current = Accelerometer.addListener(({ x, y, z }) => {
+      // Through the shared bus: the sensor's interval is global, so this detector asks for 100 ms and is handed only that rate, whatever else (crash detection, at 20 ms) is running.
+      const unsubscribe = accelerometerBus.subscribe({ intervalMs: UPDATE_INTERVAL, onSample: ({ x, y, z }) => {
         // Accelerometer returns acceleration in Gs (where 1G ≈ 1.0)
         const magnitude = Math.sqrt(x * x + y * y + z * z);
         if (magnitude > threshold) {
@@ -88,7 +89,8 @@ export const useShakeDetector = (
             onShakeRef.current();
           }
         }
-      });
+      } });
+      subscriptionRef.current = { remove: unsubscribe };
     } catch (error) {
       console.warn('Failed to start accelerometer:', error);
       setIsActive(false);

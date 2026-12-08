@@ -1407,3 +1407,10 @@ restart loop's battery cost is unmeasured. Fix: 3.4b, then a measured set (EVALU
 
 Each automatic escalation records which signals, model and version, confidence and thresholds raised it (`specs/DETECTION_RECORD.md`), the person is told on the emergency screen in plain words, and contacts are told when a fall or crash fired and was not cancelled (not "X asked Lumo to alert you"). Open: the server checks the record's shape, **not that the numbers are true**
 (a modified app could claim any confidence; nothing decides on it); the contact wording ("may be a false alarm, or they may be unable to respond") is a judgement not reviewed by counsel or tried with real contacts, and shake and voice triggers still read as the person asking; a resumed SOS sends no record; the thresholds recorded are the provisional ones.
+
+## Found while building the shared sensor feed, 2026-12-08
+
+### 🟠 KI-156: no duty cycling, and the battery cost of crash detection is unmeasured (a silent-blindness defect fixed)
+
+Shake and crash detection used to each set the accelerometer's GLOBAL update interval, so with both on the last to start won and shake could slow the sensor to 10 Hz, blinding the crash detector without any message (fixed: one shared bus, regression-tested, `specs/MOTION_DETECTION.md`).
+**Still open:** there is no duty cycling (the sensor runs continuously at 50 Hz while crash detection is on, because a free fall needs continuous samples), the battery cost has never been measured on a device (the Phase 3 exit is under 3% an hour), and a detector that abstains for too slow a stream still says nothing to the person (KI-151).
