@@ -19,6 +19,7 @@ import BootScreen from './components/BootScreen';
 import EmergencyScreen from './components/EmergencyModal';
 import PracticeScreen from './components/PracticeScreen';
 import TraceRecorderScreen from './components/TraceRecorderScreen';
+import { traceRecorderEnabled } from './services/devTools';
 import SafewordScreen from './components/SafewordScreen';
 import HistoryScreen from './components/HistoryScreen';
 import IncidentTimelineScreen from './components/IncidentTimelineScreen';
@@ -459,7 +460,7 @@ const App = () => {
                             <MainStack.Screen name="Journey" component={JourneyScreen} />
                             <MainStack.Screen name="Practice" component={PracticeScreen} />
                             <MainStack.Screen name="Safeword" component={SafewordScreen} />
-                            {__DEV__ && <MainStack.Screen name="TraceRecorder" component={TraceRecorderScreen} />}
+                            {traceRecorderEnabled() && <MainStack.Screen name="TraceRecorder" component={TraceRecorderScreen} />}
                             <MainStack.Screen name="History" component={HistoryScreen} />
                             <MainStack.Screen name="IncidentTimeline" component={IncidentTimelineScreen} />
                             <MainStack.Screen name="ProfileSharing" component={ProfileSharingScreen} />
