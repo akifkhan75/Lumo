@@ -3,7 +3,18 @@ import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, Pe
 export interface AuthResponse {
   user: PersonalInfo;
   token: string;
+  /** Renews the session when `token` expires (docs/specs/SESSIONS.md). Keep it as carefully as the password. */
+  refreshToken?: string;
 }
+
+/** What a refresh returns: a new pair. The old refresh token is used up. */
+export interface RefreshedSession { token: string; refreshToken: string }
+
+/**
+ * Called when a request that carried the login token gets a 401: obtain a new login token (or null if the session really has ended) and return it. It must THROW,
+ * not return null, when it could not find out (no connection), so that being offline never reads as being signed out.
+ */
+export type SessionRefresher = () => Promise<string | null>;
 
 /**
  * Why a request failed, so a caller can react to the cause and not just the
@@ -57,6 +68,10 @@ export class ApiClient {
   private baseUrl: string;
   private token: string | null = null;
   private timeoutMs: number;
+  private refresher: SessionRefresher | null = null;
+  private refreshing: Promise<string | null> | null = null;
+  /** Login tokens this client has replaced. A request still in flight with one of them was not wrong, only late: it is retried with the current one. */
+  private superseded: string[] = [];
 
   constructor(baseUrl: string, token: string | null = null, options: ApiClientOptions = {}) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
@@ -65,7 +80,42 @@ export class ApiClient {
   }
 
   setToken(token: string | null) {
+    if (this.token && this.token !== token) this.superseded = [...this.superseded.slice(-4), this.token];
     this.token = token;
+  }
+
+  /** Let the client renew an expired login on its own (docs/specs/SESSIONS.md). Without one a 401 simply ends the session as before. */
+  setRefresher(refresher: SessionRefresher | null) {
+    this.refresher = refresher;
+  }
+
+  /**
+   * A 401 on a request that carried the LOGIN token: one renewal, shared by every request that failed at the same moment, then the request is retried once with the
+   * new token. An emergency token, a request with no token, or a retry that fails again is returned as the 401 it is. A renewal that cannot reach the server throws:
+   * a dropped connection is not a signed-out person.
+   */
+  private async renewed(init: RequestInit): Promise<RequestInit | null> {
+    const headers = (init.headers ?? {}) as Record<string, string>;
+    const used = headers['Authorization']?.startsWith('Bearer ') ? headers['Authorization'].slice(7) : null;
+    if (!used || !this.refresher) return null;
+    let fresh: string | null;
+    if (used === this.token) {
+      this.refreshing ??= this.refresher().finally(() => { this.refreshing = null; });
+      fresh = await this.refreshing;
+    } else if (this.superseded.includes(used) && this.token) {
+      fresh = this.token; // someone else already renewed it while this request was in flight
+    } else {
+      return null; // not the login token: the emergency token, or a stranger's
+    }
+    return fresh ? { ...init, headers: { ...headers, Authorization: `Bearer ${fresh}` } } : null;
+  }
+
+  /** One fetch, and at most one renewal-and-retry on a 401. */
+  private async fetchRenewing(path: string, init: RequestInit, signal: AbortSignal): Promise<Response> {
+    const response = await fetch(`${this.baseUrl}${path}`, { ...init, signal });
+    if (response.status !== 401) return response;
+    const retry = await this.renewed(init);
+    return retry ? fetch(`${this.baseUrl}${path}`, { ...retry, signal }) : response;
   }
 
   getToken(): string | null {
@@ -107,7 +157,7 @@ export class ApiClient {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      const response = await fetch(`${this.baseUrl}${path}`, { ...init, signal: controller.signal });
+      const response = await this.fetchRenewing(path, init, controller.signal);
       return await this.handleResponse<T>(response);
     } catch (err) {
       if (err instanceof ApiError) throw err;
@@ -125,7 +175,7 @@ export class ApiClient {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      const response = await fetch(`${this.baseUrl}${path}`, { ...init, signal: controller.signal });
+      const response = await this.fetchRenewing(path, init, controller.signal);
       if (!response.ok) {
         const error = await response.json().catch(() => ({ message: 'An unknown error occurred' }));
         throw new ApiError(error.message || `HTTP error! status: ${response.status}`, 'http', response.status);
@@ -150,6 +200,16 @@ export class ApiClient {
       this.setToken(data.token);
     }
     return data;
+  }
+
+  /** Trade a refresh token for a new pair. No login token is sent: the refresh token is the credential. A 401 means the session has really ended. */
+  async refreshSession(refreshToken: string): Promise<RefreshedSession> {
+    return this.send('/api/v1/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
+  }
+
+  /** End this login on the server. Always succeeds there, whether or not the token existed. */
+  async endSession(refreshToken: string): Promise<void> {
+    await this.sendNoBody('/api/v1/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
   }
 
   async signup(name: string, email: string, password: string): Promise<AuthResponse> {

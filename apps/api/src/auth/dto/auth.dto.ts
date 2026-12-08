@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, Length, MinLength } from 'class-validator';
 
 export class LoginDto {
   @IsEmail()
@@ -26,4 +26,9 @@ export class RegisterDto {
   @IsString()
   @IsOptional()
   name?: string;
+}
+
+/** The refresh token IS the credential here: no access token is needed (it has usually expired, which is why this is being called). */
+export class RefreshDto {
+  @IsString() @Length(20, 200) refreshToken!: string;
 }

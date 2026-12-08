@@ -52,6 +52,11 @@ describe('Auth Components', () => {
         );
       });
 
+      // Nothing is prefilled: the person types their own.
+      const typeInto = (placeholder: string, value: string) => act(() => { testRenderer.root.findAll((n: any) => n.props.placeholder === placeholder && typeof n.props.onChangeText === 'function')[0].props.onChangeText(value); });
+      typeInto('Email', 'alice@test.com');
+      typeInto('Password', 'her-password');
+
       const buttons = getPressableButtons(testRenderer.root);
       const submitButton = buttons[0];
 
@@ -60,8 +65,17 @@ describe('Auth Components', () => {
         await Promise.resolve();
       });
 
-      expect(apiService.login).toHaveBeenCalledWith('josim@example.com', 'password');
+      expect(apiService.login).toHaveBeenCalledWith('alice@test.com', 'her-password');
       expect(onLoginSuccess).toHaveBeenCalledWith({ name: 'Alice', email: 'alice@test.com' });
+    });
+
+    it('starts with empty fields: no demo credentials ship in the app', async () => {
+      let r: any;
+      await act(async () => { r = renderer.create(<Login onLoginSuccess={jest.fn()} onSwitchToSignup={jest.fn()} />); });
+      const val = (placeholder: string) => r.root.findAll((n: any) => n.props.placeholder === placeholder && 'value' in n.props)[0].props.value;
+      expect(val('Email')).toBe('');
+      expect(val('Password')).toBe('');
+      expect(JSON.stringify(r.toJSON())).not.toContain('josim');
     });
 
     it('displays error on login failure', async () => {
@@ -75,12 +89,25 @@ describe('Auth Components', () => {
         );
       });
 
+      const typeInto = (placeholder: string, value: string) => act(() => { testRenderer.root.findAll((n: any) => n.props.placeholder === placeholder && typeof n.props.onChangeText === 'function')[0].props.onChangeText(value); });
+      typeInto('Email', 'alice@test.com');
+      typeInto('Password', 'wrong');
       const buttons = getPressableButtons(testRenderer.root);
       await act(async () => {
         buttons[0].props.onPress();
         await Promise.resolve();
       });
 
+      expect(apiService.login).toHaveBeenCalledTimes(1); // it was really tried, so the queued rejection is consumed here
+      expect(onLoginSuccess).not.toHaveBeenCalled();
+    });
+
+    it('empty fields are refused before anything is sent', async () => {
+      const onLoginSuccess = jest.fn();
+      let r: any;
+      await act(async () => { r = renderer.create(<Login onLoginSuccess={onLoginSuccess} onSwitchToSignup={jest.fn()} />); });
+      await act(async () => { getPressableButtons(r.root)[0].props.onPress(); await Promise.resolve(); });
+      expect(apiService.login).not.toHaveBeenCalled();
       expect(onLoginSuccess).not.toHaveBeenCalled();
     });
 
@@ -189,14 +216,20 @@ describe('Auth Components', () => {
         buttons[0].props.onPress();
       });
 
-      // Submit login
+      // Submit login (nothing is prefilled, so type the credentials into the login form's two fields)
+      const loginInputs = getInputs(testRenderer.root);
+      act(() => {
+        loginInputs[loginInputs.length - 2].props.onChangeText('a@b.co');
+        loginInputs[loginInputs.length - 1].props.onChangeText('pw');
+      });
       buttons = getPressableButtons(testRenderer.root);
       const submitBtn = buttons[2];
       await act(async () => {
         submitBtn.props.onPress();
-        await Promise.resolve();
+        for (let i = 0; i < 4; i++) await Promise.resolve();
       });
 
+      expect(apiService.login).toHaveBeenCalledWith('a@b.co', 'pw');
       expect(onLoginSuccess).toHaveBeenCalled();
     });
   });

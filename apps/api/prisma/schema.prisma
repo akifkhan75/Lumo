@@ -18,6 +18,7 @@ model User {
   // Whether a cancel PIN is set on this person's phone. Only the SERVER-owned countdown length reads it (a person typing a PIN needs 10 s, not 3). Never in any
   // response: it says nothing about the PIN, and nothing else in the app or the API may be derived from it.
   cancelPinSet Boolean @default(false)
+  refreshTokens RefreshToken[]
   // When the person last CHANGED each value (null = unknown, e.g. entered before this was recorded). Shown to a contact with the value (PRO-6, rule 7).
   bloodTypeEnteredAt DateTime?
   allergiesEnteredAt DateTime?
@@ -707,4 +708,24 @@ model FeatureFlag {
   rolloutPercent Int      @default(100)
   reason         String?
   updatedAt      DateTime @updatedAt
+}
+
+// A login session that survives the short access token (KI-4, docs/specs/SESSIONS.md). Opaque, 256 random bits, only a hash stored. Each use ROTATES it: the old
+// one is marked used and a new one issued in the same FAMILY. A used token presented again after a short grace is theft or a restored backup, and revokes the whole family.
+model RefreshToken {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId        String
+  tokenHash       String    @unique
+  createdAt       DateTime  @default(now())
+  // Sliding: each rotation issues a fresh one.
+  expiresAt       DateTime
+  // The ABSOLUTE age cap: a family never outlives this, however often it is used.
+  familyStartedAt DateTime
+  usedAt          DateTime?
+  revokedAt       DateTime?
+
+  @@index([userId])
+  @@index([familyId])
 }
