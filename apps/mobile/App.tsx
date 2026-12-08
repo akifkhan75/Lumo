@@ -37,6 +37,8 @@ import SharingStrip from './components/SharingStrip';
 import { useSharingIndicator } from './hooks/useSharingIndicator';
 import { useCrashSpeed } from './hooks/useCrashSpeed';
 import CrashLocationStrip from './components/CrashLocationStrip';
+import AreYouOkPrompt from './components/AreYouOkPrompt';
+import type { SignalDecision } from '@lumo/safety-domain';
 import ContactRoleScreen from './components/settings/ContactRole';
 import ContactAlertScreen from './components/ContactAlert';
 import { lastAlertTap, listenForAlerts, prepareNotifications, reportReceived } from './services/pushService';
@@ -97,9 +99,15 @@ const DashboardScreen = () => {
   const handleActivateEmergency = useCallback(() => activate('manual'), [activate]);
   const handleShake = useCallback(() => activate('shake'), [activate]);
   const handleVoice = useCallback(() => activate('voice'), [activate]);
-  // The sequence detector (DET-4) has already judged this. Both "ask" and "count down" open the existing cancellable countdown (the app has no separate "are you OK?" prompt yet, KI-152);
-  // nobody is alerted until that countdown runs out.
-  const handleCrash = useCallback(() => activate('crash'), [activate]);
+  // The sequence detector (DET-4) has already judged this: a plain question for a fall or an impact with no vehicle speed (AreYouOkPrompt), the cancellable countdown for a crash at speed.
+  // Nobody is alerted until that countdown runs out.
+  const [asking, setAsking] = useState(false);
+  const handleCrash = useCallback((decision?: SignalDecision) => {
+    // COUNTDOWN: a crash at vehicle speed goes straight to the cancellable countdown. CONFIRM: ask first.
+    if (decision?.action === 'CONFIRM') setAsking(true);
+    else activate('crash');
+  }, [activate]);
+  const startCrashCountdown = useCallback(() => { setAsking(false); activate('crash'); }, [activate]);
 
   // Keep the emergency token fresh whenever the app opens signed in (PLAT-4), so an SOS never depends on the
   // login still being valid. A failure here is silent and not fatal. And an SOS that was in progress when the
@@ -276,6 +284,7 @@ const DashboardScreen = () => {
           )}
         </SettingsStatusStrip>
       )}
+      <AreYouOkPrompt visible={asking} onOk={() => setAsking(false)} onHelp={startCrashCountdown} onTimeout={startCrashCountdown} />
       <CrashLocationStrip watching={crashSpeed.watching} onTurnOff={turnOffCrashDetection} />
       <SharingStrip count={sharing.count} onPress={() => navigation.navigate('Journey')} />
       <ReviewStrip count={review.needReview} onPress={() => navigation.navigate('ContactReview')} />
