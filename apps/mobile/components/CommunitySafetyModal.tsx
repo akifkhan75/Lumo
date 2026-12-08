@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import styled from 'styled-components/native';
 import { useNavigation } from '@react-navigation/native';
@@ -7,8 +7,10 @@ import {
   HAZARD_CONFIRMATION_FLOOR,
   HAZARD_SOURCE_LABELS,
   HAZARD_TYPE_LABELS,
-  HazardReport,
+  NearbyHazardPage,
+  NearbyHazardReport,
 } from '../types';
+import { useLocation } from '../hooks/useLocation';
 import * as apiService from '../services/apiService';
 import DemoBanner from './common/DemoBanner';
 
@@ -211,7 +213,18 @@ const describeAge = (iso: string): string => {
     return `reported ${days} day${days === 1 ? '' : 's'} ago`;
 };
 
-const HazardReportCard = ({ report }: { report: HazardReport }) => {
+const CONFIDENCE_LINE = (r: NearbyHazardReport): string =>
+    r.confidence === 'verified'
+        ? `From a verified source (${HAZARD_SOURCE_LABELS[r.source] ?? r.source})`
+        : r.confidence === 'confirmed'
+          ? `Confirmed by ${r.confirmationCount} people`
+          : r.confirmationCount === 0
+            ? "One person's observation, not confirmed"
+            : `${r.confirmationCount} confirmation${r.confirmationCount === 1 ? '' : 's'}, not enough to act on`;
+
+const distanceLabel = (m: number): string => (m < 1000 ? `${m} m away` : `${(m / 1000).toFixed(1)} km away`);
+
+const HazardReportCard = ({ report }: { report: NearbyHazardReport }) => {
     const verified = report.source !== 'COMMUNITY';
     return (
         <ReportCard>
@@ -223,19 +236,14 @@ const HazardReportCard = ({ report }: { report: HazardReport }) => {
             </ReportHeaderRow>
             <ReportBody>{report.description}</ReportBody>
             <ReportMeta>
-                {describeAge(report.reportedAt)} ·{' '}
-                {report.confirmationCount === 0
-                    ? 'no confirmations'
-                    : `${report.confirmationCount} confirmation${report.confirmationCount === 1 ? '' : 's'}`}
+                {distanceLabel(report.distanceM)} · {describeAge(report.reportedAt)}
             </ReportMeta>
-            {/* The floor is the server's decision and arrives as
-                influencesRouting; this only renders it. A single report is one
-                person's observation, and saying so is the whole point of
-                replacing severity with confirmations. */}
+            <ReportMeta>{CONFIDENCE_LINE(report)}</ReportMeta>
+            {/* The floor is the server's decision and arrives as influencesRouting and confidence; this only renders them. A report is an observation
+                with an age and a count, never a score, and nothing here says an area is unsafe. */}
             {!report.influencesRouting && (
                 <UnconfirmedNote>
-                    Unconfirmed — fewer than {HAZARD_CONFIRMATION_FLOOR} people have
-                    reported this condition, so Lumo does not act on it.
+                    Unconfirmed: fewer than {HAZARD_CONFIRMATION_FLOOR} people have reported this condition, so Lumo does not act on it.
                 </UnconfirmedNote>
             )}
         </ReportCard>
@@ -243,40 +251,67 @@ const HazardReportCard = ({ report }: { report: HazardReport }) => {
 };
 
 /**
- * Real data. These rows come from the API, and if nothing is there the screen
- * says nothing is there — it used to show two invented reports ("Elm Street
- * Park", "Downtown Station") styled exactly as real ones would be.
- *
- * There is no Confirm button yet on purpose. Confirming a condition means
- * standing in front of it, and Lumo cannot tell where you are, so a confirm
- * control here would just be a way to inflate a count remotely. The endpoint
- * exists; the control arrives with location and moderation.
+ * Real data, near you (PREV-2, docs/specs/HAZARD_NEARBY.md). It READS the device's position and never asks on its own: asking happens only on the button, a user action.
+ * With no position it says so and shows NOTHING, because "the newest reports anywhere" is not what the person asked about. If nothing is there it says nothing is there (this view
+ * once showed two invented reports). There is no Confirm button on purpose: confirming a condition means standing in front of it, and a control here would only inflate a count remotely.
  */
 const HazardReportsView = () => {
-    const [reports, setReports] = useState<HazardReport[] | null>(null);
+    const location = useLocation(true);
+    const [page, setPage] = useState<NearbyHazardPage | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
+    const fixRef = useRef(location.fix);
+    fixRef.current = location.fix;
+    const hasFix = location.fix !== null;
 
     const load = useCallback(async () => {
+        const fix = fixRef.current;
+        if (!fix) return;
         setError(null);
+        setLoading(true);
         try {
-            const data = await apiService.getHazardReports();
-            // An empty list and a malformed response both render as "no
-            // reports", never as a crash on a screen someone opened because
-            // they wanted to know what was out there.
-            setReports(Array.isArray(data) ? data : []);
+            const data = await apiService.getNearbyHazardReports({ latitude: fix.latitude, longitude: fix.longitude });
+            // A malformed response renders as "no reports", never as a crash on a screen someone opened because they wanted to know what was nearby.
+            setPage(data && Array.isArray(data.reports) ? data : { radiusM: 0, truncated: false, nextCursor: null, reports: [] });
         } catch (err) {
             console.error(err);
             setError('Could not load reports.');
+        } finally {
+            setLoading(false);
         }
     }, []);
 
+    // Load once when the first position arrives, not on every position update.
     useEffect(() => {
-        load();
-    }, [load]);
+        if (hasFix) load();
+    }, [hasFix, load]);
 
+    const permission = location.permission;
     return (
         <ViewContainer>
-            <Subtitle>Reported conditions</Subtitle>
+            <Subtitle>Reported conditions near you</Subtitle>
+            {permission === 'checking' && <ActivityIndicator />}
+            {(permission === 'undetermined' || permission === 'denied') && (
+                <ReportCard>
+                    <ReportBody>Lumo needs your position to show what has been reported near you.</ReportBody>
+                    <PlainNote>It reads your position on this phone only while this screen is open. Nothing is stored or shared.</PlainNote>
+                    <TouchableOpacity onPress={location.request} accessibilityRole="button" accessibilityLabel="Allow Lumo to read your position to show nearby reports">
+                        <FeatureActionText>Use my position &rarr;</FeatureActionText>
+                    </TouchableOpacity>
+                </ReportCard>
+            )}
+            {permission === 'blocked' && (
+                <ReportCard>
+                    <ReportBody>Location is turned off for Lumo, so it cannot show what has been reported near you.</ReportBody>
+                    <PlainNote>You can turn it on in your phone's settings for Lumo.</PlainNote>
+                </ReportCard>
+            )}
+            {permission === 'granted' && !hasFix && (
+                <ReportCard>
+                    <ReportBody>Finding your position&hellip;</ReportBody>
+                    {location.watchFailed && <PlainNote>Your phone could not give a position. Try again in a moment.</PlainNote>}
+                </ReportCard>
+            )}
             {error !== null && (
                 <ReportCard>
                     <ReportBody>{error}</ReportBody>
@@ -285,23 +320,25 @@ const HazardReportsView = () => {
                     </TouchableOpacity>
                 </ReportCard>
             )}
-            {error === null && reports === null && <ActivityIndicator />}
-            {error === null && reports !== null && reports.length === 0 && (
+            {hasFix && error === null && (page === null || loading) && <ActivityIndicator />}
+            {hasFix && error === null && page !== null && page.reports.length === 0 && (
                 <ReportCard>
                     <ReportBody>No reports.</ReportBody>
                     <PlainNote>
-                        Nobody has reported a condition that is still current. Lumo
-                        cannot read your location yet, so it also cannot tell you
-                        what has been reported near you — only what has been
-                        reported.
+                        Nobody has reported a condition that is still current within {page.radiusM >= 1000 ? `${page.radiusM / 1000} km` : `${page.radiusM} m`} of you. That does not mean
+                        nothing is wrong: it means nobody has reported it here.
                     </PlainNote>
                 </ReportCard>
             )}
-            {error === null && reports !== null && reports.length > 0 && (
+            {hasFix && error === null && page !== null && page.reports.length > 0 && (
                 <View style={{ gap: 8 }}>
-                    {reports.map(report => (
+                    {page.truncated && (
+                        <PlainNote>There are more reports in this area than Lumo can show at once. These are the newest.</PlainNote>
+                    )}
+                    {page.reports.map(report => (
                         <HazardReportCard key={report.id} report={report} />
                     ))}
+                    {page.nextCursor !== null && <PlainNote>Only the newest reports are shown.</PlainNote>}
                 </View>
             )}
         </ViewContainer>
@@ -323,7 +360,7 @@ const CommunitySafetyScreen = () => {
           <>
             <FeatureInfo icon={<IconWalk size={32} color="#0891b2" />} title="Safe Walk" description="Planned: request a volunteer to virtually accompany you." actionText="Preview" onAction={() => setView('safeWalk')} />
             <FeatureInfo icon={<IconRoute size={32} color="#0891b2" />} title="Path Deviation Alerts" description="Planned. Lumo does not track a route or notice a deviation yet." />
-            <FeatureInfo icon={<IconShield size={32} color="#0891b2" />} title="Hazard reports" description="Conditions people have reported — lighting out, a path blocked. Reports expire on their own. Submitting one needs your location, which Lumo cannot read yet." actionText="View reports" onAction={() => setView('hazardReports')} />
+            <FeatureInfo icon={<IconShield size={32} color="#0891b2" />} title="Hazard reports" description="Conditions people have reported — lighting out, a path blocked. Reports expire on their own. Shows what has been reported near you. Submitting one is not available yet." actionText="View reports" onAction={() => setView('hazardReports')} />
             <FeatureInfo icon={<IconUsers size={32} color="#0891b2" />} title="Nearby Volunteers" description="Planned. No volunteer network exists and nobody is notified." />
             <FeatureInfo icon={<IconCar size={32} color="#0891b2" />} title="Impact Detection" description="Detects a large impact and opens the SOS screen. It cannot tell a crash from a dropped phone, and it alerts nobody. Enable in Settings." />
           </>
@@ -343,9 +380,8 @@ const CommunitySafetyScreen = () => {
       <ScrollContainer>
         <DemoBanner>
           Safe Walk and Nearby Volunteers are not connected to anybody — no
-          volunteer network exists. Hazard reports are real data from the
-          server, but submitting one needs your location, which Lumo cannot
-          read yet.
+          volunteer network exists. Hazard reports near you are real data from
+          the server; submitting one is not available yet.
         </DemoBanner>
         {renderContent()}
       </ScrollContainer>

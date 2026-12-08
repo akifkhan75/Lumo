@@ -138,6 +138,25 @@ export interface HazardReport {
   influencesRouting: boolean;
 }
 
+/** A label, never a score: who said it and how many people (docs/specs/HAZARD_NEARBY.md). */
+export type HazardConfidence = 'verified' | 'confirmed' | 'unconfirmed';
+
+/** A report from the nearby query: the report, plus how far, how old, and a confidence label. */
+export interface NearbyHazardReport extends HazardReport {
+  /** Metres from the point asked about, rounded to 10. */
+  distanceM: number;
+  ageMinutes: number;
+  confidence: HazardConfidence;
+}
+
+export interface NearbyHazardPage {
+  radiusM: number;
+  /** More reports sat in the area than the server examined: zoom in. It never claims to have shown everything. */
+  truncated: boolean;
+  nextCursor: string | null;
+  reports: NearbyHazardReport[];
+}
+
 export interface CreateHazardReportInput {
   type: HazardType;
   description: string;

@@ -164,6 +164,8 @@ model HazardReport {
   // The list query filters on expiry and orders by recency.
   @@index([expiresAt])
   @@index([reportedAt])
+  // The nearby query pre-filters on a bounding box (docs/specs/HAZARD_NEARBY.md).
+  @@index([latitude, longitude])
 }
 
 // One row per person per report, so a confirmation count cannot be inflated by

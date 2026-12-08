@@ -13,12 +13,19 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CreateHazardReportDto } from './dto/create-hazard-report.dto';
+import { NearbyQueryDto } from './dto/nearby-query.dto';
 import { HazardReportsService } from './hazard-reports.service';
 
 @UseGuards(JwtAuthGuard)
 @Controller('api/v1/hazard-reports')
 export class HazardReportsController {
   constructor(private readonly hazardReportsService: HazardReportsService) {}
+
+  /** Reports within a radius of a point: PREV-2. Registered before the `:id` routes so `nearby` is never read as an id. */
+  @Get('nearby')
+  async nearby(@Query() q: NearbyQueryDto) {
+    return this.hazardReportsService.nearby(q);
+  }
 
   @Get()
   async findAll(@Query('take', new DefaultValuePipe(50), ParseIntPipe) take: number) {

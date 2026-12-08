@@ -402,6 +402,8 @@ from `EXPO_PUBLIC_WEB_URL` + the returned `path`.
 
 ## Practice (1.12a)
 
+`GET /api/v1/hazard-reports/nearby?lat&lng[&radiusM][&limit][&cursor]` (signed-in): live reports within a radius (default 2 km, 100 m to 10 km), newest first with an opaque cursor, each with `distanceM`, `ageMinutes` and a `confidence` label (`verified`, `confirmed`, `unconfirmed`), plus `truncated` and `nextCursor`. A label, never a score. See [`../specs/HAZARD_NEARBY.md`](../specs/HAZARD_NEARBY.md).
+
 `POST /api/v1/sos` accepts `mode: "practice"`. The incident it returns has `mode: "practice"` and every attempt has `simulated: true`; nothing
 is sent, queued or costed, and the ledger is the simulated one (`SIMULATED_FAILURE` marks the example failure). `duress: true` is still refused.
 Every incident view now carries `mode` and each attempt `simulated` (false for a real one).

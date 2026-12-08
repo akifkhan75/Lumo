@@ -1,5 +1,5 @@
 import { NativeModules } from 'react-native';
-import { UserSettings, HazardReport, CreateHazardReportInput, FakeCallScript, PersonalInfo, Incident, RaiseSosInput, CreateJourneyInput, JourneyFix, CreateJourneyLinkInput, ProfileFieldName } from '@lumo/types';
+import { UserSettings, HazardReport, NearbyHazardPage, CreateHazardReportInput, FakeCallScript, PersonalInfo, Incident, RaiseSosInput, CreateJourneyInput, JourneyFix, CreateJourneyLinkInput, ProfileFieldName } from '@lumo/types';
 import { ApiClient, ApiError, type SessionRefresher } from '@lumo/api-client';
 import * as tokenStorage from './tokenStorage';
 import { agreedForCache } from './offlineText';
@@ -270,6 +270,10 @@ export const updateSettings = async (settings: UserSettings): Promise<UserSettin
 // Hazard reports
 export const getHazardReports = async (take?: number): Promise<HazardReport[]> => {
     return apiClient.getHazardReports(take);
+};
+
+export const getNearbyHazardReports = async (q: { latitude: number; longitude: number; radiusM?: number; limit?: number; cursor?: string }): Promise<NearbyHazardPage> => {
+    return apiClient.getNearbyHazardReports(q);
 };
 
 export const reportHazard = async (details: CreateHazardReportInput): Promise<HazardReport> => {
