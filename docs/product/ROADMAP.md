@@ -72,6 +72,8 @@ default · every escalation reconstructible to signal + model + version + thresh
 
 ## Phase 4 — Community and support
 
+> **Spike done 2026-12-08:** [`../specs/PHASE4_RESEARCH.md`](../specs/PHASE4_RESEARCH.md): the hazard module has real design flaws (confirmations are gameable by free accounts; three report types accuse people; free text is required), PREV-6 anti-abuse must come first, and PREV-3, PREV-4, PREV-5 and RES-20 are each blocked by a platform, data or legal decision.
+
 `PREV-1…PREV-6` · `RES-20` · `REC-2/3/4`
 
 Hazard reports with source, confidence and decay · Safety Places with verification
