@@ -239,10 +239,10 @@ Not yet true: the app does not know the web address (`EXPO_PUBLIC_WEB_URL`), the
 The Railway database has **no public address**, so migrations are applied from inside the running container, after the new image is up:
 
 1. `railway up --service lumo-api --detach` (builds `apps/api/Dockerfile`; wait for the deployment to be `SUCCESS`).
-2. `railway ssh --service lumo-api -- pnpm exec prisma migrate deploy` (the image carries the migrations folder and the Prisma CLI). The new code runs against the old schema for the
+2. `railway ssh --service lumo-api -- sh -c "cd /repo/apps/api && ./node_modules/.bin/prisma migrate deploy"` (the image carries the migrations folder and the Prisma CLI; this exact command was run on 2026-12-08). The new code runs against the old schema for the
    minute between steps 1 and 2; the sweep that reads the new columns catches its own errors, and nothing else touches them until a request arrives.
 3. Check `GET /` is 200 and `GET /api/v1/config` lists the flags.
 4. A new build that changes the app's native modules needs a new dev client: `eas build --profile development --platform android` from `apps/mobile`.
 
 Milestones 2.0 to 2.5 add these migrations: `feature_flags`, `journey_watchdog`, `cancel_pin_flag`, plus `emergency_profile_sharing`, `profile_entered_at` from earlier.
-Nothing from 2.0 onward is on the Railway API until this has been run. `battery_watchdog` is off by default and stays off until push is verified.
+**Done 2026-12-08:** milestones 2.0 to 2.5 are on the Railway API, `feature_flags`, `journey_watchdog` and `cancel_pin_flag` applied. `battery_watchdog` is off by default and stays off until push is verified.
