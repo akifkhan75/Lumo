@@ -279,7 +279,7 @@ const DashboardScreen = () => {
                 {isListening && <VoiceGuardText><IconMic size={12} color="#17705A" /> Voice Guard Active</VoiceGuardText>}
             </HeaderTextContainer>
             <HeaderActions>
-                <ActionButton onPress={() => navigation.navigate('ReportHazard')} accessibilityRole="button" accessibilityLabel="Report a hazard. Opens a screen that explains reporting is not available yet">
+                <ActionButton onPress={() => navigation.navigate('ReportHazard')} accessibilityRole="button" accessibilityLabel="Report a condition of a place, like a light that is out">
                     <IconAlert size={24} color="#f97316" />
                 </ActionButton>
                  <ActionButton

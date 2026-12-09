@@ -1,6 +1,6 @@
 # Hazard reports near you (PREV-2)
 
-> **Status: built 2026-12-08 (milestone 4.2): the server query, the client method and a list in the Community Hub. There are still no pins on the map, and the app still cannot submit a report.** Code: `HazardReportsService.nearby`, `GET /api/v1/hazard-reports/nearby`, pure geometry and the confidence label in `packages/safety-domain/src/hazard.ts`. Research: [`PHASE4_RESEARCH.md`](PHASE4_RESEARCH.md).
+> **Status: built 2026-12-08 (milestone 4.2): the server query, the client method and a list in the Community Hub. There are still no pins on the map. A report can now be made from the app ([`HAZARD_REPORT_FORM.md`](HAZARD_REPORT_FORM.md)).** Code: `HazardReportsService.nearby`, `GET /api/v1/hazard-reports/nearby`, pure geometry and the confidence label in `packages/safety-domain/src/hazard.ts`. Research: [`PHASE4_RESEARCH.md`](PHASE4_RESEARCH.md).
 
 ## The four-part contract
 

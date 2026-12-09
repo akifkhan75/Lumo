@@ -394,7 +394,7 @@ const CommunitySafetyScreen = () => {
           <>
             <FeatureInfo icon={<IconWalk size={32} color="#1F7A64" />} title="Safe Walk" description="Planned: request a volunteer to virtually accompany you." actionText="Preview" onAction={() => setView('safeWalk')} />
             <FeatureInfo icon={<IconRoute size={32} color="#1F7A64" />} title="Path Deviation Alerts" description="Planned. Lumo does not track a route or notice a deviation yet." />
-            <FeatureInfo icon={<IconShield size={32} color="#1F7A64" />} title="Hazard reports" description="Conditions people have reported — lighting out, a path blocked. Reports expire on their own. Shows what has been reported near you. Submitting one is not available yet." actionText="View reports" onAction={() => setView('hazardReports')} />
+            <FeatureInfo icon={<IconShield size={32} color="#1F7A64" />} title="Hazard reports" description="Conditions people have reported — lighting out, a path blocked. Reports expire on their own. Shows what has been reported near you. You can report a condition from where you are standing." actionText="View reports" onAction={() => setView('hazardReports')} />
             <FeatureInfo icon={<IconUsers size={32} color="#1F7A64" />} title="Nearby Volunteers" description="Planned. No volunteer network exists and nobody is notified." />
             <FeatureInfo icon={<IconCar size={32} color="#1F7A64" />} title="Impact Detection" description="Detects a large impact and opens the SOS screen. It cannot tell a crash from a dropped phone, and it alerts nobody. Enable in Settings." />
           </>
@@ -415,7 +415,7 @@ const CommunitySafetyScreen = () => {
         <DemoBanner>
           Safe Walk and Nearby Volunteers are not connected to anybody — no
           volunteer network exists. Hazard reports near you are real data from
-          the server; submitting one is not available yet.
+          the server.
         </DemoBanner>
         {renderContent()}
       </ScrollContainer>
