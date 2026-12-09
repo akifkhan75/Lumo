@@ -129,7 +129,7 @@ const StyledInput = styled(TextInput)`
 `;
 
 const SubmitButton = styled(TouchableOpacity)`
-  background-color: #0A2030;
+  background-color: #1F7A64;
   min-height: 56px;
   justify-content: center;
   padding: 16px;
