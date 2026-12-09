@@ -259,3 +259,9 @@ from inside the server's container, because an account under 3 days old cannot r
 It will not run without `--api`, and it stops if the email is taken. It needs the Railway CLI logged in to the project (the aging step uses `railway ssh`, which can drop its connection: the step is retried and the script says if it could not confirm).
 
 A demo account on a production database is real data in it. Delete it when it is no longer needed (its row cascades to its settings, contacts and reports).
+
+## Google Maps key (Android)
+
+Android draws Google Maps, which needs an API key in the build. Create one in the Google Cloud console, **restrict it to the app's package (`com.lumo.app`) and signing certificate**, and set it as an EAS secret so it is never committed:
+`eas secret:create --scope project --name GOOGLE_MAPS_API_KEY --value <key>` (or the dashboard). `app.config.js` injects it at build time and records that a key exists. **Without one the Android build still works** (the dashboard shows a "Map not available" panel);
+it does not crash. See KI-60. iOS uses Apple Maps and needs nothing.

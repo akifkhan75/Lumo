@@ -743,13 +743,15 @@ plugin.
 
 ## Found while building milestone 1.5 — 2026-11-13
 
-### 🟠 KI-60 — The Android map has no tiles without a Google Maps key
+### 🔴 KI-60 — Without a Google Maps key the Android dashboard CRASHES THE APP (corrected 2026-12-09)
 
-`react-native-maps` uses Google Maps on Android, which needs an API key. It is not in the repo (it
-must not be): `app.config.js` injects it from `GOOGLE_MAPS_API_KEY` at build time. Until the owner
-creates a key (restricted to the app's package and signing certificate) and sets it as a build
-secret, the Android map renders blank; the position text above it still works. iOS uses Apple Maps
-and needs nothing. The map views themselves are verified in Jest against a mock only.
+**This entry used to say the Android map "renders blank". That was wrong.** `react-native-maps` uses Google Maps on Android, which needs an API key baked into the build, and creating the map without one throws
+`IllegalStateException: API key not found` in native code, which kills the whole app and cannot be caught from JavaScript. Found on a real phone: signing up took the app to the dashboard and it crashed; because the session is saved, it then
+crashed again on **every** launch until a build without the problem was installed.
+
+**Fixed:** `app.config.js` records whether a key was configured (`extra.mapsKeyConfigured`, never the key itself) and `MapSurface` creates the map only when it may (`services/mapAvailability.ts`): iOS always, Android only with a key. Without one it shows a plain
+"Map not available" panel and everything else works; the position is still written as text. Tests cover each case. **Still open:** the owner has not created a Google Maps key (restricted to the app's package and signing certificate) and set it as the EAS secret `GOOGLE_MAPS_API_KEY`,
+so **no Android build has a map yet**. iOS uses Apple Maps and needs nothing. Lesson: a release build must be exercised past sign-in on a device or emulator before it is handed over; the earlier emulator checks stopped at the sign-in screen and missed this.
 
 ### 🟡 KI-61 — The map shows a third-party view of where the user is
 
@@ -1430,3 +1432,7 @@ Three different people hide a hazard report and **nobody reviews it** (`specs/HA
 ### 🟠 KI-159: reports can now be made from the app, and the reporter is still stored beside the exact position
 
 The "Report a condition" form (`specs/HAZARD_REPORT_FORM.md`) is live in the app. The server still stores the reporter's account id next to exact coordinates and an expiry, and keeps expired reports, so the data can say where an account has been (KI-157): the screen says "Lumo keeps your account with the report so it can limit abuse; other people never see who reported it", which is true. Separating the reporter from the position or blurring it is not built. The position gate (2 minutes old, 100 m) is for honesty, not security, and a phone indoors may rarely reach it. Not checked on a device, with a screen reader, at 200% text or in RTL.
+
+### 🟡 KI-162: the dashboard SOS icon was green on a red button (fixed 2026-12-09)
+
+Since the original scaffold the icon on the red SOS button was `color="green"`: poor contrast and unreadable to red-green colour blindness, on the most important control in the app. It is white now (white on the SOS red is 4.8:1), with a test. Found by looking at a real screenshot of the dashboard; no test had looked at the icon's colour.
