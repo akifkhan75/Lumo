@@ -21,7 +21,7 @@ const Container = styled(View)`
   flex: 1;
   justify-content: space-between;
   padding: 16px;
-  background-color: #475569; /* slate-600 — deliberately not an "active" colour */
+  background-color: #41586A; /* slate-600 — deliberately not an "active" colour */
 `;
 
 const Header = styled(View)`
@@ -130,7 +130,7 @@ const CancelButton = styled(TouchableOpacity)`
     justify-content: center;
 `;
 const CancelText = styled(Text)`
-    color: #0f172a;
+    color: #041623;
     font-size: 20px;
     font-weight: bold;
 `;
@@ -181,8 +181,8 @@ const DefenseGuide = ({ onFinish }: { onFinish: () => void }) => {
         <View style={StyleSheet.absoluteFill}>
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.8)', zIndex: 20, alignItems: 'center', justifyContent: 'center', padding: 32 }]}>
                 <Text style={{fontSize: 28, fontWeight: 'bold', color: 'white', marginBottom: 16, textAlign: 'center'}}>SELF-DEFENSE MODE</Text>
-                 <IconVolumeUp size={48} color="#fbbF04" />
-                 <Text style={{fontWeight: '600', color: '#fbbF04', marginBottom: 24, marginTop: 16}}>Alarm not implemented — no sound is playing</Text>
+                 <IconVolumeUp size={48} color="#FEBD12" />
+                 <Text style={{fontWeight: '600', color: '#FEBD12', marginBottom: 24, marginTop: 16}}>Alarm not implemented — no sound is playing</Text>
                 {isLoading ? <ActivityIndicator color="white" /> : <Text style={{fontSize: 18, color: 'white', textAlign: 'center', minHeight: 60}}>{tips[0] || ''}</Text>}
                 <TouchableOpacity onPress={onFinish} style={{marginTop: 32, backgroundColor: 'white', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 999}}>
                     <Text style={{color: 'black', fontWeight: 'bold'}}>End Defense Mode</Text>

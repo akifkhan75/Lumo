@@ -9,19 +9,19 @@ import * as api from '../services/apiService';
 const Container = styled(SafeAreaView)`flex: 1; background-color: white;`;
 const Header = styled(View)`flex-direction: row; align-items: center; padding: 16px;`;
 const Back = styled(TouchableOpacity)`min-width: 48px; min-height: 48px; justify-content: center; align-items: center;`;
-const Title = styled(Text)`flex: 1; font-size: 22px; font-weight: bold; color: #1f2937; margin-start: 12px;`;
-const Body = styled(Text)`font-size: 15px; color: #374151; margin-top: 8px;`;
-const Card = styled(View)`margin-top: 16px; padding: 14px; border-width: 2px; border-color: #d1d5db; border-radius: 14px;`;
+const Title = styled(Text)`flex: 1; font-size: 22px; font-weight: bold; color: #0A2030; margin-start: 12px;`;
+const Body = styled(Text)`font-size: 15px; color: #2B3E4E; margin-top: 8px;`;
+const Card = styled(View)`margin-top: 16px; padding: 14px; border-width: 2px; border-color: #CCD8DF; border-radius: 14px;`;
 const CardLate = styled(Card)`border-color: #92400e; background-color: #fffbeb;`;
-const Name = styled(Text)`font-size: 19px; font-weight: bold; color: #111827;`;
-const Status = styled(Text)`font-size: 15px; font-weight: 700; color: #111827; margin-top: 4px;`;
-const Line = styled(Text)`font-size: 15px; color: #111827; margin-top: 6px;`;
+const Name = styled(Text)`font-size: 19px; font-weight: bold; color: #041623;`;
+const Status = styled(Text)`font-size: 15px; font-weight: 700; color: #041623; margin-top: 4px;`;
+const Line = styled(Text)`font-size: 15px; color: #041623; margin-top: 6px;`;
 const Row = styled(View)`flex-direction: row; gap: 12px; margin-top: 12px;`;
-const Primary = styled(TouchableOpacity)`flex: 1; min-height: 52px; justify-content: center; align-items: center; border-radius: 9999px; background-color: #1e3a8a; padding: 10px;`;
+const Primary = styled(TouchableOpacity)`flex: 1; min-height: 52px; justify-content: center; align-items: center; border-radius: 9999px; background-color: #1F7A64; padding: 10px;`;
 const PrimaryText = styled(Text)`font-size: 16px; font-weight: bold; color: white;`;
 const Quiet = styled(TouchableOpacity)`flex: 1; min-height: 52px; justify-content: center; align-items: center; border-radius: 9999px; border-width: 2px; border-color: #b91c1c; padding: 10px;`;
 const QuietText = styled(Text)`font-size: 16px; font-weight: bold; color: #b91c1c;`;
-const Notice = styled(Text)`font-size: 15px; font-weight: 600; color: #111827; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #111827; border-radius: 12px;`;
+const Notice = styled(Text)`font-size: 15px; font-weight: 600; color: #041623; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #041623; border-radius: 12px;`;
 const styles = StyleSheet.create({ scroll: { paddingHorizontal: 16, paddingBottom: 32 } });
 
 const FIELD: Record<ProfileFieldName, string> = { bloodType: 'blood type', allergies: 'allergies' };
@@ -90,7 +90,7 @@ export default function ContactReviewScreen() {
   return (
     <Container>
       <Header>
-        <Back onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><IconArrowLeft size={24} color="#1f2937" /></Back>
+        <Back onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><IconArrowLeft size={24} color="#0A2030" /></Back>
         <Title accessibilityRole="header">Who can reach you</Title>
       </Header>
       <ScrollView contentContainerStyle={styles.scroll}>

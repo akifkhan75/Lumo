@@ -9,15 +9,15 @@ import { ALARM_WORDS, STROBE_HALF_PERIOD_MS, soundState, strobeAvailable } from 
 // Nothing here reads the network, the account or any setting: this must work with no signal and signed out (RES-19).
 const siren = require('../assets/audio/siren.wav');
 
-const Body = styled(Text)`font-size: 18px; color: #111827; margin-top: 12px;`;
-const Title = styled(Text)`font-size: 30px; font-weight: bold; color: #111827;`;
-const Big = styled(TouchableOpacity)`min-height: 96px; justify-content: center; align-items: center; border-radius: 16px; border-width: 4px; border-color: #111827; background-color: #facc15; margin-top: 24px;`;
-const BigText = styled(Text)`font-size: 28px; font-weight: bold; color: #111827;`;
-const Row = styled(TouchableOpacity)`min-height: 64px; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 16px; padding: 12px; border-width: 2px; border-color: #111827; border-radius: 12px; background-color: white;`;
-const RowText = styled(Text)`flex: 1; font-size: 17px; color: #111827; margin-end: 12px;`;
-const Note = styled(Text)`font-size: 15px; color: #111827; margin-top: 12px; padding: 10px; border-width: 2px; border-color: #111827; border-radius: 10px; background-color: white;`;
-const Close = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 16px; border-radius: 9999px; border-width: 2px; border-color: #111827; background-color: white;`;
-const CloseText = styled(Text)`font-size: 18px; font-weight: bold; color: #111827;`;
+const Body = styled(Text)`font-size: 18px; color: #041623; margin-top: 12px;`;
+const Title = styled(Text)`font-size: 30px; font-weight: bold; color: #041623;`;
+const Big = styled(TouchableOpacity)`min-height: 96px; justify-content: center; align-items: center; border-radius: 16px; border-width: 4px; border-color: #041623; background-color: #FEBD12; margin-top: 24px;`;
+const BigText = styled(Text)`font-size: 28px; font-weight: bold; color: #041623;`;
+const Row = styled(TouchableOpacity)`min-height: 64px; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 16px; padding: 12px; border-width: 2px; border-color: #041623; border-radius: 12px; background-color: white;`;
+const RowText = styled(Text)`flex: 1; font-size: 17px; color: #041623; margin-end: 12px;`;
+const Note = styled(Text)`font-size: 15px; color: #041623; margin-top: 12px; padding: 10px; border-width: 2px; border-color: #041623; border-radius: 10px; background-color: white;`;
+const Close = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 16px; border-radius: 9999px; border-width: 2px; border-color: #041623; background-color: white;`;
+const CloseText = styled(Text)`font-size: 18px; font-weight: bold; color: #041623;`;
 const Root = styled(View)<{ $dark: boolean }>`flex: 1; padding: 20px; justify-content: center; background-color: ${props => (props.$dark ? '#000000' : '#ffffff')};`;
 
 /**

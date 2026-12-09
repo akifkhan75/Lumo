@@ -11,7 +11,7 @@ const Container = styled(View)`
   justify-content: space-between;
   align-items: center;
   padding: 32px;
-  background-color: #111827; /* gray-900 */
+  background-color: #041623; /* gray-900 */
 `;
 
 const CallerInfoContainer = styled(View)`
@@ -22,7 +22,7 @@ const CallerInfoContainer = styled(View)`
 const CallerIconContainer = styled(View)`
   width: 96px;
   height: 96px;
-  background-color: #374151; /* gray-700 */
+  background-color: #2B3E4E; /* gray-700 */
   border-radius: 48px;
   justify-content: center;
   align-items: center;
@@ -37,11 +37,11 @@ const CallerName = styled(Text)`
 
 const CallStatus = styled(Text)`
   font-size: 20px;
-  color: #9ca3af; /* gray-400 */
+  color: #91A3B0; /* gray-400 */
 `;
 
 const ScriptContainer = styled(View)`
-  background-color: #1f2937; /* gray-800 */
+  background-color: #0A2030; /* gray-800 */
   padding: 16px;
   border-radius: 8px;
   margin: 32px 0;
@@ -55,7 +55,7 @@ const ScriptTitle = styled(Text)`
 `;
 
 const ScriptLine = styled(Text)`
-  color: #d1d5db; /* gray-300 */
+  color: #CCD8DF; /* gray-300 */
   margin-bottom: 4px;
 `;
 
@@ -169,7 +169,7 @@ const FakeCallScreen = () => {
                         <ControlButtonLabel>Decline</ControlButtonLabel>
                     </ControlButton>
                     <ControlButton onPress={() => setCallAccepted(true)}>
-                         <ControlButtonCircle color="#16a34a">
+                         <ControlButtonCircle color="#17705A">
                             <IconPhoneCall size={32} color="white" />
                         </ControlButtonCircle>
                         <ControlButtonLabel>Accept</ControlButtonLabel>

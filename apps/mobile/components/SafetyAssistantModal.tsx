@@ -23,13 +23,13 @@ const Header = styled(View)`
   gap: 16px;
   padding: 16px;
   border-bottom-width: 1px;
-  border-bottom-color: #e5e7eb;
+  border-bottom-color: #DDE6EB;
 `;
 
 const HeaderTitle = styled(Text)`
   font-size: 20px;
   font-weight: bold;
-  color: #1f2937;
+  color: #0A2030;
 `;
 
 const BackButton = styled(TouchableOpacity)`
@@ -38,7 +38,7 @@ const BackButton = styled(TouchableOpacity)`
 
 const MessageList = styled(FlatList<ChatMessage>)`
   flex: 1;
-  background-color: #f3f4f6;
+  background-color: #F1F5F6;
   padding: 16px;
 `;
 
@@ -47,21 +47,21 @@ const InputBar = styled(View)`
   align-items: center;
   padding: 8px;
   border-top-width: 1px;
-  border-top-color: #e5e7eb;
+  border-top-color: #DDE6EB;
   background-color: white;
   gap: 8px;
 `;
 
 const StyledInput = styled(TextInput)`
   flex: 1;
-  background-color: #f3f4f6;
+  background-color: #F1F5F6;
   border-radius: 9999px;
   padding: 12px 16px;
   font-size: 16px;
 `;
 
 const SendButton = styled(TouchableOpacity)`
-  background-color: #4f46e5;
+  background-color: #1F7A64;
   padding: 12px;
   border-radius: 9999px;
   opacity: ${props => (props.disabled ? 0.5 : 1)};
@@ -79,27 +79,27 @@ const MessageBubble = styled(View)<{ role: 'user' | 'model' }>`
   padding: 12px;
   border-radius: 20px;
   max-width: 80%;
-  background-color: ${props => props.role === 'user' ? '#4f46e5' : '#e5e7eb'};
+  background-color: ${props => props.role === 'user' ? '#1F7A64' : '#DDE6EB'};
   border-bottom-right-radius: ${props => props.role === 'user' ? 4 : 20}px;
   border-bottom-left-radius: ${props => props.role === 'model' ? 4 : 20}px;
 `;
 
 const MessageText = styled(Text)<{ role: 'user' | 'model' }>`
   font-size: 15px;
-  color: ${props => props.role === 'user' ? 'white' : '#1f2937'};
+  color: ${props => props.role === 'user' ? 'white' : '#0A2030'};
 `;
 
 const TypingIndicatorContainer = styled(View)`
   padding: 12px;
   border-radius: 20px;
-  background-color: #e5e7eb;
+  background-color: #DDE6EB;
   align-self: flex-start;
   border-bottom-left-radius: 4px;
 `;
 
 const TypingIndicator: React.FC = () => (
     <TypingIndicatorContainer>
-        <ActivityIndicator size="small" color="#6b7280" />
+        <ActivityIndicator size="small" color="#5A6D7D" />
     </TypingIndicatorContainer>
 );
 
@@ -142,7 +142,7 @@ const SafetyAssistantScreen = () => {
 
   const renderMessageItem = ({ item }: { item: ChatMessage }) => (
     <MessageRow role={item.role}>
-        {item.role === 'model' && <IconBot size={28} color="#6b7280" />}
+        {item.role === 'model' && <IconBot size={28} color="#5A6D7D" />}
         <MessageBubble role={item.role}>
             <MessageText role={item.role}>{item.text}</MessageText>
         </MessageBubble>
@@ -153,9 +153,9 @@ const SafetyAssistantScreen = () => {
     <Container>
       <Header>
         <BackButton onPress={() => navigation.goBack()}>
-          <IconArrowLeft size={24} color="#1f2937" />
+          <IconArrowLeft size={24} color="#0A2030" />
         </BackButton>
-        <IconBot size={28} color="#4f46e5"/>
+        <IconBot size={28} color="#1F7A64"/>
         <HeaderTitle>Safety Assistant</HeaderTitle>
       </Header>
       

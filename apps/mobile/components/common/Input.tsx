@@ -9,7 +9,7 @@ interface InputProps extends TextInputProps {
 
 const InputWrapper = styled(View)`
   border-bottom-width: 2px;
-  border-color: #e5e7eb; /* gray-200 */
+  border-color: #DDE6EB; /* gray-200 */
   flex-direction: row;
   align-items: center;
   padding-bottom: 8px;
@@ -22,7 +22,7 @@ const IconWrapper = styled(View)`
 const StyledTextInput = styled(TextInput)`
   flex: 1;
   font-size: 16px;
-  color: #1f2937;
+  color: #0A2030;
 `;
 
 export const Input: React.FC<InputProps> = ({ label, icon, ...props }) => {
@@ -31,7 +31,7 @@ export const Input: React.FC<InputProps> = ({ label, icon, ...props }) => {
       {icon && <IconWrapper>{icon}</IconWrapper>}
       <StyledTextInput
         placeholder={label}
-        placeholderTextColor="#9ca3af" /* gray-400 */
+        placeholderTextColor="#91A3B0" /* gray-400 */
         {...props}
       />
     </InputWrapper>

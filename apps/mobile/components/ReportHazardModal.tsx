@@ -38,7 +38,7 @@ const BackButton = styled(TouchableOpacity)`
 const Title = styled(Text)`
   font-size: 24px;
   font-weight: bold;
-  color: #1f2937;
+  color: #0A2030;
   margin-start: 16px;
 `;
 
@@ -47,48 +47,48 @@ const Body = styled(ScrollView).attrs({
 })``;
 
 const Notice = styled(View)`
-  background-color: #f1f5f9; /* slate-100 */
+  background-color: #EEF4F5; /* slate-100 */
   border-left-width: 4px;
-  border-left-color: #475569; /* slate-600 */
+  border-left-color: #41586A; /* slate-600 */
   border-radius: 8px;
   padding: 16px;
   gap: 8px;
 `;
 
 const NoticeLabel = styled(Text)`
-  color: #334155; /* slate-700 */
+  color: #2B4152; /* slate-700 */
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.5px;
 `;
 
 const NoticeTitle = styled(Text)`
-  color: #0f172a;
+  color: #041623;
   font-size: 18px;
   font-weight: 700;
 `;
 
 const Paragraph = styled(Text)`
-  color: #334155;
+  color: #2B4152;
   font-size: 14px;
   line-height: 21px;
 `;
 
 const SectionTitle = styled(Text)`
-  color: #1f2937;
+  color: #0A2030;
   font-size: 15px;
   font-weight: 700;
   margin-top: 8px;
 `;
 
 const Bullet = styled(Text)`
-  color: #4b5563;
+  color: #44586A;
   font-size: 14px;
   line-height: 21px;
 `;
 
 const CloseButton = styled(TouchableOpacity)`
-  background-color: #1f2937;
+  background-color: #0A2030;
   padding: 16px;
   border-radius: 9999px;
   align-items: center;
@@ -109,7 +109,7 @@ const ReportHazardScreen = () => {
     <Container>
       <Header>
         <BackButton onPress={onClose} accessibilityRole="button" accessibilityLabel="Go back">
-          <IconArrowLeft size={24} color="#1f2937" />
+          <IconArrowLeft size={24} color="#0A2030" />
         </BackButton>
         <Title>Report a hazard</Title>
       </Header>
