@@ -7,8 +7,8 @@ export const ASK_SECONDS = 15;
 
 const Backdrop = styled(View)`flex: 1; background-color: rgba(15, 23, 42, 0.92); justify-content: center; padding: 24px;`;
 const Card = styled(View)`background-color: #ffffff; border-radius: 20px; padding: 24px;`;
-const Title = styled(Text)`font-size: 28px; font-weight: 800; color: #0f172a; text-align: center;`;
-const Body = styled(Text)`font-size: 17px; color: #1f2937; text-align: center; margin-top: 12px;`;
+const Title = styled(Text)`font-size: 28px; font-weight: 800; color: #041623; text-align: center;`;
+const Body = styled(Text)`font-size: 17px; color: #0A2030; text-align: center; margin-top: 12px;`;
 const Seconds = styled(Text)`font-size: 48px; font-weight: 800; color: #b91c1c; text-align: center; margin-top: 12px;`;
 const Ok = styled(TouchableOpacity)`margin-top: 20px; min-height: 64px; border-radius: 16px; background-color: #166534; align-items: center; justify-content: center;`;
 const Help = styled(TouchableOpacity)`margin-top: 12px; min-height: 64px; border-radius: 16px; background-color: #b91c1c; align-items: center; justify-content: center;`;

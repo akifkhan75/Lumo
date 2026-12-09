@@ -34,16 +34,16 @@ const BackButton = styled(TouchableOpacity)`
 const Title = styled(Text)`
   font-size: 24px;
   font-weight: bold;
-  color: #1f2937;
+  color: #0A2030;
   margin-start: 16px;
 `;
 
 const ContactCard = styled(View)`
   padding: 16px;
   border-radius: 8px;
-  background-color: #f9fafb; /* gray-50 */
+  background-color: #F7FAFA; /* gray-50 */
   border-width: 1px;
-  border-color: #e5e7eb;
+  border-color: #DDE6EB;
   margin-bottom: 16px;
   position: relative;
 `;
@@ -61,7 +61,7 @@ const RemoveButton = styled(TouchableOpacity)`
 
 const InputContainer = styled(View)`
   border-bottom-width: 2px;
-  border-color: #e5e7eb;
+  border-color: #DDE6EB;
   margin-top: 16px;
   flex-direction: row;
   align-items: center;
@@ -72,13 +72,13 @@ const StyledInput = styled(TextInput)`
   flex: 1;
   font-size: 16px;
   padding-start: 12px;
-  color: #1f2937;
+  color: #0A2030;
 `;
 
 const AddButton = styled(TouchableOpacity)`
     border-style: dashed;
     border-width: 2px;
-    border-color: #d1d5db;
+    border-color: #CCD8DF;
     padding: 16px;
     border-radius: 8px;
     min-height: 56px;
@@ -87,12 +87,12 @@ const AddButton = styled(TouchableOpacity)`
 `;
 
 const AddButtonText = styled(Text)`
-    color: #047857;
+    color: #17705A;
     font-weight: 600;
 `;
 
 const StatusText = styled(Text)`
-  color: #374151;
+  color: #2B3E4E;
   font-size: 15px;
   margin-top: 12px;
 `;
@@ -104,7 +104,7 @@ const InviteButton = styled(TouchableOpacity)`
   margin-top: 8px;
   padding: 8px 16px;
   border-radius: 9999px;
-  background-color: #1e3a8a;
+  background-color: #1F7A64;
 `;
 
 const InviteButtonText = styled(Text)`
@@ -114,13 +114,13 @@ const InviteButtonText = styled(Text)`
 `;
 
 const Note = styled(Text)`
-  color: #6b7280;
+  color: #5A6D7D;
   font-size: 14px;
   margin-top: 8px;
 `;
 
 const SubmitButton = styled(TouchableOpacity)`
-  background-color: #1f2937;
+  background-color: #0A2030;
   min-height: 56px;
   justify-content: center;
   padding: 16px;
@@ -216,7 +216,7 @@ const ContactSettingsScreen = () => {
         <InnerContainer>
             <Header>
                 <BackButton onPress={onBack} accessibilityRole="button" accessibilityLabel="Go back to settings">
-                <IconArrowLeft size={24} color="#1f2937" />
+                <IconArrowLeft size={24} color="#0A2030" />
                 </BackButton>
                 <Title>Trusted contacts</Title>
             </Header>
@@ -227,7 +227,7 @@ const ContactSettingsScreen = () => {
                         <IconTrash size={20} color="#ef4444" />
                     </RemoveButton>
                     <InputContainer>
-                        <IconUser size={20} color="#9ca3af" />
+                        <IconUser size={20} color="#91A3B0" />
                         <StyledInput 
                             placeholder="Contact Name"
                             accessibilityLabel="Contact name"
@@ -236,7 +236,7 @@ const ContactSettingsScreen = () => {
                         />
                     </InputContainer>
                     <InputContainer>
-                        <IconPhoneCall size={20} color="#9ca3af" />
+                        <IconPhoneCall size={20} color="#91A3B0" />
                         <StyledInput
                             placeholder="Phone Number"
                             accessibilityLabel="Contact phone number"

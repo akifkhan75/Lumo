@@ -10,15 +10,15 @@ import { ApiError } from '@lumo/api-client';
 const Container = styled(SafeAreaView)`flex: 1; background-color: white;`;
 const Header = styled(View)`flex-direction: row; align-items: center; padding: 16px;`;
 const Back = styled(TouchableOpacity)`min-width: 48px; min-height: 48px; justify-content: center; align-items: center;`;
-const Title = styled(Text)`flex: 1; font-size: 22px; font-weight: bold; color: #1f2937; margin-start: 12px;`;
-const Body = styled(Text)`font-size: 15px; color: #374151; margin-top: 8px;`;
-const Strong = styled(Text)`font-size: 18px; font-weight: bold; color: #111827; margin-top: 20px;`;
-const Row = styled(TouchableOpacity)`min-height: 56px; flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 4px; border-bottom-width: 1px; border-bottom-color: #e5e7eb;`;
-const RowText = styled(Text)`flex: 1; font-size: 16px; color: #111827;`;
-const State = styled(Text)`font-size: 15px; font-weight: bold; color: #111827;`;
+const Title = styled(Text)`flex: 1; font-size: 22px; font-weight: bold; color: #0A2030; margin-start: 12px;`;
+const Body = styled(Text)`font-size: 15px; color: #2B3E4E; margin-top: 8px;`;
+const Strong = styled(Text)`font-size: 18px; font-weight: bold; color: #041623; margin-top: 20px;`;
+const Row = styled(TouchableOpacity)`min-height: 56px; flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 4px; border-bottom-width: 1px; border-bottom-color: #DDE6EB;`;
+const RowText = styled(Text)`flex: 1; font-size: 16px; color: #041623;`;
+const State = styled(Text)`font-size: 15px; font-weight: bold; color: #041623;`;
 const Danger = styled(TouchableOpacity)`min-height: 52px; justify-content: center; align-items: center; margin-top: 16px; border-radius: 9999px; border-width: 2px; border-color: #b91c1c;`;
 const DangerText = styled(Text)`font-size: 16px; font-weight: bold; color: #b91c1c;`;
-const Notice = styled(Text)`font-size: 15px; font-weight: 600; color: #111827; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #111827; border-radius: 12px;`;
+const Notice = styled(Text)`font-size: 15px; font-weight: 600; color: #041623; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #041623; border-radius: 12px;`;
 const styles = StyleSheet.create({ scroll: { paddingHorizontal: 16, paddingBottom: 32 } });
 
 const LABEL: Record<ProfileFieldName, string> = { bloodType: 'Blood type', allergies: 'Allergies' };
@@ -81,7 +81,7 @@ export default function ProfileSharingScreen() {
   return (
     <Container>
       <Header>
-        <Back onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><IconArrowLeft size={24} color="#1f2937" /></Back>
+        <Back onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><IconArrowLeft size={24} color="#0A2030" /></Back>
         <Title accessibilityRole="header">Share medical details</Title>
       </Header>
       <ScrollView contentContainerStyle={styles.scroll}>

@@ -10,13 +10,13 @@ import { clearVerifier, loadVerifier, makeVerifier, PIN_MAX, PIN_MIN, saveVerifi
 const Container = styled(SafeAreaView)`flex: 1; background-color: white;`;
 const Header = styled(View)`flex-direction: row; align-items: center; padding: 16px;`;
 const Back = styled(TouchableOpacity)`min-width: 48px; min-height: 48px; justify-content: center; align-items: center;`;
-const Title = styled(Text)`flex: 1; font-size: 22px; font-weight: bold; color: #1f2937; margin-start: 12px;`;
-const Body = styled(Text)`font-size: 15px; color: #374151; margin-top: 10px;`;
-const Strong = styled(Text)`font-size: 17px; font-weight: bold; color: #111827; margin-top: 20px;`;
-const Input = styled(TextInput)`min-height: 52px; margin-top: 10px; padding: 8px 12px; border-width: 2px; border-color: #6b7280; border-radius: 8px; font-size: 18px; color: #111827;`;
-const Go = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 20px; border-radius: 9999px; background-color: #1e3a8a;`;
+const Title = styled(Text)`flex: 1; font-size: 22px; font-weight: bold; color: #0A2030; margin-start: 12px;`;
+const Body = styled(Text)`font-size: 15px; color: #2B3E4E; margin-top: 10px;`;
+const Strong = styled(Text)`font-size: 17px; font-weight: bold; color: #041623; margin-top: 20px;`;
+const Input = styled(TextInput)`min-height: 52px; margin-top: 10px; padding: 8px 12px; border-width: 2px; border-color: #5A6D7D; border-radius: 8px; font-size: 18px; color: #041623;`;
+const Go = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 20px; border-radius: 9999px; background-color: #1F7A64;`;
 const GoText = styled(Text)`font-size: 18px; font-weight: bold; color: white;`;
-const Notice = styled(Text)`font-size: 15px; font-weight: 600; color: #111827; margin-top: 14px; padding: 12px; border-width: 2px; border-color: #111827; border-radius: 12px;`;
+const Notice = styled(Text)`font-size: 15px; font-weight: 600; color: #041623; margin-top: 14px; padding: 12px; border-width: 2px; border-color: #041623; border-radius: 12px;`;
 
 const styles = StyleSheet.create({ scroll: { paddingHorizontal: 16, paddingBottom: 32 } });
 
@@ -75,7 +75,7 @@ export default function CancelPinScreen() {
   return (
     <Container>
       <Header>
-        <Back onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><IconArrowLeft size={24} color="#1f2937" /></Back>
+        <Back onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><IconArrowLeft size={24} color="#0A2030" /></Back>
         <Title accessibilityRole="header">Cancel PIN</Title>
       </Header>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -86,19 +86,19 @@ export default function CancelPinScreen() {
         {isSet === null ? null : isSet ? (
           <>
             <Strong accessibilityRole="header">A cancel PIN is set</Strong>
-            <Input value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} accessibilityLabel="Your Lumo password, to remove the PIN" placeholder="Your Lumo password" placeholderTextColor="#4b5563" />
+            <Input value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} accessibilityLabel="Your Lumo password, to remove the PIN" placeholder="Your Lumo password" placeholderTextColor="#44586A" />
             <Go disabled={busy || password.length === 0} onPress={remove} accessibilityRole="button" accessibilityLabel="Remove the cancel PIN"><GoText>Remove the PIN</GoText></Go>
           </>
         ) : (
           <>
             <Strong accessibilityRole="header">PIN to cancel an alert</Strong>
-            <Input value={first} onChangeText={t => setFirst(digitsOnly(t))} keyboardType="number-pad" secureTextEntry accessibilityLabel="PIN to cancel an alert" placeholder={`${PIN_MIN} to ${PIN_MAX} digits`} placeholderTextColor="#4b5563" />
-            <Input value={first2} onChangeText={t => setFirst2(digitsOnly(t))} keyboardType="number-pad" secureTextEntry accessibilityLabel="Enter that PIN again" placeholder="Again" placeholderTextColor="#4b5563" />
+            <Input value={first} onChangeText={t => setFirst(digitsOnly(t))} keyboardType="number-pad" secureTextEntry accessibilityLabel="PIN to cancel an alert" placeholder={`${PIN_MIN} to ${PIN_MAX} digits`} placeholderTextColor="#44586A" />
+            <Input value={first2} onChangeText={t => setFirst2(digitsOnly(t))} keyboardType="number-pad" secureTextEntry accessibilityLabel="Enter that PIN again" placeholder="Again" placeholderTextColor="#44586A" />
             <Strong accessibilityRole="header">Second PIN, for when you are being forced</Strong>
-            <Input value={second} onChangeText={t => setSecond(digitsOnly(t))} keyboardType="number-pad" secureTextEntry accessibilityLabel="Second PIN, used when you are being forced to cancel" placeholder={`${PIN_MIN} to ${PIN_MAX} digits, different`} placeholderTextColor="#4b5563" />
-            <Input value={second2} onChangeText={t => setSecond2(digitsOnly(t))} keyboardType="number-pad" secureTextEntry accessibilityLabel="Enter the second PIN again" placeholder="Again" placeholderTextColor="#4b5563" />
+            <Input value={second} onChangeText={t => setSecond(digitsOnly(t))} keyboardType="number-pad" secureTextEntry accessibilityLabel="Second PIN, used when you are being forced to cancel" placeholder={`${PIN_MIN} to ${PIN_MAX} digits, different`} placeholderTextColor="#44586A" />
+            <Input value={second2} onChangeText={t => setSecond2(digitsOnly(t))} keyboardType="number-pad" secureTextEntry accessibilityLabel="Enter the second PIN again" placeholder="Again" placeholderTextColor="#44586A" />
             <Strong accessibilityRole="header">Your Lumo password</Strong>
-            <Input value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} accessibilityLabel="Your Lumo password, to confirm" placeholder="Your Lumo password" placeholderTextColor="#4b5563" />
+            <Input value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} accessibilityLabel="Your Lumo password, to confirm" placeholder="Your Lumo password" placeholderTextColor="#44586A" />
             <Go disabled={busy || password.length === 0} onPress={save} accessibilityRole="button" accessibilityLabel="Save the PINs"><GoText>Save</GoText></Go>
           </>
         )}

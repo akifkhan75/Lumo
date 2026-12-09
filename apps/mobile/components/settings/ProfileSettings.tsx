@@ -35,18 +35,18 @@ const BackButton = styled(TouchableOpacity)`
 const Title = styled(Text)`
   font-size: 24px;
   font-weight: bold;
-  color: #1f2937;
+  color: #0A2030;
   margin-start: 16px;
 `;
 
 const Description = styled(Text)`
-    color: #6b7280;
+    color: #5A6D7D;
     margin: 16px 0;
 `;
 
 const InputContainer = styled(View)`
   border-bottom-width: 2px;
-  border-color: #e5e7eb;
+  border-color: #DDE6EB;
   margin-bottom: 24px;
   flex-direction: row;
   align-items: center;
@@ -57,24 +57,24 @@ const StyledInput = styled(TextInput)`
   flex: 1;
   font-size: 16px;
   padding-start: 12px;
-  color: #1f2937;
+  color: #0A2030;
 `;
 
 const Prompt = styled(View)`
   border-width: 2px;
-  border-color: #111827;
+  border-color: #041623;
   border-radius: 12px;
   padding: 12px;
   margin-bottom: 16px;
 `;
-const PromptText = styled(Text)`font-size: 15px; font-weight: 600; color: #111827;`;
-const PromptHelp = styled(Text)`font-size: 14px; color: #374151; margin-top: 6px;`;
+const PromptText = styled(Text)`font-size: 15px; font-weight: 600; color: #041623;`;
+const PromptHelp = styled(Text)`font-size: 14px; color: #2B3E4E; margin-top: 6px;`;
 const PromptButton = styled(TouchableOpacity)`min-height: 48px; justify-content: center; margin-top: 8px;`;
-const PromptButtonText = styled(Text)`font-size: 16px; font-weight: bold; color: #1e3a8a;`;
-const Confirmed = styled(Text)`font-size: 14px; color: #111827; margin-bottom: 12px;`;
+const PromptButtonText = styled(Text)`font-size: 16px; font-weight: bold; color: #1F7A64;`;
+const Confirmed = styled(Text)`font-size: 14px; color: #041623; margin-bottom: 12px;`;
 
 const SubmitButton = styled(TouchableOpacity)`
-  background-color: #1f2937;
+  background-color: #0A2030;
   padding: 16px;
   border-radius: 9999px;
   align-items: center;
@@ -124,7 +124,7 @@ const ProfileSettingsScreen = () => {
         <InnerContainer>
             <Header>
                 <BackButton onPress={onBack}>
-                <IconArrowLeft size={24} color="#1f2937" />
+                <IconArrowLeft size={24} color="#0A2030" />
                 </BackButton>
                 <Title>Update Profile</Title>
             </Header>
@@ -140,7 +140,7 @@ const ProfileSettingsScreen = () => {
             ) : null}
             {confirmNote ? <Confirmed accessibilityLiveRegion="polite">{confirmNote}</Confirmed> : null}
             <InputContainer>
-                <IconUser size={20} color="#9ca3af" />
+                <IconUser size={20} color="#91A3B0" />
                 <StyledInput
                     placeholder="Full Name"
                     value={personalInfo.fullName}
@@ -148,7 +148,7 @@ const ProfileSettingsScreen = () => {
                 />
             </InputContainer>
             <InputContainer>
-                <IconUser size={20} color="#9ca3af" />
+                <IconUser size={20} color="#91A3B0" />
                 <StyledInput
                     placeholder="Blood Type (e.g., O+)"
                     value={personalInfo.bloodType}
@@ -156,7 +156,7 @@ const ProfileSettingsScreen = () => {
                 />
             </InputContainer>
             <InputContainer>
-                <IconUser size={20} color="#9ca3af" />
+                <IconUser size={20} color="#91A3B0" />
                 <StyledInput
                     placeholder="Allergies"
                     value={personalInfo.allergies}

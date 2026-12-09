@@ -73,5 +73,5 @@ export default function MapSurface({ fix, now = Date.now }: { fix: Fix | null; n
 
 const styles = StyleSheet.create({
   note: { position: 'absolute', bottom: 12, start: 16, end: 16, backgroundColor: 'rgba(255,255,255,0.92)', padding: 8, borderRadius: 8 },
-  noteText: { color: '#1f2937', fontSize: 14 },
+  noteText: { color: '#0A2030', fontSize: 14 },
 });

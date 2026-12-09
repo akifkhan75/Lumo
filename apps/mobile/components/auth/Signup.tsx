@@ -35,14 +35,14 @@ const SwitchContainer = styled(View)`
 const SwitchText = styled(Text)`
   text-align: center;
   font-size: 14px;
-  color: #6b7280;
+  color: #5A6D7D;
 `;
 
 const SwitchButton = styled(TouchableOpacity)``;
 
 const SwitchButtonText = styled(Text)`
   font-weight: 600;
-  color: #047857;
+  color: #17705A;
   text-decoration: underline;
 `;
 
@@ -91,7 +91,7 @@ export const Signup: React.FC<SignupProps> = ({ onLoginSuccess, onSwitchToLogin 
     <FormContainer>
       <Input
         label="Full Name"
-        icon={<IconUser size={20} color="#9ca3af" />}
+        icon={<IconUser size={20} color="#91A3B0" />}
         value={name}
         onChangeText={setName}
         editable={!isLoading}
@@ -99,7 +99,7 @@ export const Signup: React.FC<SignupProps> = ({ onLoginSuccess, onSwitchToLogin 
       <Input
         label="Email"
         keyboardType="email-address"
-        icon={<IconMail size={20} color="#9ca3af" />}
+        icon={<IconMail size={20} color="#91A3B0" />}
         value={email}
         onChangeText={setEmail}
         editable={!isLoading}
@@ -108,7 +108,7 @@ export const Signup: React.FC<SignupProps> = ({ onLoginSuccess, onSwitchToLogin 
       <Input
         label="Password"
         secureTextEntry
-        icon={<IconLock size={20} color="#9ca3af" />}
+        icon={<IconLock size={20} color="#91A3B0" />}
         value={password}
         onChangeText={setPassword}
         editable={!isLoading}
@@ -116,7 +116,7 @@ export const Signup: React.FC<SignupProps> = ({ onLoginSuccess, onSwitchToLogin 
       <Input
         label="Confirm Password"
         secureTextEntry
-        icon={<IconLock size={20} color="#9ca3af" />}
+        icon={<IconLock size={20} color="#91A3B0" />}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         editable={!isLoading}

@@ -27,7 +27,7 @@ export const ErrorText = styled(Text)`
 
 export const MapViewContainer = styled(View)`
   flex: 1;
-  background-color: #e5e7eb;
+  background-color: #DDE6EB;
 `;
 
 export const Header = styled(View)`
@@ -48,7 +48,13 @@ export const HeaderTextContainer = styled(View)`
     margin-end: 8px;
     padding: 8px 12px;
     border-radius: 12px;
-    background-color: rgba(15, 23, 42, 0.78);
+    background-color: rgba(4, 22, 35, 0.82);
+`;
+
+export const HelloRow = styled(View)`
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
 `;
 
 export const HelloText = styled(Text)`
@@ -60,7 +66,7 @@ export const HelloText = styled(Text)`
 
 export const LocationText = styled(Text)`
     font-size: 14px;
-    color: #e2e8f0;
+    color: #DCE6EA;
     margin-top: 4px;
     font-weight: 500;
     text-shadow: 0px 1px 3px rgba(0, 0, 0, 0.7);
@@ -69,7 +75,7 @@ export const LocationText = styled(Text)`
 
 export const VoiceGuardText = styled(Text)`
     font-size: 12px;
-    color: #16a34a;
+    color: #17705A;
     font-weight: 600;
     margin-top: 4px;
     flex-direction: row;
@@ -104,7 +110,7 @@ export const BottomNavContainer = styled(View)`
     align-items: flex-start;
     padding-top: 16px;
     border-top-width: 1px;
-    border-top-color: #e5e7eb;
+    border-top-color: #DDE6EB;
 `;
 
 export const NavItemContainer = styled(TouchableOpacity)`
@@ -116,7 +122,7 @@ export const NavItemContainer = styled(TouchableOpacity)`
 export const NavItemLabel = styled(Text)`
     font-size: 12px;
     font-weight: 500;
-    color: #4b5563;
+    color: #44586A;
     text-align: center;
     margin-top: 2px;
 `;
@@ -155,7 +161,7 @@ export const SafetyAssistantButton = styled(TouchableOpacity)`
     width: 64px;
     height: 64px;
     border-radius: 32px;
-    background-color: #4f46e5; /* indigo-600 */
+    background-color: #1F7A64; /* indigo-600 */
     justify-content: center;
     align-items: center;
     shadow-color: #000;
@@ -213,7 +219,7 @@ export const LocationAction = styled(TouchableOpacity)`
     padding: 8px 16px;
     margin-top: 6px;
     border-radius: 9999px;
-    background-color: #1e3a8a;
+    background-color: #1F7A64;
 `;
 
 export const LocationActionText = styled(Text)`

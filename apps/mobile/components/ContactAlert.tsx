@@ -13,7 +13,7 @@ const Title = styled(Text)`font-size: 30px; font-weight: bold; color: white;`;
 const Body = styled(Text)`font-size: 18px; color: white; margin-top: 12px;`;
 const Note = styled(Text)`font-size: 15px; color: rgba(255,255,255,0.85); margin-top: 12px;`;
 const Primary = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; border-radius: 9999px; background-color: white; padding: 16px;`;
-const PrimaryText = styled(Text)`font-size: 20px; font-weight: bold; color: #0f172a;`;
+const PrimaryText = styled(Text)`font-size: 20px; font-weight: bold; color: #041623;`;
 const Quiet = styled(TouchableOpacity)`min-height: 48px; justify-content: center; align-items: center; margin-top: 12px;`;
 const QuietText = styled(Text)`font-size: 16px; font-weight: bold; color: white;`;
 
