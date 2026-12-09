@@ -6,8 +6,8 @@ import { checkPin, loadVerifier, PIN_MAX, PIN_MIN } from '../services/cancelPin'
 const Wrap = styled(View)`width: 100%; align-items: center;`;
 const Dots = styled(Text)`font-size: 32px; letter-spacing: 8px; color: white; min-height: 44px; margin-bottom: 4px;`;
 const Row = styled(View)`flex-direction: row; justify-content: center; gap: 12px; margin-top: 12px;`;
-const Key = styled(TouchableOpacity)`width: 72px; min-height: 64px; border-radius: 16px; background-color: #f1f5f9; justify-content: center; align-items: center;`;
-const KeyText = styled(Text)`font-size: 28px; font-weight: bold; color: #0f172a;`;
+const Key = styled(TouchableOpacity)`width: 72px; min-height: 64px; border-radius: 16px; background-color: #EEF4F5; justify-content: center; align-items: center;`;
+const KeyText = styled(Text)`font-size: 28px; font-weight: bold; color: #041623;`;
 const Go = styled(TouchableOpacity)`width: 100%; min-height: 56px; margin-top: 16px; border-radius: 9999px; background-color: #fee2e2; justify-content: center; align-items: center;`;
 const GoText = styled(Text)`font-size: 20px; font-weight: bold; color: #991b1b;`;
 const Back = styled(TouchableOpacity)`min-height: 48px; justify-content: center; align-items: center; margin-top: 8px;`;

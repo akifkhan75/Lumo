@@ -12,17 +12,17 @@ const Container = styled(SafeAreaView)`flex: 1; background-color: white;`;
 const Inner = styled(ScrollView)`flex: 1; padding: 16px;`;
 const Header = styled(View)`flex-direction: row; align-items: center; margin-bottom: 16px;`;
 const Back = styled(TouchableOpacity)`padding: 8px; min-width: 44px; min-height: 44px; justify-content: center;`;
-const Title = styled(Text)`font-size: 24px; font-weight: bold; color: #1f2937; margin-start: 16px;`;
-const H2 = styled(Text)`font-size: 18px; font-weight: bold; color: #1f2937; margin-top: 20px;`;
-const Body = styled(Text)`font-size: 15px; color: #374151; margin-top: 8px;`;
-const Status = styled(Text)`font-size: 16px; font-weight: 600; color: #111827; margin-top: 12px;`;
-const Button = styled(TouchableOpacity)`min-height: 48px; justify-content: center; align-items: center; margin-top: 12px; padding: 12px 20px; border-radius: 9999px; background-color: #1e3a8a;`;
-const Quiet = styled(Button)`background-color: white; border-width: 2px; border-color: #1e3a8a;`;
+const Title = styled(Text)`font-size: 24px; font-weight: bold; color: #0A2030; margin-start: 16px;`;
+const H2 = styled(Text)`font-size: 18px; font-weight: bold; color: #0A2030; margin-top: 20px;`;
+const Body = styled(Text)`font-size: 15px; color: #2B3E4E; margin-top: 8px;`;
+const Status = styled(Text)`font-size: 16px; font-weight: 600; color: #041623; margin-top: 12px;`;
+const Button = styled(TouchableOpacity)`min-height: 48px; justify-content: center; align-items: center; margin-top: 12px; padding: 12px 20px; border-radius: 9999px; background-color: #1F7A64;`;
+const Quiet = styled(Button)`background-color: white; border-width: 2px; border-color: #1F7A64;`;
 const ButtonText = styled(Text)`color: white; font-size: 16px; font-weight: bold;`;
-const QuietText = styled(ButtonText)`color: #1e3a8a;`;
-const Input = styled(TextInput)`min-height: 48px; margin-top: 12px; padding: 8px 12px; border-width: 2px; border-color: #d1d5db; border-radius: 8px; font-size: 16px; color: #111827;`;
+const QuietText = styled(ButtonText)`color: #1F7A64;`;
+const Input = styled(TextInput)`min-height: 48px; margin-top: 12px; padding: 8px 12px; border-width: 2px; border-color: #CCD8DF; border-radius: 8px; font-size: 16px; color: #041623;`;
 const Spinner = styled(ActivityIndicator)`margin-top: 12px;`;
-const Result = styled(Text)`font-size: 15px; font-weight: 600; color: #111827; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #111827; border-radius: 12px;`;
+const Result = styled(Text)`font-size: 15px; font-weight: 600; color: #041623; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #041623; border-radius: 12px;`;
 
 const STATUS_TEXT: Record<PushStatus, string> = {
   not_configured: "This build of Lumo can't receive alerts yet (it has no push project set up).",
@@ -78,7 +78,7 @@ export default function ContactRoleScreen() {
     <Container>
       <Inner>
         <Header>
-          <Back onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><IconArrowLeft size={24} color="#1f2937" /></Back>
+          <Back onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><IconArrowLeft size={24} color="#0A2030" /></Back>
           <Title>Being a contact</Title>
         </Header>
 

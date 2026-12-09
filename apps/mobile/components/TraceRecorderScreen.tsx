@@ -9,20 +9,20 @@ import {
   buildTrace, cleanDevice, traceFileName, usableRecording, type RawSample, type Scenario, type TraceFile,
 } from '../services/traceRecorder';
 
-const Container = styled(View)`flex: 1; background-color: #f8fafc;`;
-const Banner = styled(View)`background-color: #fde047; padding: 14px 16px; padding-top: 44px; border-bottom-width: 4px; border-bottom-color: #111827;`;
-const BannerText = styled(Text)`font-size: 16px; font-weight: 800; color: #111827; text-align: center;`;
-const H = styled(Text)`font-size: 22px; font-weight: 800; color: #0f172a; margin-top: 16px;`;
-const P = styled(Text)`font-size: 15px; color: #1f2937; margin-top: 8px;`;
-const Btn = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background-color: #1e3a8a;`;
+const Container = styled(View)`flex: 1; background-color: #F6F9FA;`;
+const Banner = styled(View)`background-color: #FEBD12; padding: 14px 16px; padding-top: 44px; border-bottom-width: 4px; border-bottom-color: #041623;`;
+const BannerText = styled(Text)`font-size: 16px; font-weight: 800; color: #041623; text-align: center;`;
+const H = styled(Text)`font-size: 22px; font-weight: 800; color: #041623; margin-top: 16px;`;
+const P = styled(Text)`font-size: 15px; color: #0A2030; margin-top: 8px;`;
+const Btn = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background-color: #1F7A64;`;
 const BtnText = styled(Text)`font-size: 17px; font-weight: 800; color: #ffffff;`;
-const Row = styled(TouchableOpacity)`min-height: 56px; justify-content: center; margin-top: 8px; padding: 10px 14px; border-radius: 12px; border-width: 2px; border-color: #94a3b8; background-color: #ffffff;`;
-const RowText = styled(Text)`font-size: 16px; font-weight: 700; color: #0f172a;`;
-const Big = styled(Text)`font-size: 72px; font-weight: 800; color: #1e3a8a; text-align: center; margin-top: 16px;`;
-const Input = styled(TextInput)`min-height: 48px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border-width: 2px; border-color: #94a3b8; font-size: 16px; background-color: #ffffff;`;
+const Row = styled(TouchableOpacity)`min-height: 56px; justify-content: center; margin-top: 8px; padding: 10px 14px; border-radius: 12px; border-width: 2px; border-color: #8FA1AE; background-color: #ffffff;`;
+const RowText = styled(Text)`font-size: 16px; font-weight: 700; color: #041623;`;
+const Big = styled(Text)`font-size: 72px; font-weight: 800; color: #1F7A64; text-align: center; margin-top: 16px;`;
+const Input = styled(TextInput)`min-height: 48px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border-width: 2px; border-color: #8FA1AE; font-size: 16px; background-color: #ffffff;`;
 
 const BackLink = styled(TouchableOpacity)`min-height: 44px; justify-content: center;`;
-const BackText = styled(Text)`font-size: 16px; font-weight: 700; color: #1e3a8a;`;
+const BackText = styled(Text)`font-size: 16px; font-weight: 700; color: #1F7A64;`;
 const Optional = styled(Text)`font-size: 13px; color: #92400e; margin-top: 2px;`;
 const styles = StyleSheet.create({ scroll: { padding: 16, paddingBottom: 40 }, on: { opacity: 1 }, off: { opacity: 0.4 } });
 

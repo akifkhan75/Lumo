@@ -33,7 +33,7 @@ const BackButton = styled(TouchableOpacity)`
 const Title = styled(Text)`
   font-size: 24px;
   font-weight: bold;
-  color: #1f2937;
+  color: #0A2030;
   margin-start: 16px;
 `;
 
@@ -52,17 +52,17 @@ const ToggleTextContainer = styled(View)`
 const ToggleTitle = styled(Text)`
     font-size: 16px;
     font-weight: 600;
-    color: #1f2937;
+    color: #0A2030;
 `;
 
 const ToggleDescription = styled(Text)`
     font-size: 14px;
-    color: #6b7280;
+    color: #5A6D7D;
     margin-top: 2px;
 `;
 
 const SubmitButton = styled(TouchableOpacity)`
-  background-color: #1f2937;
+  background-color: #0A2030;
   min-height: 56px;
   justify-content: center;
   padding: 16px;
@@ -83,7 +83,7 @@ const ToggleOption: React.FC<{label: string, description: string, isEnabled: boo
             <ToggleTitle>{label}</ToggleTitle>
             <ToggleDescription>{paused ? PAUSED_NOTE : description}</ToggleDescription>
         </ToggleTextContainer>
-        <Switch accessibilityElementsHidden importantForAccessibility="no-hide-descendants" value={isEnabled} onValueChange={onToggle} trackColor={{ false: "#767577", true: "#047857" }} thumbColor={"#f4f3f4"} />
+        <Switch accessibilityElementsHidden importantForAccessibility="no-hide-descendants" value={isEnabled} onValueChange={onToggle} trackColor={{ false: "#767577", true: "#17705A" }} thumbColor={"#f4f3f4"} />
     </ToggleItemContainer>
 );
 
@@ -116,7 +116,7 @@ const AlertSettingsScreen = () => {
         <InnerContainer>
             <Header>
                 <BackButton onPress={onBack} accessibilityRole="button" accessibilityLabel="Go back to settings">
-                    <IconArrowLeft size={24} color="#1f2937" />
+                    <IconArrowLeft size={24} color="#0A2030" />
                 </BackButton>
                 <Title>Setup Alert</Title>
             </Header>
@@ -142,7 +142,7 @@ const AlertSettingsScreen = () => {
                     paused={!flags.crash_trigger}
                     onToggle={() => handleToggle('accidentDetectionEnabled')}
                 />
-                <View style={{height: 1, backgroundColor: '#e5e7eb', marginVertical: 8}} />
+                <View style={{height: 1, backgroundColor: '#DDE6EB', marginVertical: 8}} />
                 <ToggleOption 
                     label="Share Location in SOS"
                     description="Automatically share your live location with contacts."

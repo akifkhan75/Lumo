@@ -35,7 +35,7 @@ const BackButton = styled(TouchableOpacity)`
 const Title = styled(Text)`
   font-size: 24px;
   font-weight: bold;
-  color: #1f2937;
+  color: #0A2030;
   margin-start: 16px;
 `;
 
@@ -61,12 +61,12 @@ const SettingTextContainer = styled(View)`
 const SettingTitle = styled(Text)`
     font-size: 16px;
     font-weight: 600;
-    color: #1f2937;
+    color: #0A2030;
 `;
 
 const SettingDescription = styled(Text)`
     font-size: 14px;
-    color: #6b7280;
+    color: #5A6D7D;
     margin-top: 2px;
 `;
 
@@ -96,8 +96,8 @@ const SettingItem: React.FC<{
         <SettingDescription>{description}</SettingDescription>
     </SettingTextContainer>
     {hasToggle ? (
-        <Switch accessibilityElementsHidden importantForAccessibility="no-hide-descendants" value={isToggleOn} onValueChange={onToggleChange} trackColor={{ false: "#767577", true: "#047857" }} thumbColor={"#f4f3f4"} />
-      ) : <IconChevronRight size={24} color="#9ca3af" />}
+        <Switch accessibilityElementsHidden importantForAccessibility="no-hide-descendants" value={isToggleOn} onValueChange={onToggleChange} trackColor={{ false: "#767577", true: "#17705A" }} thumbColor={"#f4f3f4"} />
+      ) : <IconChevronRight size={24} color="#91A3B0" />}
   </SettingItemContainer>
 );
 
@@ -133,32 +133,32 @@ const SettingsScreen = () => {
             <InnerContainer>
                 <Header>
                     <BackButton onPress={onClose} accessibilityRole="button" accessibilityLabel="Close settings">
-                    <IconArrowLeft size={24} color="#1f2937" />
+                    <IconArrowLeft size={24} color="#0A2030" />
                     </BackButton>
                     <Title>Settings</Title>
                 </Header>
                 <View>
-                <SettingItem icon={<IconProfile size={24} color="#16a34a" />} title="Update Profile" description="View and edit your profile" onPress={() => navigation.navigate('ProfileSettings', { currentSettings, onSave })} />
-                <SettingItem icon={<IconContact size={24} color="#16a34a" />} title="Contact" description="Emergency Contact" onPress={() => navigation.navigate('ContactSettings', { currentSettings, onSave })} />
-                <SettingItem icon={<IconContact size={24} color="#16a34a" />} title="Who can reach you" description={needReview > 0 ? `${needReview} to review: who is alerted about you, and what they get` : 'Who is alerted about you, and what they get'} onPress={() => (navigation as any).navigate('ContactReview')} />
-                <SettingItem icon={<IconContact size={24} color="#16a34a" />} title="Being a contact" description="Alerts on this phone, and join someone's link" onPress={() => navigation.navigate('ContactRole', {})} />
+                <SettingItem icon={<IconProfile size={24} color="#17705A" />} title="Update Profile" description="View and edit your profile" onPress={() => navigation.navigate('ProfileSettings', { currentSettings, onSave })} />
+                <SettingItem icon={<IconContact size={24} color="#17705A" />} title="Contact" description="Emergency Contact" onPress={() => navigation.navigate('ContactSettings', { currentSettings, onSave })} />
+                <SettingItem icon={<IconContact size={24} color="#17705A" />} title="Who can reach you" description={needReview > 0 ? `${needReview} to review: who is alerted about you, and what they get` : 'Who is alerted about you, and what they get'} onPress={() => (navigation as any).navigate('ContactReview')} />
+                <SettingItem icon={<IconContact size={24} color="#17705A" />} title="Being a contact" description="Alerts on this phone, and join someone's link" onPress={() => navigation.navigate('ContactRole', {})} />
                 <SettingItem 
-                    icon={<IconLocation size={24} color="#16a34a" />} 
+                    icon={<IconLocation size={24} color="#17705A" />} 
                     title="Show My Location" 
                     description="Allow location tracking" 
                     hasToggle 
                     isToggleOn={currentSettings.security.locationSharingEnabled}
                     onToggleChange={handleToggleLocation}
                 />
-                <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Setup Alert" description="Configure alert settings" onPress={() => navigation.navigate('AlertSettings', { currentSettings, onSave })} />
-                <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Past alerts" description="See what happened, and share a timeline" onPress={() => (navigation as any).navigate('History')} />
-                {profileSharingAvailable ? <SettingItem icon={<IconProfile size={24} color="#16a34a" />} title="Share medical details" description="Choose who sees your blood type and allergies during an alert" onPress={() => (navigation as any).navigate('ProfileSharing', { settings: currentSettings })} /> : null}
-                <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Cancel PIN" description="Ask for a PIN to cancel an alert" onPress={() => (navigation as any).navigate('CancelPin')} />
-                <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Practise an emergency" description="Try the SOS path. Nobody is contacted" onPress={() => (navigation as any).navigate('Practice', { settings: currentSettings })} />
-                <SettingItem icon={<IconAlert size={24} color="#16a34a" />} title="Safeword" description="A word that starts an alert. Set it, test it, remove it" onPress={() => (navigation as any).navigate('Safeword')} />
+                <SettingItem icon={<IconAlert size={24} color="#17705A" />} title="Setup Alert" description="Configure alert settings" onPress={() => navigation.navigate('AlertSettings', { currentSettings, onSave })} />
+                <SettingItem icon={<IconAlert size={24} color="#17705A" />} title="Past alerts" description="See what happened, and share a timeline" onPress={() => (navigation as any).navigate('History')} />
+                {profileSharingAvailable ? <SettingItem icon={<IconProfile size={24} color="#17705A" />} title="Share medical details" description="Choose who sees your blood type and allergies during an alert" onPress={() => (navigation as any).navigate('ProfileSharing', { settings: currentSettings })} /> : null}
+                <SettingItem icon={<IconAlert size={24} color="#17705A" />} title="Cancel PIN" description="Ask for a PIN to cancel an alert" onPress={() => (navigation as any).navigate('CancelPin')} />
+                <SettingItem icon={<IconAlert size={24} color="#17705A" />} title="Practise an emergency" description="Try the SOS path. Nobody is contacted" onPress={() => (navigation as any).navigate('Practice', { settings: currentSettings })} />
+                <SettingItem icon={<IconAlert size={24} color="#17705A" />} title="Safeword" description="A word that starts an alert. Set it, test it, remove it" onPress={() => (navigation as any).navigate('Safeword')} />
                 {traceRecorderEnabled() && <SettingItem icon={<IconAlert size={24} color="#92400e" />} title="Record a motion trace (developer)" description="For testing crash detection. Motion only; only in test builds" onPress={() => (navigation as any).navigate('TraceRecorder')} />}
-                <View style={{marginTop: 16, borderTopWidth: 1, borderColor: '#e5e7eb', paddingTop: 8}} />
-                <SettingItem icon={<IconLogout size={24} color="#16a34a" />} title="Logout" description="Click here to logout" onPress={() => {
+                <View style={{marginTop: 16, borderTopWidth: 1, borderColor: '#DDE6EB', paddingTop: 8}} />
+                <SettingItem icon={<IconLogout size={24} color="#17705A" />} title="Logout" description="Click here to logout" onPress={() => {
                     onClose();
                     onLogout();
                 }} />

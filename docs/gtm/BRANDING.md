@@ -84,6 +84,50 @@ SOS.
 
 ---
 
+## Visual identity (2026-12-09)
+
+Source: the identity sheet, kept for reference at [`branding/lumo-brand-identity-sheet.png`](../../branding/lumo-brand-identity-sheet.png). **The sheet is a 1536 by 1024 raster with heavy glow and blur, so nothing is cut from it:**
+the mark was **traced** into clean vectors and the wordmark redrawn, and every raster is rendered from those masters by `node scripts/build-brand-assets.mjs`. The sheet is a render, not a spec: the exact geometry and colours below
+were measured from it and are an approximation of the designer's intent. **If you have the designer's original vector files, use those and replace `/branding`.**
+
+**The mark:** a dark ribbon with a rounded top-left, a leaf below it (a clear gap between them), and a sun. **The wordmark:** "Lumo" in a rounded monoline geometric face. **The line under the logo:** "YOUR LIGHT IN THE DARK",
+in capitals with wide tracking (it is used as live text in the app; the tagline is a metaphor and is never to be read as a promise of protection, in the same spirit as the prohibited claims in [`AI_SAFETY_SPEC.md`](../specs/AI_SAFETY_SPEC.md)).
+
+| Masters in `/branding`                                          | Use                                                  |
+| --------------------------------------------------------------- | ---------------------------------------------------- |
+| `lumo-mark.svg`, `lumo-mark-on-dark.svg`, `lumo-mark-white.svg` | the symbol: full colour, on ink, single-colour white |
+| `lumo-wordmark.svg`, `lumo-wordmark-white.svg`                  | the name alone                                       |
+| `lumo-lockup.svg`, `lumo-lockup-on-dark.svg`                    | symbol and name together                             |
+
+### Colour
+
+| Role          | Value                            | Use                                                                                          |
+| ------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
+| Ink           | `#041623`                        | the dark brand colour: text, the icon tile, the splash, dark surfaces                        |
+| Teal          | `#35AE8E`                        | the brand's teal: **a fill with ink text on it, or on ink. Never text or an icon on white.** |
+| Teal on dark  | `#41B999`                        | the mark and accents on ink                                                                  |
+| Teal light    | `#4EBFA0`                        | the leaf                                                                                     |
+| Amber         | `#FEBD12`                        | the sun and highlight fills, with ink text on them. **Never text on white.**                 |
+| **Deep teal** | `#1F7A64`                        | **buttons with white text, links and icons on white** (it does the job the old blue did)     |
+| Deeper teal   | `#17705A`                        | text and "on" states on white                                                                |
+| Neutrals      | see `apps/mobile/theme/brand.ts` | text `#2B3E4E`, muted `#44586A`, secondary `#5A6D7D`, borders `#DDE6EB`, surface `#F1F5F6`   |
+
+**Contrast is the rule, not a suggestion** (WCAG AA is 4.5:1 for text and 3:1 for icons and borders): the brand's teal is 2.76:1 on white and its amber 1.68:1, so neither can carry words or a meaningful icon on a light surface. Deep teal is 5.22:1 on white; ink on teal is
+6.64:1; ink on amber 10.93:1; teal on ink 6.64:1. `apps/mobile/__tests__/brand.test.ts` enforces these and fails if the old blue palette comes back.
+
+**Emergency red is not a brand colour and never changes.** The brand has no red. An SOS, a countdown, an alarm and the "Are you OK?" prompt stay red so they are unmistakable to anyone, including someone who has never opened the app. A safety signal never takes the
+brand's palette. The remap that moved the app from blue to teal deliberately skipped every red.
+
+### Where it is applied
+
+App icon (the dark tile; iOS needs a square with no alpha channel), Android adaptive and themed icons (the mark inside the central 66% so no launcher mask can cut it), the splash (the mark on ink), the Android notification icon (a white silhouette, as the platform requires) and its teal accent,
+the boot, onboarding and sign-in screens, the dashboard greeting, and the web page a contact opens (favicon, Apple touch icon, light and dark logo, teal accents with contrast checked in both modes). The onboarding stock photo was removed.
+
+**Not done:** the app is light-mode only (`userInterfaceStyle: light`); a dark theme is not built. Screens that are not on the list above change colour but have no logo. No store listing assets (feature graphic, screenshots) exist. A font has not been chosen: the app uses the system font
+and only the wordmark is the brand's lettering. Not yet seen on a physical phone (see the PR).
+
+---
+
 ## Outstanding
 
 **The code is renamed. The name is not yet owned.** In priority order:

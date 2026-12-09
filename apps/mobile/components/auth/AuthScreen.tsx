@@ -1,17 +1,33 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, ImageBackground } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import styled from 'styled-components/native';
 import EmergencyAffordance from '../common/EmergencyAffordance';
 import * as apiService from '../../services/apiService';
 import { IconMail, IconLock, IconUser, IconChevronRight } from '../../constants';
+import BrandLogo from '../common/BrandLogo';
+import { TAGLINE } from '../../theme/brand';
 
 const OnboardingContainer = styled(View)`
     flex: 1;
 `;
 
-const OnboardingImage = styled(ImageBackground)`
+// The brand panel: ink, the lockup and the line under the logo (docs/gtm/BRANDING.md). It replaces a stock photo.
+const OnboardingPanel = styled(View)`
     flex: 1;
-    justify-content: flex-end;
+    background-color: #041623;
+    justify-content: center;
+    align-items: center;
+    padding: 32px;
+    gap: 20px;
+`;
+
+const Tagline = styled(Text)`
+    color: #41B999;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: center;
 `;
 
 const OnboardingContent = styled(View)`
@@ -22,15 +38,15 @@ const OnboardingContent = styled(View)`
 const OnboardingTitle = styled(Text)`
     font-size: 36px;
     font-weight: bold;
-    color: #1f2937;
+    color: #0A2030;
 `;
 
 const OnboardingTitleHighlight = styled(Text)`
-    color: #047857;
+    color: #17705A;
 `;
 
 const OnboardingButton = styled(TouchableOpacity)`
-    background-color: black;
+    background-color: #1F7A64;
     min-height: 56px;
     padding: 16px;
     border-radius: 9999px;
@@ -53,18 +69,23 @@ const Container = styled(View)`
   background-color: #ffffff;
 `;
 
+const LogoRow = styled(View)`
+  align-items: center;
+  margin-bottom: 24px;
+`;
+
 const Title = styled(Text)`
   font-size: 28px;
   font-weight: bold;
   text-align: center;
   margin-bottom: 8px;
-  color: #1f2937;
+  color: #0A2030;
 `;
 
 const Subtitle = styled(Text)`
   font-size: 16px;
   text-align: center;
-  color: #6b7280;
+  color: #5A6D7D;
   margin-bottom: 32px;
 `;
 
@@ -72,7 +93,7 @@ const TabContainer = styled(View)`
   flex-direction: row;
   margin-bottom: 24px;
   border-bottom-width: 1px;
-  border-bottom-color: #e5e7eb;
+  border-bottom-color: #DDE6EB;
 `;
 
 const TabButton = styled(TouchableOpacity)<{ active: boolean }>`
@@ -82,20 +103,20 @@ const TabButton = styled(TouchableOpacity)<{ active: boolean }>`
   padding-vertical: 12px;
   align-items: center;
   border-bottom-width: ${props => (props.active ? '2px' : '0px')};
-  border-bottom-color: ${props => (props.active ? '#047857' : 'transparent')};
+  border-bottom-color: ${props => (props.active ? '#17705A' : 'transparent')};
 `;
 
 const TabText = styled(Text)<{ active: boolean }>`
   font-size: 16px;
   font-weight: 600;
-  color: ${props => (props.active ? '#047857' : '#6b7280')};
+  color: ${props => (props.active ? '#17705A' : '#5A6D7D')};
 `;
 
 const InputContainer = styled(View)`
   flex-direction: row;
   align-items: center;
   border-bottom-width: 2px;
-  border-color: #e5e7eb;
+  border-color: #DDE6EB;
   margin-bottom: 16px;
   padding-bottom: 8px;
 `;
@@ -104,11 +125,11 @@ const StyledInput = styled(TextInput)`
   flex: 1;
   font-size: 16px;
   padding-start: 12px;
-  color: #1f2937;
+  color: #0A2030;
 `;
 
 const SubmitButton = styled(TouchableOpacity)`
-  background-color: #1f2937;
+  background-color: #1F7A64;
   min-height: 56px;
   justify-content: center;
   padding: 16px;
@@ -131,11 +152,11 @@ const SwitchTextContainer = styled(View)`
 
 const SwitchText = styled(Text)`
   text-align: center;
-  color: #6b7280;
+  color: #5A6D7D;
 `;
 
 const SwitchButtonText = styled(Text)`
-  color: #047857;
+  color: #17705A;
   font-weight: 600;
 `;
 
@@ -152,8 +173,10 @@ const OnboardingEmergency = styled(View)`
 
 const Onboarding = ({ onGetStarted, onEmergency }: { onGetStarted: () => void; onEmergency: () => void }) => (
     <OnboardingContainer>
-        <OnboardingImage source={require('../../assets/images/onboarding_hero.jpg')} resizeMode="cover">
-        </OnboardingImage>
+        <OnboardingPanel>
+            <BrandLogo variant="lockup" tone="dark" height={96} />
+            <Tagline>{TAGLINE}</Tagline>
+        </OnboardingPanel>
         <OnboardingContent>
             <OnboardingTitle>Stay Safe</OnboardingTitle>
             <OnboardingTitle>with <OnboardingTitleHighlight>Lumo</OnboardingTitleHighlight></OnboardingTitle>
@@ -221,6 +244,9 @@ const AuthScreen = ({ onLoginSuccess, onEmergency }: { onLoginSuccess: () => voi
 
   return (
     <Container>
+      <LogoRow>
+        <BrandLogo variant="lockup" tone="light" height={44} />
+      </LogoRow>
       <Title>Welcome!</Title>
       <Subtitle>Sign in or create an account to continue.</Subtitle>
       <TabContainer>
@@ -234,7 +260,7 @@ const AuthScreen = ({ onLoginSuccess, onEmergency }: { onLoginSuccess: () => voi
 
       {mode === 'signup' && (
         <InputContainer>
-          <IconUser size={20} color="#9ca3af" />
+          <IconUser size={20} color="#91A3B0" />
           <StyledInput
             placeholder="Full Name"
             accessibilityLabel="Your full name"
@@ -246,7 +272,7 @@ const AuthScreen = ({ onLoginSuccess, onEmergency }: { onLoginSuccess: () => voi
       )}
 
       <InputContainer>
-        <IconMail size={20} color="#9ca3af" />
+        <IconMail size={20} color="#91A3B0" />
         <StyledInput
           placeholder="Email"
           accessibilityLabel="Your email address"
@@ -258,7 +284,7 @@ const AuthScreen = ({ onLoginSuccess, onEmergency }: { onLoginSuccess: () => voi
         />
       </InputContainer>
       <InputContainer>
-        <IconLock size={20} color="#9ca3af" />
+        <IconLock size={20} color="#91A3B0" />
         <StyledInput
           placeholder="Password"
           accessibilityLabel="Your password"

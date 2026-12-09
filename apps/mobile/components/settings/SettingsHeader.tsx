@@ -22,7 +22,7 @@ const BackButton = styled(TouchableOpacity)`
 const HeaderTitle = styled(Text)`
   font-size: 24px;
   font-weight: bold;
-  color: #1f2937;
+  color: #0A2030;
 `;
 
 interface SettingsHeaderProps {
@@ -33,7 +33,7 @@ interface SettingsHeaderProps {
 export const SettingsHeader: React.FC<SettingsHeaderProps> = ({ title, onBack }) => (
     <HeaderContainer>
         <BackButton onPress={onBack} accessibilityRole="button" accessibilityLabel={`Go back from ${title}`}>
-          <IconArrowLeft size={24} color="#1f2937" />
+          <IconArrowLeft size={24} color="#0A2030" />
         </BackButton>
         <HeaderTitle>{title}</HeaderTitle>
     </HeaderContainer>

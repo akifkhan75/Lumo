@@ -18,7 +18,7 @@ import DemoBanner from './common/DemoBanner';
 
 const Container = styled(View)`
   flex: 1;
-  background-color: #f3f4f6;
+  background-color: #F1F5F6;
   padding: 16px;
 `;
 
@@ -36,7 +36,7 @@ const BackButton = styled(TouchableOpacity)`
 const Title = styled(Text)`
   font-size: 24px;
   font-weight: bold;
-  color: #1f2937;
+  color: #0A2030;
   margin-start: 16px;
 `;
 
@@ -47,7 +47,7 @@ const ScrollContainer = styled(ScrollView).attrs({
 `;
 
 const CloseButton = styled(TouchableOpacity)`
-  background-color: #1f2937;
+  background-color: #0A2030;
   padding: 16px;
   border-radius: 9999px;
   align-items: center;
@@ -75,12 +75,12 @@ const FeatureInfoTextContainer = styled(View)`
 
 const FeatureTitle = styled(Text)`
     font-weight: 600;
-    color: #1f2937;
+    color: #0A2030;
     font-size: 16px;
 `;
 
 const FeatureDescription = styled(Text)`
-    color: #4b5563;
+    color: #44586A;
     margin-top: 4px;
     margin-bottom: 8px;
 `;
@@ -89,7 +89,7 @@ const FeatureActionButton = styled(TouchableOpacity)``;
 
 const FeatureActionText = styled(Text)`
     font-weight: 600;
-    color: #0891b2; /* cyan-600 */
+    color: #1F7A64; /* cyan-600 */
 `;
 
 const ViewContainer = styled(View)`
@@ -99,7 +99,7 @@ const ViewContainer = styled(View)`
 const Subtitle = styled(Text)`
     font-size: 18px;
     font-weight: bold;
-    color: #1f2937;
+    color: #0A2030;
     margin-bottom: 16px;
 `;
 
@@ -119,7 +119,7 @@ const ReportHeaderRow = styled(View)`
 
 const ReportType = styled(Text)`
     font-weight: 700;
-    color: #1f2937;
+    color: #0A2030;
     flex: 1;
 `;
 
@@ -127,19 +127,19 @@ const SourceTag = styled(Text)<{ verified: boolean }>`
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.3px;
-    color: ${props => (props.verified ? '#065f46' : '#475569')};
-    background-color: ${props => (props.verified ? '#d1fae5' : '#f1f5f9')};
+    color: ${props => (props.verified ? '#065f46' : '#41586A')};
+    background-color: ${props => (props.verified ? '#d1fae5' : '#EEF4F5')};
     padding: 2px 6px;
     border-radius: 4px;
     overflow: hidden;
 `;
 
 const ReportBody = styled(Text)`
-    color: #374151;
+    color: #2B3E4E;
 `;
 
 const ReportMeta = styled(Text)`
-    color: #6b7280;
+    color: #5A6D7D;
     font-size: 12px;
 `;
 
@@ -150,7 +150,7 @@ const UnconfirmedNote = styled(Text)`
 `;
 
 const PlainNote = styled(Text)`
-    color: #4b5563;
+    color: #44586A;
     line-height: 20px;
 `;
 
@@ -392,11 +392,11 @@ const CommunitySafetyScreen = () => {
       default:
         return (
           <>
-            <FeatureInfo icon={<IconWalk size={32} color="#0891b2" />} title="Safe Walk" description="Planned: request a volunteer to virtually accompany you." actionText="Preview" onAction={() => setView('safeWalk')} />
-            <FeatureInfo icon={<IconRoute size={32} color="#0891b2" />} title="Path Deviation Alerts" description="Planned. Lumo does not track a route or notice a deviation yet." />
-            <FeatureInfo icon={<IconShield size={32} color="#0891b2" />} title="Hazard reports" description="Conditions people have reported — lighting out, a path blocked. Reports expire on their own. Shows what has been reported near you. You can report a condition from where you are standing." actionText="View reports" onAction={() => setView('hazardReports')} />
-            <FeatureInfo icon={<IconUsers size={32} color="#0891b2" />} title="Nearby Volunteers" description="Planned. No volunteer network exists and nobody is notified." />
-            <FeatureInfo icon={<IconCar size={32} color="#0891b2" />} title="Impact Detection" description="Detects a large impact and opens the SOS screen. It cannot tell a crash from a dropped phone, and it alerts nobody. Enable in Settings." />
+            <FeatureInfo icon={<IconWalk size={32} color="#1F7A64" />} title="Safe Walk" description="Planned: request a volunteer to virtually accompany you." actionText="Preview" onAction={() => setView('safeWalk')} />
+            <FeatureInfo icon={<IconRoute size={32} color="#1F7A64" />} title="Path Deviation Alerts" description="Planned. Lumo does not track a route or notice a deviation yet." />
+            <FeatureInfo icon={<IconShield size={32} color="#1F7A64" />} title="Hazard reports" description="Conditions people have reported — lighting out, a path blocked. Reports expire on their own. Shows what has been reported near you. You can report a condition from where you are standing." actionText="View reports" onAction={() => setView('hazardReports')} />
+            <FeatureInfo icon={<IconUsers size={32} color="#1F7A64" />} title="Nearby Volunteers" description="Planned. No volunteer network exists and nobody is notified." />
+            <FeatureInfo icon={<IconCar size={32} color="#1F7A64" />} title="Impact Detection" description="Detects a large impact and opens the SOS screen. It cannot tell a crash from a dropped phone, and it alerts nobody. Enable in Settings." />
           </>
         );
     }
@@ -406,7 +406,7 @@ const CommunitySafetyScreen = () => {
     <Container>
       <Header>
         <BackButton onPress={view === 'main' ? onClose : () => setView('main')}>
-          <IconArrowLeft size={24} color="#1f2937" />
+          <IconArrowLeft size={24} color="#0A2030" />
         </BackButton>
         <Title>Community Hub</Title>
       </Header>

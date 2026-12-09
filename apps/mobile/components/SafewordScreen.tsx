@@ -8,20 +8,20 @@ import { safewordStore } from '../services/safeword';
 import { voiceBus } from '../services/voiceBus';
 import { SAFEWORD_COUNTDOWN_SECONDS } from '../services/sosCountdown';
 
-const Container = styled(View)`flex: 1; background-color: #f8fafc;`;
+const Container = styled(View)`flex: 1; background-color: #F6F9FA;`;
 const Pad = styled(ScrollView)`padding: 16px;`;
-const H = styled(Text)`font-size: 26px; font-weight: 800; color: #0f172a; margin-top: 8px;`;
-const H2 = styled(Text)`font-size: 19px; font-weight: 800; color: #0f172a; margin-top: 20px;`;
-const P = styled(Text)`font-size: 16px; color: #1f2937; margin-top: 8px;`;
+const H = styled(Text)`font-size: 26px; font-weight: 800; color: #041623; margin-top: 8px;`;
+const H2 = styled(Text)`font-size: 19px; font-weight: 800; color: #041623; margin-top: 20px;`;
+const P = styled(Text)`font-size: 16px; color: #0A2030; margin-top: 8px;`;
 const Warn = styled(Text)`font-size: 15px; font-weight: 600; color: #7c2d12; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #7c2d12; border-radius: 12px; background-color: #fff7ed;`;
-const Input = styled(TextInput)`min-height: 52px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border-width: 2px; border-color: #94a3b8; font-size: 18px; background-color: #ffffff;`;
-const Btn = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background-color: #1e3a8a;`;
+const Input = styled(TextInput)`min-height: 52px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border-width: 2px; border-color: #8FA1AE; font-size: 18px; background-color: #ffffff;`;
+const Btn = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background-color: #1F7A64;`;
 const BtnText = styled(Text)`font-size: 17px; font-weight: 800; color: #ffffff;`;
-const Quiet = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 12px; padding: 12px 16px; border-radius: 12px; border-width: 2px; border-color: #1e3a8a;`;
-const QuietText = styled(Text)`font-size: 17px; font-weight: 800; color: #1e3a8a;`;
+const Quiet = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 12px; padding: 12px 16px; border-radius: 12px; border-width: 2px; border-color: #1F7A64;`;
+const QuietText = styled(Text)`font-size: 17px; font-weight: 800; color: #1F7A64;`;
 const Back = styled(TouchableOpacity)`min-height: 44px; justify-content: center;`;
-const BackText = styled(Text)`font-size: 16px; font-weight: 700; color: #1e3a8a;`;
-const Result = styled(Text)`font-size: 17px; font-weight: 700; color: #0f172a; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #0f172a; border-radius: 12px; background-color: #ffffff;`;
+const BackText = styled(Text)`font-size: 16px; font-weight: 700; color: #1F7A64;`;
+const Result = styled(Text)`font-size: 17px; font-weight: 700; color: #041623; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #041623; border-radius: 12px; background-color: #ffffff;`;
 
 /** How long the test listens before saying nothing matched. */
 export const TEST_SECONDS = 15;

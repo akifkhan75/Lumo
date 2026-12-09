@@ -2,7 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef, useIsFocused, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { createNativeStackNavigator, NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ActionButton, BottomNavContainer, Container, Header, HeaderActions, HeaderTextContainer, HelloText, MapViewContainer, NavItemContainer, NavItemLabel, RetryButton, RetryButtonText, SafetyAssistantButton, SettingsStatusRow, SettingsStatusStrip, SettingsStatusText, SOSButton, SOSButtonContainer, SOSText, VoiceGuardText } from './App.styled';
+import { ActionButton, BottomNavContainer, Container, Header, HeaderActions, HeaderTextContainer, HelloRow, HelloText, MapViewContainer, NavItemContainer, NavItemLabel, RetryButton, RetryButtonText, SafetyAssistantButton, SettingsStatusRow, SettingsStatusStrip, SettingsStatusText, SOSButton, SOSButtonContainer, SOSText, VoiceGuardText } from './App.styled';
 import { useShakeDetector } from './hooks/useShakeDetector';
 import { useVoiceActivation } from './hooks/useVoiceActivation';
 import { useAccidentDetector } from './hooks/useAccidentDetector';
@@ -41,6 +41,7 @@ import { useSharingIndicator } from './hooks/useSharingIndicator';
 import { useSafeword } from './hooks/useSafeword';
 import { useCrashSpeed } from './hooks/useCrashSpeed';
 import CrashLocationStrip from './components/CrashLocationStrip';
+import BrandLogo from './components/common/BrandLogo';
 import AreYouOkPrompt from './components/AreYouOkPrompt';
 import { detectionRecord, type SignalDecision, type SignalKind } from '@lumo/safety-domain';
 import type { DetectionRecord } from '@lumo/types';
@@ -269,9 +270,13 @@ const DashboardScreen = () => {
          <MapSurface fix={location.fix} />
          <Header>
             <HeaderTextContainer>
-                <HelloText>{userSettings ? `Hello ${userSettings.personalInfo.fullName},` : 'Hello,'}</HelloText>
+                <HelloRow>
+                    {/* The mark is decoration here: the greeting beside it is the text a screen reader needs. */}
+                    <BrandLogo variant="mark" tone="dark" height={30} decorative />
+                    <HelloText>{userSettings ? `Hello ${userSettings.personalInfo.fullName},` : 'Hello,'}</HelloText>
+                </HelloRow>
 <LocationStatus location={location} />
-                {isListening && <VoiceGuardText><IconMic size={12} color="#16a34a" /> Voice Guard Active</VoiceGuardText>}
+                {isListening && <VoiceGuardText><IconMic size={12} color="#17705A" /> Voice Guard Active</VoiceGuardText>}
             </HeaderTextContainer>
             <HeaderActions>
                 <ActionButton onPress={() => navigation.navigate('ReportHazard')} accessibilityRole="button" accessibilityLabel="Report a condition of a place, like a light that is out">
@@ -285,7 +290,7 @@ const DashboardScreen = () => {
                     accessibilityState={{ disabled: !userSettings }}
                     onPress={() => userSettings && navigation.navigate('Settings', { onLogout: onLogout, currentSettings: userSettings, onSave: handleSaveSettings })}
                 >
-                    <IconSettings size={24} color="#4b5563" />
+                    <IconSettings size={24} color="#44586A" />
                 </ActionButton>
             </HeaderActions>
          </Header>
@@ -319,11 +324,11 @@ const DashboardScreen = () => {
       <ReviewStrip count={review.needReview} onPress={() => navigation.navigate('ContactReview')} />
       <BottomNavContainer>
             <NavItemContainer onPress={() => navigation.navigate('CommunitySafety')} accessibilityRole="button" accessibilityLabel="Open community safety reports">
-                <IconShield size={28} color="#4b5563" />
+                <IconShield size={28} color="#44586A" />
                 <NavItemLabel>Community</NavItemLabel>
             </NavItemContainer>
             <NavItemContainer onPress={() => navigation.navigate('Journey')} accessibilityRole="button" accessibilityLabel="Start or view a journey">
-                <IconWalk size={28} color="#4b5563" />
+                <IconWalk size={28} color="#44586A" />
                 <NavItemLabel>Journey</NavItemLabel>
             </NavItemContainer>
             <SOSButtonContainer>
@@ -337,11 +342,11 @@ const DashboardScreen = () => {
                 </SOSButton>
             </SOSButtonContainer>
             <NavItemContainer onPress={() => navigation.navigate('Journey', { kind: 'custom' })} accessibilityRole="button" accessibilityLabel="Start a check-in timer">
-                <IconTimer size={28} color="#4b5563" />
+                <IconTimer size={28} color="#44586A" />
                 <NavItemLabel>Check-In</NavItemLabel>
             </NavItemContainer>
             <NavItemContainer onPress={() => navigation.navigate('FakeCall')} accessibilityRole="button" accessibilityLabel="Start a fake call">
-                <IconFakeCall size={28} color="#4b5563" />
+                <IconFakeCall size={28} color="#44586A" />
                 <NavItemLabel>Fake Call</NavItemLabel>
             </NavItemContainer>
       </BottomNavContainer>

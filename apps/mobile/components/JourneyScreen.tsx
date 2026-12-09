@@ -18,24 +18,24 @@ import { alertsMayStartAt, clock, WATCHDOG_NOTE, contactsTried, durationLabel, e
 const Container = styled(SafeAreaView)`flex: 1; background-color: white;`;
 const Header = styled(View)`flex-direction: row; align-items: center; padding: 16px;`;
 const Back = styled(TouchableOpacity)`padding: 8px; min-width: 44px; min-height: 44px; justify-content: center;`;
-const Title = styled(Text)`font-size: 24px; font-weight: bold; color: #1f2937; margin-start: 12px;`;
-const H2 = styled(Text)`font-size: 18px; font-weight: bold; color: #111827; margin-top: 20px;`;
-const Body = styled(Text)`font-size: 15px; color: #374151; margin-top: 8px;`;
-const Strong = styled(Text)`font-size: 17px; font-weight: 600; color: #111827; margin-top: 8px;`;
-const Chip = styled(TouchableOpacity)<{ on: boolean }>`min-height: 44px; justify-content: center; padding: 8px 14px; margin: 4px 8px 4px 0; border-radius: 9999px; border-width: 2px; border-color: #1e3a8a; background-color: ${p => (p.on ? '#1e3a8a' : 'white')};`;
-const ChipText = styled(Text)<{ on: boolean }>`font-size: 15px; font-weight: 600; color: ${p => (p.on ? 'white' : '#1e3a8a')};`;
-const Big = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 14px; padding: 14px 20px; border-radius: 9999px; background-color: #1e3a8a;`;
+const Title = styled(Text)`font-size: 24px; font-weight: bold; color: #0A2030; margin-start: 12px;`;
+const H2 = styled(Text)`font-size: 18px; font-weight: bold; color: #041623; margin-top: 20px;`;
+const Body = styled(Text)`font-size: 15px; color: #2B3E4E; margin-top: 8px;`;
+const Strong = styled(Text)`font-size: 17px; font-weight: 600; color: #041623; margin-top: 8px;`;
+const Chip = styled(TouchableOpacity)<{ on: boolean }>`min-height: 44px; justify-content: center; padding: 8px 14px; margin: 4px 8px 4px 0; border-radius: 9999px; border-width: 2px; border-color: #1F7A64; background-color: ${p => (p.on ? '#1F7A64' : 'white')};`;
+const ChipText = styled(Text)<{ on: boolean }>`font-size: 15px; font-weight: 600; color: ${p => (p.on ? 'white' : '#1F7A64')};`;
+const Big = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 14px; padding: 14px 20px; border-radius: 9999px; background-color: #1F7A64;`;
 const BigText = styled(Text)`font-size: 18px; font-weight: bold; color: white;`;
-const Quiet = styled(Big)`background-color: white; border-width: 2px; border-color: #1e3a8a;`;
-const QuietText = styled(BigText)`color: #1e3a8a;`;
-const Notice = styled(Text)`font-size: 15px; font-weight: 600; color: #111827; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #111827; border-radius: 12px;`;
+const Quiet = styled(Big)`background-color: white; border-width: 2px; border-color: #1F7A64;`;
+const QuietText = styled(BigText)`color: #1F7A64;`;
+const Notice = styled(Text)`font-size: 15px; font-weight: 600; color: #041623; margin-top: 12px; padding: 12px; border-width: 2px; border-color: #041623; border-radius: 12px;`;
 const Row = styled(View)`flex-direction: row; flex-wrap: wrap;`;
 const Ask = styled(View)`margin: 16px; padding: 16px; border-radius: 16px; background-color: #fef3c7; border-width: 2px; border-color: #b45309;`;
 const AskTitle = styled(Text)`font-size: 28px; font-weight: bold; color: #451a03;`;
 
-const Sharing = styled(View)`margin-top: 16px; padding: 12px; border-radius: 12px; border-width: 2px; border-color: #1e3a8a; background-color: #eff6ff;`;
-const SharingTitle = styled(Text)`font-size: 16px; font-weight: 700; color: #1e3a8a;`;
-const PinInput = styled(TextInput)`min-height: 48px; margin-top: 8px; padding: 8px 12px; font-size: 18px; border-width: 2px; border-color: #1e3a8a; border-radius: 12px; color: #111827; background-color: white;`;
+const Sharing = styled(View)`margin-top: 16px; padding: 12px; border-radius: 12px; border-width: 2px; border-color: #1F7A64; background-color: #E8F6F2;`;
+const SharingTitle = styled(Text)`font-size: 16px; font-weight: 700; color: #1F7A64;`;
+const PinInput = styled(TextInput)`min-height: 48px; margin-top: 8px; padding: 8px 12px; font-size: 18px; border-width: 2px; border-color: #1F7A64; border-radius: 12px; color: #041623; background-color: white;`;
 
 const styles = StyleSheet.create({ scroll: { paddingHorizontal: 16, paddingBottom: 32 } });
 
@@ -186,7 +186,7 @@ export default function JourneyScreen() {
   return (
     <Container>
       <Header>
-        <Back onPress={close} accessibilityRole="button" accessibilityLabel="Close"><IconArrowLeft size={24} color="#1f2937" /></Back>
+        <Back onPress={close} accessibilityRole="button" accessibilityLabel="Close"><IconArrowLeft size={24} color="#0A2030" /></Back>
         <Title accessibilityRole="header">Journey</Title>
       </Header>
       <ScrollView contentContainerStyle={styles.scroll}>

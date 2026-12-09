@@ -11,9 +11,9 @@ import { localPracticeIncident } from '../services/practiceLocal';
 import { contactsNote, INTRO, OFFLINE_NOTE, PRACTICE_BANNER, PRACTICE_RESULT_NOTE, practiceHeadline, REAL_HELP_LABEL, SIGNED_OUT_NOTE } from '../services/practiceCopy';
 
 // Deliberately NOT the emergency screen's slate, and with the banner always on top: a rehearsal must not look like the real thing.
-const Container = styled(View)`flex: 1; background-color: #312e81;`;
-const Banner = styled(View)`background-color: #fde047; padding: 14px 16px; padding-top: 44px; border-bottom-width: 4px; border-bottom-color: #111827;`;
-const BannerText = styled(Text)`font-size: 18px; font-weight: 800; color: #111827; text-align: center;`;
+const Container = styled(View)`flex: 1; background-color: #0E3B43;`;
+const Banner = styled(View)`background-color: #FEBD12; padding: 14px 16px; padding-top: 44px; border-bottom-width: 4px; border-bottom-color: #041623;`;
+const BannerText = styled(Text)`font-size: 18px; font-weight: 800; color: #041623; text-align: center;`;
 const Header = styled(View)`flex-direction: row; align-items: center; padding: 12px 16px;`;
 const Back = styled(TouchableOpacity)`width: 44px; height: 44px; justify-content: center; align-items: center; border-radius: 8px; background-color: rgba(255,255,255,0.2);`;
 const Title = styled(Text)`flex: 1; font-size: 26px; font-weight: bold; color: white; margin-start: 12px;`;
@@ -21,7 +21,7 @@ const Body = styled(Text)`font-size: 16px; color: rgba(255,255,255,0.92); margin
 const Strong = styled(Text)`font-size: 20px; font-weight: bold; color: white; margin-top: 12px;`;
 const Big = styled(Text)`font-size: 64px; font-weight: bold; color: white; text-align: center; margin-top: 12px;`;
 const Primary = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 14px; padding: 14px 20px; border-radius: 9999px; background-color: white;`;
-const PrimaryText = styled(Text)`font-size: 18px; font-weight: bold; color: #312e81;`;
+const PrimaryText = styled(Text)`font-size: 18px; font-weight: bold; color: #0E3B43;`;
 const Quiet = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 12px; padding: 14px 20px; border-radius: 9999px; border-width: 2px; border-color: white;`;
 const QuietText = styled(Text)`font-size: 17px; font-weight: bold; color: white;`;
 const Real = styled(TouchableOpacity)`min-height: 56px; justify-content: center; align-items: center; margin-top: 12px; padding: 14px 20px; border-radius: 9999px; background-color: #dc2626;`;

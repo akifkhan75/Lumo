@@ -39,28 +39,28 @@ const BackButton = styled(TouchableOpacity)`
 const Title = styled(Text)`
   font-size: 24px;
   font-weight: bold;
-  color: #1f2937;
+  color: #0A2030;
   margin-start: 16px;
 `;
 const Body = styled(ScrollView).attrs({ contentContainerStyle: { padding: 16, gap: 16 } })``;
 const Card = styled(View)`
-  background-color: #f1f5f9;
+  background-color: #EEF4F5;
   border-radius: 8px;
   padding: 16px;
   gap: 8px;
 `;
 const Paragraph = styled(Text)`
-  color: #334155;
+  color: #2B4152;
   font-size: 15px;
   line-height: 22px;
 `;
 const Strong = styled(Text)`
-  color: #0f172a;
+  color: #041623;
   font-size: 16px;
   font-weight: 700;
 `;
 const SectionTitle = styled(Text)`
-  color: #1f2937;
+  color: #0A2030;
   font-size: 17px;
   font-weight: 700;
 `;
@@ -70,13 +70,13 @@ const Radio = styled(TouchableOpacity)<{ selected: boolean }>`
   padding: 12px 16px;
   border-radius: 12px;
   border-width: 2px;
-  border-color: ${(p: { selected: boolean }) => (p.selected ? '#1e3a8a' : '#cbd5e1')};
-  background-color: ${(p: { selected: boolean }) => (p.selected ? '#eff6ff' : 'white')};
+  border-color: ${(p: { selected: boolean }) => (p.selected ? '#1F7A64' : '#cbd5e1')};
+  background-color: ${(p: { selected: boolean }) => (p.selected ? '#E8F6F2' : 'white')};
 `;
 const RadioText = styled(Text)`
   font-size: 16px;
   font-weight: 600;
-  color: #0f172a;
+  color: #041623;
 `;
 const Primary = styled(TouchableOpacity)<{ off?: boolean }>`
   min-height: 56px;
@@ -84,7 +84,7 @@ const Primary = styled(TouchableOpacity)<{ off?: boolean }>`
   align-items: center;
   padding: 14px 20px;
   border-radius: 9999px;
-  background-color: ${(p: { off?: boolean }) => (p.off ? '#94a3b8' : '#1e3a8a')};
+  background-color: ${(p: { off?: boolean }) => (p.off ? '#8FA1AE' : '#1F7A64')};
 `;
 const PrimaryText = styled(Text)`
   color: white;
@@ -98,10 +98,10 @@ const Quiet = styled(TouchableOpacity)`
   padding: 12px 16px;
   border-radius: 9999px;
   border-width: 2px;
-  border-color: #1e3a8a;
+  border-color: #1F7A64;
 `;
 const QuietText = styled(Text)`
-  color: #1e3a8a;
+  color: #1F7A64;
   font-size: 16px;
   font-weight: 700;
 `;
@@ -160,7 +160,7 @@ const ReportHazardScreen = () => {
     <Container>
       <Header>
         <BackButton onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
-          <IconArrowLeft size={24} color="#1f2937" />
+          <IconArrowLeft size={24} color="#0A2030" />
         </BackButton>
         <Title accessibilityRole="header">Report a condition</Title>
       </Header>

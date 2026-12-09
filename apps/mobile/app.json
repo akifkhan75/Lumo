@@ -18,7 +18,12 @@
       "package": "com.lumo.app",
       "permissions": [
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/adaptive-icon-foreground.png",
+        "monochromeImage": "./assets/brand/adaptive-icon-monochrome.png",
+        "backgroundColor": "#041623"
+      }
     },
     "plugins": [
       [
@@ -41,8 +46,18 @@
       [
         "expo-notifications",
         {
-          "color": "#1e3a8a",
-          "defaultChannel": "alerts"
+          "color": "#35AE8E",
+          "defaultChannel": "alerts",
+          "icon": "./assets/brand/notification-icon.png"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#041623",
+          "image": "./assets/brand/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain"
         }
       ]
     ],
@@ -50,6 +65,7 @@
       "eas": {
         "projectId": "f10ca5f3-a2b3-4933-8886-05db1693bbb8"
       }
-    }
+    },
+    "icon": "./assets/brand/icon.png"
   }
 }
