@@ -247,3 +247,15 @@ The Railway database has **no public address**, so migrations are applied from i
 Milestones 2.0 to 2.5 add these migrations: `feature_flags`, `journey_watchdog`, `cancel_pin_flag`, plus `emergency_profile_sharing`, `profile_entered_at` from earlier.
 **Done 2026-12-08:** milestones 2.0 to 2.5 are on the Railway API, `feature_flags`, `journey_watchdog` and `cancel_pin_flag` applied. `battery_watchdog` is off by default and stays off until push is verified.
 **Done 2026-12-08 (second deploy):** `main` at the Phase 3.3b merge is live; `route_deviation`, `refresh_tokens` and `consent_reconfirmed_at` applied (24 migrations, none pending). `GET /` 200 and `/api/v1/config` lists all five flags (`route_deviation` and `battery_watchdog` off). The first `migrate deploy` over `railway ssh` dropped the connection but had applied everything; **`railway ssh` is flaky, so check `migrate status`/re-run (it is idempotent) rather than assuming a reset means failure.** Sessions now use a 1-hour access token with a rotating refresh token: an app build from before that change is signed out after an hour.
+
+## Demo account
+
+A demo account lets someone try the app against a real server without a real person's data. **Do not use the repo's `prisma db seed` for this on a hosted server:** it creates `josim@example.com` with a fixed, publicly documented password,
+which is fine for a throwaway local database and wrong for anything reachable from the internet.
+
+`node scripts/create-demo-user.mjs --api https://<your-api>` creates one through the app's own signup and settings routes, with a **random 20-character password printed once and stored nowhere** (write it down; there is no password reset). It sets a name and
+medical details (encrypted at rest like any other), and **one fictional contact with no consent record, so nothing can ever be sent to it**: an SOS from the demo account alerts nobody. It then **moves the account's creation date back (default 10 days)**,
+from inside the server's container, because an account under 3 days old cannot report, confirm or flag a hazard ([`HAZARD_MODERATION.md`](../specs/HAZARD_MODERATION.md)) and a demo exists to try those. **That deliberately moves one account past an anti-abuse rule: use it only on an account you own.**
+It will not run without `--api`, and it stops if the email is taken. It needs the Railway CLI logged in to the project (the aging step uses `railway ssh`, which can drop its connection: the step is retried and the script says if it could not confirm).
+
+A demo account on a production database is real data in it. Delete it when it is no longer needed (its row cascades to its settings, contacts and reports).
