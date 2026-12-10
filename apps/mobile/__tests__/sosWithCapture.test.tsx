@@ -55,6 +55,20 @@ describe('the SOS screen with evidence capture', () => {
     expect(text()).toContain('Recording video. No sound is recorded.');
     expect(text()).not.toMatch(/unavailable|error/i);
   });
+  it('it records when nobody could be reached too (ALL_CHANNELS_FAILED is not an ended incident)', async () => {
+    mockFlags = { ...FLAG_DEFAULTS, evidence_capture: true }; mockCleared = true; mockCamera = true;
+    api.raiseSos.mockResolvedValue({ ...live(), state: 'ALL_CHANNELS_FAILED' } as Incident);
+    await open();
+    expect(api.createEvidence).toHaveBeenCalled();
+    expect(cameras().length).toBeGreaterThan(0);
+  });
+  it('it does not record for a cancelled incident', async () => {
+    mockFlags = { ...FLAG_DEFAULTS, evidence_capture: true }; mockCleared = true; mockCamera = true;
+    api.raiseSos.mockResolvedValue({ ...live(), state: 'CANCELLED' } as Incident);
+    await open();
+    expect(api.createEvidence).not.toHaveBeenCalled();
+    expect(cameras()).toHaveLength(0);
+  });
   it('with the flag off (the default) nothing records, nothing is said, and no evidence call is made', async () => {
     mockCleared = true; mockCamera = true;
     await open();

@@ -35,4 +35,14 @@ describe('EvidenceRecorder', () => {
     expect(t.root.findAll((n) => n.props.accessibilityLabel === 'Stop recording').length).toBeGreaterThan(0);
     act(() => t.unmount());
   });
+
+  it('after Stop it stops saying "Recording" and says it is stopping', () => {
+    const t = render(<EvidenceRecorder active gate={gate} />);
+    const stop = t.root.findAll((n) => n.props.accessibilityLabel === 'Stop recording' && typeof n.props.onPress === 'function')[0];
+    act(() => { stop.props.onPress(); });
+    expect(text(t)).toContain('Stopping the recording');
+    expect(text(t)).not.toContain('Recording video. No sound');
+    expect(t.root.findAll((n) => n.props.accessibilityLabel === 'Stop recording')).toHaveLength(0);
+    act(() => t.unmount());
+  });
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CameraView } from 'expo-camera';
 import { File } from 'expo-file-system';
 import * as Crypto from 'expo-crypto';
@@ -25,6 +25,8 @@ export default function EvidenceRecorder({ active, gate, incidentId, country, on
   const uploader = useRef<EvidenceUploader | null>(null);
   const stopped = useRef(false);
   const [snap, setSnap] = useState<UploadSnapshot | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const [done, setDone] = useState(false);
   const refusal = captureRefusal(gate);
   const running = active && refusal === null;
 
@@ -46,6 +48,7 @@ export default function EvidenceRecorder({ active, gate, incidentId, country, on
         publish();
       }
       await up.finish(); publish();
+      setDone(true);
     })().catch(() => undefined);
     return () => { stopped.current = true; cam?.stopRecording(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a recording is started once per activation
@@ -53,20 +56,31 @@ export default function EvidenceRecorder({ active, gate, incidentId, country, on
 
   // Only a missing camera permission is said aloud. A paused feature, an uncleared market or a duress incident render NOTHING: no text on a screen that someone else may be looking at (KI-28), and no "unavailable" noise on every SOS.
   if (!running) return active && refusal === 'no-camera-permission' ? <Text style={styles.refusal} accessibilityLiveRegion="polite">{REFUSAL_TEXT[refusal]}</Text> : null;
+  // What the bar says must be true NOW: recording, stopping, or the outcome after the server sealed it. It never keeps saying "Recording" after Stop, and it only says "backed up" when the server did.
+  if (done) {
+    const ok = snap?.backedUp === true;
+    return (
+      <View style={styles.bar} accessibilityLiveRegion="polite">
+        <Text style={styles.text}>{ok ? 'Recording stopped and backed up.' : 'Recording stopped. It could not be fully backed up; the rest is only on this phone.'}</Text>
+      </View>
+    );
+  }
   return (
     <View style={styles.bar} accessibilityLiveRegion="polite">
       {/* Camera preview kept tiny but REAL: video is being recorded and the person can see that it is. */}
       <CameraView ref={camera} style={styles.preview} mode="video" mute facing="back" />
-      <Text style={styles.text}>{snap?.state === 'unavailable' ? 'Recording on this phone. It cannot be backed up right now.' : 'Recording video. No sound is recorded.'}</Text>
-      <TouchableOpacity onPress={() => { stopped.current = true; camera.current?.stopRecording(); }} accessibilityRole="button" accessibilityLabel="Stop recording" style={styles.stop}>
-        <Text style={styles.stopText}>Stop</Text>
-      </TouchableOpacity>
+      <Text style={styles.text}>{stopping ? 'Stopping the recording…' : snap?.state === 'unavailable' ? 'Recording on this phone. It cannot be backed up right now.' : 'Recording video. No sound is recorded.'}</Text>
+      {stopping ? null : (
+        <TouchableOpacity onPress={() => { stopped.current = true; setStopping(true); camera.current?.stopRecording(); }} accessibilityRole="button" accessibilityLabel="Stop recording" style={styles.stop}>
+          <Text style={styles.stopText}>Stop</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#8A1C1C', paddingHorizontal: 12, paddingVertical: 8, gap: 10 },
+  bar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#8A1C1C', paddingHorizontal: 12, paddingBottom: 8, paddingTop: (StatusBar.currentHeight ?? 0) + 8, gap: 10 },
   preview: { width: 44, height: 44, borderRadius: 6 },
   text: { flex: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   stop: { minWidth: 64, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderRadius: 8 },

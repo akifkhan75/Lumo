@@ -481,4 +481,24 @@ describe('ApiError carries the server\'s refusal body', () => {
     expect(err.body).toMatchObject({ existing: { id: 'r1' }, mine: false });
     expect(new ApiError('x', 'network').body).toBeNull();
   });
+
+});
+
+describe('evidence calls', () => {
+  const client = new ApiClient('http://localhost:3005');
+    // Found on a device: without a JSON content type the server could not read the body and answered 400 to every call.
+    it.each([
+      ['createEvidence', (c: ApiClient) => c.createEvidence({ startedAt: '2026-12-10T10:00:00Z' })],
+      ['uploadEvidenceChunk', (c: ApiClient) => c.uploadEvidenceChunk('id', 0, { dataBase64: 'AAAA', sha256: 'a'.repeat(64) })],
+      ['sealEvidence', (c: ApiClient) => c.sealEvidence('id', 1)],
+    ])('%s sends a JSON content type with its JSON body', async (_n, call) => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      vi.stubGlobal('fetch', fetchMock);
+      client.setToken('t');
+      await call(client);
+      const init = fetchMock.mock.calls[0][1] as { headers: Record<string, string>; body: string };
+      expect(init.headers['Content-Type']).toBe('application/json');
+      expect(() => JSON.parse(init.body)).not.toThrow();
+      vi.unstubAllGlobals();
+    });
 });
