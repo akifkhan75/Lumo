@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
 import { isStale, type Fix } from '../services/locationFormat';
-import { MAP_ATTRIBUTION, MAP_STYLE_URL, WORLD_CENTER, WORLD_ZOOM, circlePolygon, lngLat, pointFeature, zoomForAccuracy } from '../services/mapGeometry';
+import type { NearbyHazardReport } from '@lumo/types';
+import { hazardFeatures, MAP_ATTRIBUTION, MAP_STYLE_URL, WORLD_CENTER, WORLD_ZOOM, circlePolygon, lngLat, pointFeature, zoomForAccuracy } from '../services/mapGeometry';
 
 /**
  * The Android map: MapLibre drawing OpenFreeMap tiles. It needs no API key and no account (the previous Google map crashed the whole app without a key: KI-60). iOS keeps Apple Maps (MapSurface.tsx).
@@ -11,7 +12,7 @@ import { MAP_ATTRIBUTION, MAP_STYLE_URL, WORLD_CENTER, WORLD_ZOOM, circlePolygon
  * If the map style or its tiles cannot be loaded (no connection, the provider unreachable) it says so in words and the rest of the app is unaffected; it never shows a blank rectangle as if it were a map.
  * The tile attribution is always on screen. Tile requests tell the provider roughly where the person is looking (KI-61).
  */
-export default function MapLibreSurface({ fix, now = Date.now }: { fix: Fix | null; now?: () => number }) {
+export default function MapLibreSurface({ fix, now = Date.now, hazards = [] }: { fix: Fix | null; now?: () => number; hazards?: NearbyHazardReport[] }) {
   const camera = useRef<CameraRef>(null);
   const [failed, setFailed] = useState(false);
   const stale = fix ? isStale(fix, now()) : false;
@@ -40,6 +41,11 @@ export default function MapLibreSurface({ fix, now = Date.now }: { fix: Fix | nu
           ref={camera}
           initialViewState={fix ? { center: lngLat(fix), zoom: zoomForAccuracy(fix.accuracyM, fix.latitude) } : { center: WORLD_CENTER, zoom: WORLD_ZOOM }}
         />
+        {hazards.length > 0 && (
+          <GeoJSONSource id="lumo-hazards" data={hazardFeatures(hazards)}>
+            <Layer id="lumo-hazards-ring" type="circle" paint={{ 'circle-radius': 8, 'circle-color': ['case', ['==', ['get', 'solid'], 1], '#B45309', '#FFFFFF'], 'circle-stroke-color': '#B45309', 'circle-stroke-width': 2.5 }} />
+          </GeoJSONSource>
+        )}
         {fix && (
           <>
             <GeoJSONSource id="lumo-accuracy" data={circlePolygon(fix, fix.accuracyM)}>
@@ -53,6 +59,11 @@ export default function MapLibreSurface({ fix, now = Date.now }: { fix: Fix | nu
           </>
         )}
       </Map>
+      {hazards.length > 0 && (
+        <View style={styles.hazardKey} pointerEvents="none">
+          <Text style={styles.hazardKeyText}>{`${hazards.length} community report${hazards.length === 1 ? '' : 's'} nearby, unverified. Ring: one person. Filled: confirmed.`}</Text>
+        </View>
+      )}
       {failed && (
         <View style={styles.failed} pointerEvents="none">
           <Text style={styles.failedTitle}>The map could not be loaded</Text>
@@ -78,6 +89,8 @@ const styles = StyleSheet.create({
   failedText: { color: '#DDE6EB', fontSize: 15, textAlign: 'center', lineHeight: 22 },
   note: { position: 'absolute', bottom: 150, start: 16, end: 96, backgroundColor: 'rgba(255,255,255,0.92)', padding: 8, borderRadius: 8 },
   noteText: { color: '#0A2030', fontSize: 14 },
+  hazardKey: { position: 'absolute', bottom: 150, start: 8, end: 104, backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 4 },
+  hazardKeyText: { color: '#2B3E4E', fontSize: 12 },
   attributionBox: { position: 'absolute', bottom: 112, start: 8, end: 104, backgroundColor: 'rgba(255,255,255,0.88)', paddingHorizontal: 4, paddingVertical: 2, borderRadius: 3, alignSelf: 'flex-start' },
   attributionText: { color: '#2B3E4E', fontSize: 11 },
 });

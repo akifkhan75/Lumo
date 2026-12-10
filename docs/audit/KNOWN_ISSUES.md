@@ -1434,6 +1434,10 @@ The "Report a condition" form (`specs/HAZARD_REPORT_FORM.md`) is live in the app
 
 Since the original scaffold the icon on the red SOS button was `color="green"`: poor contrast and unreadable to red-green colour blindness, on the most important control in the app. It is white now (white on the SOS red is 4.8:1), with a test. Found by looking at a real screenshot of the dashboard; no test had looked at the icon's colour.
 
+## KI-163 — Hazard pins are Android-only and unverified on a device
+
+Nearby community reports are pinned on the Android (MapLibre) map: a ring for a single reporter, a filled dot once confirmed, captioned "unverified". The iOS (Apple Maps) map does not pin them yet; they are listed in the Community Hub. Pins have been tested in Jest only, not yet seen on a phone, and a pin does not open the report's details (the list does). Pins are fetched once per ~1 km cell; the map and SOS never depend on that fetch.
+
 ### 🟡 KI-164: evidence server is built but nothing uses it yet (2026-12-10)
 
 Milestones 2.7 and 2.9 exist on the server only: chunked upload with read-back verification, per-item encryption (key wrapped by a separate `EVIDENCE_KEK`), a sealed/gap report and an access log that records refused attempts. Not yet built: the app (2.6), the Integrity Report (2.8), export (2.10), retention (2.11). It is off (`EVIDENCE_CAPTURE_ENABLED`), has no production bucket, and the migration is not applied in production. The e2e test needs an S3-compatible store (`docker compose up -d evidence-store`) and **skips itself when none is reachable, so CI does not yet prove it** until a store is added to CI. Duress refusal is implemented but has no e2e test. Chunks travel as base64 in JSON (about 33% overhead); a streaming upload is a later optimisation.

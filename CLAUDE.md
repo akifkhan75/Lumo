@@ -107,8 +107,8 @@ source.
 3. **Hazard reports have real coordinates; the map does not.** `HazardReport`
    stores `latitude`/`longitude` with an optional `accuracyMetres`, and the server
    stores what the client sends. The dashboard now has a real map (`react-native-maps`) that
-   draws only the device's own fix, so reports are listed rather than pinned
-   (pins are Phase 4), and **submitting a report is still unavailable** rather than
+   draws only the device's own fix, so on Android nearby reports are pinned (a ring for one reporter, filled once confirmed, labelled unverified);
+   iOS still lists them rather than pins them, and **submitting a report is still unavailable** rather than
    guessing a point. The predecessor stored CSS percentages the server invented with
    `Math.random()` (KI-2, ADR-0010).
 
