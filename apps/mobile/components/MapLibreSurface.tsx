@@ -64,7 +64,10 @@ export default function MapLibreSurface({ fix, now = Date.now }: { fix: Fix | nu
           <Text style={styles.noteText}>Your position isn't known, so the map isn't centred on you.</Text>
         </View>
       )}
-      <Text style={styles.attribution} accessibilityLabel="Map data from OpenStreetMap contributors, OpenMapTiles and OpenFreeMap">{MAP_ATTRIBUTION}</Text>
+      {/* A container with both edges set, so the text WRAPS (a bare absolutely-positioned Text was clipped on Android and lost the OpenFreeMap credit). Kept clear of the chat button on the right. */}
+      <View style={styles.attributionBox} pointerEvents="none">
+        <Text style={styles.attributionText} accessibilityLabel="Map data from OpenStreetMap contributors, OpenMapTiles and OpenFreeMap">{MAP_ATTRIBUTION}</Text>
+      </View>
     </View>
   );
 }
@@ -73,7 +76,8 @@ const styles = StyleSheet.create({
   failed: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,32,48,0.92)', alignItems: 'center', justifyContent: 'center', padding: 32 },
   failedTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700', marginBottom: 8 },
   failedText: { color: '#DDE6EB', fontSize: 15, textAlign: 'center', lineHeight: 22 },
-  note: { position: 'absolute', bottom: 32, start: 16, end: 16, backgroundColor: 'rgba(255,255,255,0.92)', padding: 8, borderRadius: 8 },
+  note: { position: 'absolute', bottom: 150, start: 16, end: 96, backgroundColor: 'rgba(255,255,255,0.92)', padding: 8, borderRadius: 8 },
   noteText: { color: '#0A2030', fontSize: 14 },
-  attribution: { position: 'absolute', bottom: 4, start: 4, backgroundColor: 'rgba(255,255,255,0.85)', color: '#2B3E4E', fontSize: 11, paddingHorizontal: 4, borderRadius: 3 },
+  attributionBox: { position: 'absolute', bottom: 112, start: 8, end: 104, backgroundColor: 'rgba(255,255,255,0.88)', paddingHorizontal: 4, paddingVertical: 2, borderRadius: 3, alignSelf: 'flex-start' },
+  attributionText: { color: '#2B3E4E', fontSize: 11 },
 });

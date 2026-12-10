@@ -743,21 +743,18 @@ plugin.
 
 ## Found while building milestone 1.5 — 2026-11-13
 
-### 🔴 KI-60 — Without a Google Maps key the Android dashboard CRASHES THE APP (corrected 2026-12-09)
+### 🟢 KI-60 — The Google map crashed the Android app without an API key (resolved 2026-12-10 by replacing it)
 
-**This entry used to say the Android map "renders blank". That was wrong.** `react-native-maps` uses Google Maps on Android, which needs an API key baked into the build, and creating the map without one throws
-`IllegalStateException: API key not found` in native code, which kills the whole app and cannot be caught from JavaScript. Found on a real phone: signing up took the app to the dashboard and it crashed; because the session is saved, it then
-crashed again on **every** launch until a build without the problem was installed.
-
-**Fixed:** `app.config.js` records whether a key was configured (`extra.mapsKeyConfigured`, never the key itself) and `MapSurface` creates the map only when it may (`services/mapAvailability.ts`): iOS always, Android only with a key. Without one it shows a plain
-"Map not available" panel and everything else works; the position is still written as text. Tests cover each case. **Still open:** the owner has not created a Google Maps key (restricted to the app's package and signing certificate) and set it as the EAS secret `GOOGLE_MAPS_API_KEY`,
-so **no Android build has a map yet**. iOS uses Apple Maps and needs nothing. Lesson: a release build must be exercised past sign-in on a device or emulator before it is handed over; the earlier emulator checks stopped at the sign-in screen and missed this.
+`react-native-maps` uses Google Maps on Android, and creating that map without an API key throws `IllegalStateException: API key not found` in native code, which kills the whole app (uncatchable from JavaScript); with the session saved it then crashed on **every** launch.
+Found on a real phone on 2026-12-09 (this entry had wrongly said the map "renders blank"). **Resolved:** the Android map is now MapLibre drawing OpenFreeMap tiles (`components/MapLibreSurface.tsx`), which needs no key and no account. `MapSurface` never creates the Google map on Android (tested), and
+iOS keeps Apple Maps, which needs nothing. If the tiles cannot be loaded the map says so in words and the app is unaffected. The earlier interim guard (a "Map not available" panel when no key was configured) was removed because Android no longer touches Google's map. Lesson kept: a release
+build must be exercised past sign-in on a device or emulator before it is handed over.
 
 ### 🟡 KI-61 — The map shows a third-party view of where the user is
 
-The map SDK's tile requests reveal the viewed area to Apple or Google. Lumo sends them no
-coordinates itself, and `showsUserLocation` is off so the OS's blue dot is not a second claim, but
-the store privacy declarations (Data Safety / privacy manifest) must mention map tiles before release.
+The map's tile requests reveal the viewed area to the tile provider: **on Android that is OpenFreeMap (`tiles.openfreemap.org`), a donation-funded public service**; on iOS it is Apple. Lumo sends them no coordinates itself, only requests for map tiles of the area on screen, which is usually where the person is.
+`showsUserLocation` is off so the OS's blue dot is not a second claim. The store privacy declarations (Data Safety / privacy manifest) must mention map tiles before release, and the privacy notice should name the Android provider. **Two more things before launch:** read OpenFreeMap's licence and terms directly (the commercial-use
+terms in this spike came from secondary sources), and decide whether to **self-host the tiles** (no third party sees the viewed area, but it costs storage and upkeep) or keep a donation-funded service as a dependency of a safety app. The attribution ("© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap") is on the map and must stay.
 
 ## Found while building milestone 1.6 — 2026-11-17
 
