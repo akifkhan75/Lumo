@@ -251,6 +251,10 @@ development and must be removed before any public build.
 
 `HazardReport (latitude, longitude)` (migration `hazard_nearby_index`): the nearby query pre-filters on a bounding box before checking exact distance. See `specs/HAZARD_NEARBY.md`.
 
+## Safety places
+
+`SafetyPlace` (name, kind, position, `tier` official|partner|community|unverified, `source`, `verifiedAt`); text columns validated in code, no enum. Rows come only from `places:import`. Migration `safety_places`. See `specs/SAFETY_PLACES.md`.
+
 ## Hazard review
 
 `HazardReport.reviewedAt` and `reviewDecision` (`restored`) record a human decision (migration `hazard_review`); a restored report is not re-hidden by flags alone. Removal deletes the row and leaves an `AuditLog` entry (`hazard.review.remove`).

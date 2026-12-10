@@ -1436,6 +1436,8 @@ Since the original scaffold the icon on the red SOS button was `color="green"`: 
 
 ## KI-163 — Hazard pins are Android-only and unverified on a device
 
+Nearby community reports are pinned on the Android (MapLibre) map: a ring for a single reporter, a filled dot once confirmed, captioned "unverified". The iOS (Apple Maps) map pins them too now (amber pins with a callout, same wording); only the Jest mock has run it, never a real iPhone. Pins have been tested in Jest only, not yet seen on a phone, and tapping a pin opens a small card (type, age, confidence wording; written by the same helper as the list, but not seen on a device). Pins are fetched once per ~1 km cell; the map and SOS never depend on that fetch.
+
 Nearby community reports are pinned on the Android (MapLibre) map: a ring for a single reporter, a filled dot once confirmed, captioned "unverified". The iOS (Apple Maps) map does not pin them yet; they are listed in the Community Hub. Pins have been tested in Jest only, not yet seen on a phone, and tapping a pin opens a small card (type, age, confidence wording; written by the same helper as the list, but not seen on a device). Pins are fetched once per ~1 km cell; the map and SOS never depend on that fetch.
 
 ### 🟡 KI-164: evidence server is built but nothing uses it yet (2026-12-10)
@@ -1455,6 +1457,10 @@ Milestone 2.6 is built and mounted beside the SOS flow (`EmergencyModal`: one `E
 ### 🟡 KI-169: plans exist as rules; nothing can be bought and almost nothing is gated (2026-12-10)
 
 Plans, the effective-plan rule, the contact-growth limit (off unless `ENTITLEMENTS_ENFORCE=true`), a read-only entitlements endpoint and a billing-provider interface with no real provider are built and tested (`product/MONETIZATION.md`, "What is built"). **Nothing charges anyone**: there is no provider, no price in the code, no webhook and no app screen, and the app does not call the endpoint. Only the contact list is gated; the other paid features are named but unchecked. Plan-specific spend caps and the unit-economics model are not built. The migration `subscriptions` is not applied in production. Turning enforcement on in production is a decision for the owner and needs counsel on consumer-protection wording for the 3-contact limit.
+
+### 🟡 KI-168: safety places exist on the server with no data and no screen (2026-12-10)
+
+`GET /api/v1/safety-places/nearby` and the all-or-nothing `places:import` script exist (`specs/SAFETY_PLACES.md`), with tiers always labelled and the list nearest-first. The table is **empty**: Lumo ships no place data and cannot check that an "official" entry is official, only that a source and a date were named. Not built: any app screen (the app never calls it), expiry or freshness, a removal tool, opening hours, and any route for the community to add a place (deliberately, with no reviewer). The migration `safety_places` is not applied in production. Also this milestone: a review **digest** (`hazards:review --digest`, exit 3 when overdue) so the queue can be watched by a scheduler; nothing runs it automatically and nothing sends a message, so KI-158 still stands until someone owns the watch.
 
 ### 🟡 KI-167: measurement tooling exists, with no data behind it (2026-12-10)
 
