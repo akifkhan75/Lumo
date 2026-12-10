@@ -67,3 +67,25 @@ export async function decide(prisma: PrismaClient, input: { reportId: string; de
     return { reportId: report.id, decision: input.decision };
   });
 }
+
+/**
+ * The digest (KI-158): how many hidden reports are waiting and for how long. The point is that the queue cannot sit unseen: run it from a scheduler or a monitor (`hazards:review --digest --max-age-hours 24`) and a non-zero
+ * exit means someone is overdue. It sends nothing itself: Lumo has no email or chat account to send from, and this prints counts only, never anything about a person.
+ */
+export interface Digest { waiting: number; oldestHours: number | null; overdue: number; maxAgeHours: number; coordinatedLooking: number; status: 'empty' | 'ok' | 'overdue' }
+
+export async function digest(prisma: PrismaClient, now: Date, maxAgeHours = 24): Promise<Digest> {
+  const queue = await buildQueue(prisma, now);
+  // How long a report has waited is measured from when it was hidden, which is the last time it changed.
+  const rows = await prisma.hazardReport.findMany({ where: { moderation: 'HIDDEN', reviewedAt: null }, select: { id: true, updatedAt: true } });
+  const ages = rows.map((r) => (now.getTime() - r.updatedAt.getTime()) / 3_600_000);
+  const overdue = ages.filter((h) => h > maxAgeHours).length;
+  return {
+    waiting: queue.length,
+    oldestHours: ages.length ? Math.round(Math.max(...ages) * 10) / 10 : null,
+    overdue,
+    maxAgeHours,
+    coordinatedLooking: queue.filter((q) => q.flaggers.looksCoordinated).length,
+    status: queue.length === 0 ? 'empty' : overdue > 0 ? 'overdue' : 'ok',
+  };
+}

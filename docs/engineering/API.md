@@ -448,3 +448,9 @@ All signed-in routes. Storage is an S3-compatible bucket (`EVIDENCE_S3_*`) and a
 `POST /api/v1/evidence` also takes an optional `country` (ISO, from the device's current location); it fixes the keeping window from the market profile (`privacy.retention.videoDays`, else 90 days as a placeholder, KI-137).
 
 Retention (PRO-5) is not an endpoint: `pnpm --filter api evidence:purge [--dry-run]` deletes evidence past its window unless flagged, objects first then rows. It does nothing unless `EVIDENCE_RETENTION_ENABLED=true`.
+
+## Safety places (PREV-4)
+
+`GET /api/v1/safety-places/nearby?lat&lng[&radiusM][&kind][&tier][&limit]` (signed in) — places near a point, **nearest first (never ordered by tier)**, each with `tier`, `tierLabel`, `verifiedAt`, `source`, `kindLabel`, `distanceM`, and a list-level `disclaimer`. Read-only: no route adds, changes or removes a place; entries arrive through `pnpm --filter api places:import <file.json> [--dry-run]`. See [`../specs/SAFETY_PLACES.md`](../specs/SAFETY_PLACES.md).
+
+Hazard review digest: `pnpm --filter api hazards:review --digest [--max-age-hours 24]` prints counts only and exits 3 when a hidden report has waited longer than the limit, so a scheduler or monitor can alert on it.

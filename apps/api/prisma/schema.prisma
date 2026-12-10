@@ -827,3 +827,20 @@ model EvidenceAccess {
 
   @@index([itemId, at])
 }
+
+// PREV-4, docs/specs/SAFETY_PLACES.md. A place a person might go for help (a police station, a hospital, a pharmacy, a shelter). The tier says WHO vouches for it and is always shown; it is
+// plain text validated in code (official | partner | community | unverified). Rows come only from the import script (scripts/places-import.ts) with a named source: there is no way for an app user to add one.
+model SafetyPlace {
+  id         String    @id @default(uuid())
+  name       String
+  kind       String
+  latitude   Float
+  longitude  Float
+  tier       String
+  // Where this entry came from, in words a person can check ("Islamabad Capital Territory police directory, 2026-11").
+  source     String
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([latitude, longitude])
+}

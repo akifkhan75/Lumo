@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { isStale, type Fix } from '../services/locationFormat';
-import type { NearbyHazardReport } from '@lumo/types';
+import { HAZARD_TYPE_LABELS, type NearbyHazardReport } from '@lumo/types';
+import { CONFIDENCE_LINE, describeAge } from '../services/hazardCopy';
 import MapLibreSurface from './MapLibreSurface';
 
 /**
@@ -29,10 +30,10 @@ const regionFor = (fix: Fix) => {
  * hard native crash that no JavaScript can catch (KI-60, found on a real phone), so Android does not use react-native-maps at all.
  */
 export default function MapSurface(props: { fix: Fix | null; now?: () => number; hazards?: NearbyHazardReport[] }) {
-  return Platform.OS === 'android' ? <MapLibreSurface {...props} /> : <LiveMap fix={props.fix} now={props.now} />;
+  return Platform.OS === 'android' ? <MapLibreSurface {...props} /> : <LiveMap fix={props.fix} now={props.now} hazards={props.hazards} />;
 }
 
-function LiveMap({ fix, now = Date.now }: { fix: Fix | null; now?: () => number }) {
+function LiveMap({ fix, now = Date.now, hazards = [] }: { fix: Fix | null; now?: () => number; hazards?: NearbyHazardReport[] }) {
   const ref = useRef<MapView>(null);
   useEffect(() => {
     if (fix) ref.current?.animateToRegion(regionFor(fix), 400);
@@ -56,6 +57,16 @@ function LiveMap({ fix, now = Date.now }: { fix: Fix | null; now?: () => number 
         rotateEnabled={false}
         pitchEnabled={false}
       >
+        {/* Community reports: amber pins, titled with the type, and a callout that says how old, how confirmed, and that it is unverified. Same wording as the Android card and the Community list. */}
+        {hazards.map((h) => (
+          <Marker
+            key={h.id}
+            coordinate={h.coordinates}
+            pinColor={h.confidence === 'unconfirmed' ? '#F59E0B' : '#B45309'}
+            title={HAZARD_TYPE_LABELS[h.type] ?? 'Reported condition'}
+            description={`${describeAge(h.reportedAt)}. ${CONFIDENCE_LINE(h)}. A community report, not checked by Lumo.`}
+          />
+        ))}
         {fix && (
           <>
             <Circle

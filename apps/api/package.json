@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "ops:report": "ts-node --transpile-only -P tsconfig.scripts.json scripts/ops-report.ts",
+    "places:import": "ts-node --transpile-only -P tsconfig.scripts.json scripts/places-import.ts",
     "hazards:review": "ts-node --transpile-only -P tsconfig.scripts.json scripts/hazard-review.ts",
     "evidence:purge": "ts-node --transpile-only -P tsconfig.scripts.json scripts/evidence-purge.ts",
     "flag:set": "ts-node --transpile-only -P tsconfig.scripts.json scripts/flag.ts",
