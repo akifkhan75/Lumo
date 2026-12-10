@@ -112,4 +112,21 @@ describe('community report pins (Android)', () => {
     expect(byId(t, 'maplibre-source')).toHaveLength(0);
     act(() => t.unmount());
   });
+
+  it('tapping a pin opens its card: type, age, confidence in words, and "not checked by Lumo"; Close dismisses it', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const r = { id: 'a', type: 'POOR_LIGHTING', source: 'COMMUNITY', confidence: 'unconfirmed', confirmationCount: 0, reportedAt: new Date(Date.now() - 2 * 3600_000).toISOString(), coordinates: { latitude: 33.68, longitude: 73.04 } } as never;
+    const t = render(<MapSurface fix={null} hazards={[r]} />);
+    const src = t.root.findAll((n) => n.props.id === 'lumo-hazards' && typeof n.props.onPress === 'function')[0];
+    act(() => { src.props.onPress({ nativeEvent: { features: [{ properties: { id: 'a' } }] } }); });
+    expect(text(t)).toContain('reported 2 hours ago');
+    expect(text(t)).toContain("One person's observation, not confirmed");
+    expect(text(t)).toContain('not checked by Lumo');
+    const close = t.root.findAll((n) => n.props.accessibilityLabel === 'Close this report' && typeof n.props.onPress === 'function')[0];
+    act(() => { close.props.onPress(); });
+    expect(text(t)).not.toContain('not checked by Lumo');
+    act(() => { src.props.onPress({ nativeEvent: { features: [] } }); });
+    expect(text(t)).not.toContain('not checked by Lumo'); // a tap that hits no feature opens nothing
+    act(() => t.unmount());
+  });
 });

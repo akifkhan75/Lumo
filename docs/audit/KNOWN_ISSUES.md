@@ -1422,9 +1422,9 @@ Confirmations count **accounts**, accounts are free and unverified, and a confir
 
 **Update (4.2):** the nearby query now exists (radius, paging, labels), so the "anywhere" gap is closed for the Hub; the old `GET /hazard-reports` still returns the newest anywhere. Confirmations are still not independent, so the `confirmed` label means three accounts, not three people standing there.
 
-### 🟠 KI-158: hidden reports have no review, and flags can be brigaded
+### 🟠 KI-158: hidden reports now have a reviewer script, but no reviewers, and flags can still be brigaded (updated 2026-12-10)
 
-Three different people hide a hazard report and **nobody reviews it** (`specs/HAZARD_MODERATION.md`): there is no moderation tool, no reviewer and no restore path, so a wrongly hidden report is lost to the map. Three three-day-old accounts can hide a true report silently, nothing detects a coordinated flag campaign, and the same three accounts near a place can still make a false report `confirmed` (KI-157). The thresholds (3 days, 3 an hour, 50 m, 200 m, three flags) are guesses. The three owner decisions behind 4.1 (remove the people-behaviour types, no free text, auto-hide with no reviewer) were taken on my recommendation and are awaiting confirmation.
+Three different people still hide a hazard report automatically. What is new: `pnpm --filter api hazards:review --queue` lists hidden, unreviewed reports (type, position rounded to ~110 m, age, flags by reason, confirmations, and a crude brigading hint), and `--restore` / `--remove <id> --reviewer "Name"` decide them, each written to the AuditLog with who decided. A restored report is not hidden again by flags alone. It is a script, not an endpoint, because Lumo has no admin sign-in. **Still true:** there is no reviewer, no one is assigned to run the queue, and nothing alerts anyone that reports are waiting, so a wrongly hidden report is still lost until someone runs it. The brigading hint only compares account creation times and flag times; a campaign with spread-out accounts will not show, and the same three accounts near a place can still make a false report `confirmed` (KI-157). Restoring means a flagged-three-times report can never be hidden by flags again, so a bad restore needs a second human removing it by script. The thresholds are guesses. The three owner decisions behind 4.1 (remove the people-behaviour types, no free text, auto-hide with no reviewer) are still awaiting your confirmation.
 
 ### 🟠 KI-159: reports can now be made from the app, and the reporter is still stored beside the exact position
 
@@ -1436,7 +1436,7 @@ Since the original scaffold the icon on the red SOS button was `color="green"`: 
 
 ## KI-163 — Hazard pins are Android-only and unverified on a device
 
-Nearby community reports are pinned on the Android (MapLibre) map: a ring for a single reporter, a filled dot once confirmed, captioned "unverified". The iOS (Apple Maps) map does not pin them yet; they are listed in the Community Hub. Pins have been tested in Jest only, not yet seen on a phone, and a pin does not open the report's details (the list does). Pins are fetched once per ~1 km cell; the map and SOS never depend on that fetch.
+Nearby community reports are pinned on the Android (MapLibre) map: a ring for a single reporter, a filled dot once confirmed, captioned "unverified". The iOS (Apple Maps) map does not pin them yet; they are listed in the Community Hub. Pins have been tested in Jest only, not yet seen on a phone, and tapping a pin opens a small card (type, age, confidence wording; written by the same helper as the list, but not seen on a device). Pins are fetched once per ~1 km cell; the map and SOS never depend on that fetch.
 
 ### 🟡 KI-164: evidence server is built but nothing uses it yet (2026-12-10)
 

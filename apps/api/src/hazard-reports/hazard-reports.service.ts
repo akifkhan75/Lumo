@@ -187,7 +187,7 @@ export class HazardReportsService {
    * Hiding is deliberately cheap and restoring is not: a flag is a safety valve, and the cost of a wrongly hidden report is lower than the cost of a harmful one staying up.
    */
   async flag(reportId: string, userId: string, reason: HazardFlagReason, now: Date = new Date()) {
-    const report = await this.prisma.hazardReport.findUnique({ where: { id: reportId }, select: { id: true, userId: true, moderation: true } });
+    const report = await this.prisma.hazardReport.findUnique({ where: { id: reportId }, select: { id: true, userId: true, moderation: true, reviewDecision: true } });
     if (!report) throw new NotFoundException('Hazard report not found');
     if (report.userId === userId) throw new ConflictException('You cannot flag your own report');
     await this.assertEligible(userId, now);
@@ -202,7 +202,8 @@ export class HazardReportsService {
       }
       const flags = await tx.hazardFlag.count({ where: { reportId } });
       // The flagger is not told whether it was hidden: that would let someone probe how many flags a report has.
-      if (flags >= HAZARD_HIDE_AT_FLAGS && report.moderation === 'VISIBLE') await tx.hazardReport.update({ where: { id: reportId }, data: { moderation: 'HIDDEN' } });
+      // A report a person has already reviewed and restored is not hidden again by flags alone: a human decision outweighs three flags (they stay recorded, and show in the review queue).
+      if (flags >= HAZARD_HIDE_AT_FLAGS && report.moderation === 'VISIBLE' && report.reviewDecision !== 'restored') await tx.hazardReport.update({ where: { id: reportId }, data: { moderation: 'HIDDEN' } });
       return { flagged: true };
     });
   }
