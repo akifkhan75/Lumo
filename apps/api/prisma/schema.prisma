@@ -49,6 +49,7 @@ model User {
   sessions           SafetySession[]
   incidents          EmergencyIncident[]
   evidenceItems      EvidenceItem[]
+  subscription       Subscription?
   devices            Device[]
   escalationPolicies EscalationPolicy[]
 
@@ -823,4 +824,20 @@ model EvidenceAccess {
   at      DateTime      @default(now())
 
   @@index([itemId, at])
+}
+
+// PLAT-10, docs/product/MONETIZATION.md. What a person holds. There is no billing provider yet, so a row appears only when an operator grants a plan with `pnpm --filter api plan:grant` (audited). `plan` and `status` are plain
+// text validated in code. The EFFECTIVE plan is computed (src/entitlements/plans.ts): a missing, lapsed or cancelled row is Free, and Free always keeps manual SOS and every trigger.
+model Subscription {
+  id               String    @id @default(uuid())
+  userId           String    @unique
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan             String
+  status           String    @default("active")
+  provider         String    @default("manual")
+  // The provider's own reference (a Stripe subscription id, say). Null for a manual grant.
+  providerRef      String?
+  currentPeriodEnd DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 }

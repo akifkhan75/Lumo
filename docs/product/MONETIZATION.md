@@ -75,3 +75,16 @@ which is why the spend cap (PLAT-5) is an economic requirement, not only abuse c
 
 Stronger than paid acquisition, and it is exactly what the install-free link (RES-11)
 exists to enable.
+
+## What is built (Phase 5, 2026-12-10)
+
+**The rules, as code and tests; no way to pay.** `apps/api/src/entitlements`: the four plans and what each includes, the effective-plan rule, the contact-growth rule, a billing-provider interface with one implementation (`NoBillingProvider`: sells nothing), and a read-only `GET /api/v1/entitlements`.
+
+- **Help is not a feature key.** The SOS, every trigger, the emergency screen, journeys, the hazard map, practice mode and the first 3 contacts are not in the list of things a plan can include, so no plan can omit them; a test pins it. A second test pins that no feature key or label is about tracking a person.
+- **Free is the floor.** A missing, cancelled, unknown or lapsed subscription is Free. A billing problem can only remove convenience.
+- **A plan limits growth, never what someone already has.** With enforcement on, a Free account may save up to 3 contacts; someone with more keeps all of them and is only refused for adding another. Nobody's contact is ever switched off because of a bill.
+- **Enforcement is off** (`ENTITLEMENTS_ENFORCE=true` turns it on). Until then the limits are shown and nothing is refused.
+- **The only gate wired is the contact list.** The other paid features (history, route deviation, evidence retention, export, proximity awareness, Support Navigator, circles, org admin) are named in the plan table, but **no code checks them yet**: the features either do not exist for a paying person to receive or are already free to everyone.
+- **A plan reaches a person only by hand:** `pnpm --filter api plan:grant <email> <plan> [--days N] --reason "..."` (audited). There is no purchase, no webhook, no price in the code.
+- **The spend cap (PLAT-5) is unchanged:** it already limits notifications per person, per channel and per day from the region profile, and applies to every plan. Plan-specific caps are not built; the dispatch path was deliberately not touched.
+- **Not built:** a billing provider, prices, receipts, a paywall or plan screen in the app, family circles, organisation features, per-tenant caps, and any cost model (the unit-economics figure above is still unmodelled).

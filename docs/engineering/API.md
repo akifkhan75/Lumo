@@ -448,3 +448,7 @@ All signed-in routes. Storage is an S3-compatible bucket (`EVIDENCE_S3_*`) and a
 `POST /api/v1/evidence` also takes an optional `country` (ISO, from the device's current location); it fixes the keeping window from the market profile (`privacy.retention.videoDays`, else 90 days as a placeholder, KI-137).
 
 Retention (PRO-5) is not an endpoint: `pnpm --filter api evidence:purge [--dry-run]` deletes evidence past its window unless flagged, objects first then rows. It does nothing unless `EVIDENCE_RETENTION_ENABLED=true`.
+
+## Entitlements (PLAT-10)
+
+`GET /api/v1/entitlements` (signed in) — `{ plan, planLabel, enforced, limits: { trustedContacts }, features, notIncluded, billing: { provider, canPurchase }, alwaysFree }`. Read-only: nothing buys or changes a plan. With `ENTITLEMENTS_ENFORCE=true`, `PUT /api/v1/settings` answers `403 { code: 'PLAN_LIMIT' }` when a Free account would grow its trusted contacts past 3 (a list already larger is kept and only refused for growing). Plans are granted by hand: `pnpm --filter api plan:grant <email> <free|plus|family|business> [--days N] --reason "..."`. See [`../product/MONETIZATION.md`](../product/MONETIZATION.md).
