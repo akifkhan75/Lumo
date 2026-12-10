@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { MIN_N, evaluate, report } from "./eval-motion.mjs";
 
 const require = createRequire(import.meta.url);
@@ -81,5 +83,60 @@ test("with no positives or no negatives the rate is n/a, not 0% or 100%", () => 
       detectMotion,
     ),
   );
-  assert.match(text, /detection of events it should catch: 0\/0 = n\/a/);
+  assert.match(text, /caught: 0\/0 = n\/a/);
+});
+
+test("the report puts misses and false alarms first, with an interval, and shows scenario x device cells", () => {
+  const e = evaluate(
+    [
+      { label: "phone_drop", expect: "fall", device: "a", samples: drop },
+      { label: "phone_drop", expect: "fall", device: "b", samples: walk }, // a miss
+      { label: "walking", expect: "none", device: "a", samples: walk },
+    ],
+    detectMotion,
+  );
+  const text = report(e, { split: "test" });
+  const lines = text.split("\n");
+  assert.match(lines[0], /^SET: test \(held out/);
+  assert.ok(
+    lines.findIndex((l) => l.startsWith("MISSED")) <
+      lines.findIndex((l) => l.startsWith("caught")),
+    "misses come before catches",
+  );
+  assert.match(text, /MISSED events it should have caught: 1 of 2 .*95% CI/);
+  assert.match(text, /phone_drop @ a/);
+  assert.match(text, /phone_drop @ b/);
+  assert.equal(e.misses, 1);
+});
+test("a tuning set or the whole set is labelled as NOT evidence", () => {
+  const e = evaluate(
+    [{ label: "w", expect: "none", device: "a", samples: walk }],
+    detectMotion,
+  );
+  assert.match(report(e, { split: "tune" }), /NOT evidence/);
+  assert.match(report(e, { split: "all" }), /NOT evidence/);
+});
+
+test("the CLI refuses a folder with an unusable trace instead of counting it", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { spawnSync } = await import("node:child_process");
+  const dir = mkdtempSync(join(tmpdir(), "evalcli-"));
+  writeFileSync(
+    join(dir, "bad.json"),
+    JSON.stringify({ label: "x", expect: "crash", device: "d", samples: [] }),
+  );
+  const r = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL("./eval-motion.mjs", import.meta.url)),
+      dir,
+      "--split",
+      "all",
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /not usable traces.*eval-data-check/);
+  assert.equal(r.stdout, "");
 });

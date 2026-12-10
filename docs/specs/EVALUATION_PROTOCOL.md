@@ -37,9 +37,17 @@ Voice is biometric-adjacent personal data in several regions. **Do not record an
 
 Raw traces are kept for **the length of the evaluation (until the thresholds are fixed and written up), then deleted**. The write-up keeps only counts and rates with their n. A volunteer's files are deleted on request, by file name, at any time. Not a legal opinion: counsel reviews this before anyone outside the owner takes part.
 
-## What the harness prints
+## Running it
 
-`node scripts/eval-motion.mjs eval-data/motion` runs the real detector over every trace and prints detection of what it should catch, false alarms on what it should ignore, per label and per device, abstentions, and **NO CLAIM** under 30. Tested in `scripts/eval-motion.test.mjs`.
+Three commands, in this order, on the laptop that holds the traces (`eval-data/motion/`, gitignored). Each trace carries `label`, `expect`, `device`, `samples`, and, for the split, a `session` (one person, one sitting). The phone recorder does not write one, so its files are grouped as **one device on one day**; a trace with neither falls back to its file name, which can leak, and the checker warns.
+
+1. **Check the data first:** `pnpm eval:check eval-data/motion`. Lists every unusable file and why (not valid JSON, no label or device, `expect` not `fall`/`impact`/`none`, time not increasing, delivered rate under 20 Hz, under 3 s long), traces whose samples repeat another file, the rate each device really delivered, and a **scenario x device table of how many are still to record** against 30 (`--target` changes it). Exits 1 if anything is unusable. The evaluator refuses to run on a folder with an unusable trace, so a bad file is never silently counted as a miss or a catch.
+2. **Tune on the tuning set:** `pnpm eval:motion eval-data/motion --split tune`. Roughly 70% of sessions, chosen by a hash of the session (stable on any machine). Its output says **NOT evidence**.
+3. **Judge on the held-out set, once the thresholds are fixed:** `pnpm eval:motion eval-data/motion` (the default is `--split test`). Prints **MISSED and FALSE ALARM counts first**, each with a 95% Wilson interval (honest at small n and at 0 of n), then what was caught, then by label, by device, and by **scenario and device** together. Any group under 30 prints **NO CLAIM**. `--split all` is for a quick look and says it is not evidence; `--json` prints the same numbers for a write-up.
+
+If you change a threshold after looking at the test set, the test set is spent: record new sessions.
+
+**What these tools cannot do:** they cannot tell you the labels are right (the label sheet is written before recording), they cannot find a device bias you did not record on, a 95% interval assumes the traces are independent and a tester's own hand is not a population, and nothing here measures **battery** (the Phase 3 exit asks for under 3%/hr) or **voice** (stage 2). Those are not built.
 
 ## Exit criteria (proposals, owner to confirm; not claims)
 

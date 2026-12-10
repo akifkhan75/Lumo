@@ -50,6 +50,10 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # The evaluation tooling (docs/specs/EVALUATION_PROTOCOL.md) runs the real built detector, so it comes after Build.
+      - name: Evaluation tooling tests
+        run: pnpm test:scripts
+
   # The honesty check is a separate job so its failure is unambiguous in the
   # PR checks list. It is not a style rule (PLAT-9).
   no-fake-success:
