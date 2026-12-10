@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
 import { isStale, type Fix } from '../services/locationFormat';
-import type { NearbyHazardReport } from '@lumo/types';
+import { HAZARD_TYPE_LABELS, type NearbyHazardReport } from '@lumo/types';
+import { CONFIDENCE_LINE, describeAge } from '../services/hazardCopy';
 import { hazardFeatures, MAP_ATTRIBUTION, MAP_STYLE_URL, WORLD_CENTER, WORLD_ZOOM, circlePolygon, lngLat, pointFeature, zoomForAccuracy } from '../services/mapGeometry';
 
 /**
@@ -15,6 +16,8 @@ import { hazardFeatures, MAP_ATTRIBUTION, MAP_STYLE_URL, WORLD_CENTER, WORLD_ZOO
 export default function MapLibreSurface({ fix, now = Date.now, hazards = [] }: { fix: Fix | null; now?: () => number; hazards?: NearbyHazardReport[] }) {
   const camera = useRef<CameraRef>(null);
   const [failed, setFailed] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = hazards.find((h) => h.id === openId) ?? null;
   const stale = fix ? isStale(fix, now()) : false;
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export default function MapLibreSurface({ fix, now = Date.now, hazards = [] }: {
           initialViewState={fix ? { center: lngLat(fix), zoom: zoomForAccuracy(fix.accuracyM, fix.latitude) } : { center: WORLD_CENTER, zoom: WORLD_ZOOM }}
         />
         {hazards.length > 0 && (
-          <GeoJSONSource id="lumo-hazards" data={hazardFeatures(hazards)}>
+          <GeoJSONSource id="lumo-hazards" data={hazardFeatures(hazards)} onPress={(e) => { const id = e.nativeEvent.features?.[0]?.properties?.id; if (typeof id === 'string') setOpenId(id); }}>
             <Layer id="lumo-hazards-ring" type="circle" paint={{ 'circle-radius': 8, 'circle-color': ['case', ['==', ['get', 'solid'], 1], '#B45309', '#FFFFFF'], 'circle-stroke-color': '#B45309', 'circle-stroke-width': 2.5 }} />
           </GeoJSONSource>
         )}
@@ -62,6 +65,16 @@ export default function MapLibreSurface({ fix, now = Date.now, hazards = [] }: {
       {hazards.length > 0 && (
         <View style={styles.hazardKey} pointerEvents="none">
           <Text style={styles.hazardKeyText}>{`${hazards.length} community report${hazards.length === 1 ? '' : 's'} nearby, unverified. Ring: one person. Filled: confirmed.`}</Text>
+        </View>
+      )}
+      {open && (
+        <View style={styles.hazardCard} accessibilityLiveRegion="polite">
+          <Text style={styles.hazardCardTitle}>{HAZARD_TYPE_LABELS[open.type] ?? 'Reported condition'}</Text>
+          <Text style={styles.hazardCardText}>{`${describeAge(open.reportedAt)}. ${CONFIDENCE_LINE(open)}.`}</Text>
+          <Text style={styles.hazardCardText}>A community report, not checked by Lumo. It may be out of date.</Text>
+          <TouchableOpacity onPress={() => setOpenId(null)} accessibilityRole="button" accessibilityLabel="Close this report" style={styles.hazardCardClose}>
+            <Text style={styles.hazardCardCloseText}>Close</Text>
+          </TouchableOpacity>
         </View>
       )}
       {failed && (
@@ -91,6 +104,11 @@ const styles = StyleSheet.create({
   noteText: { color: '#0A2030', fontSize: 14 },
   hazardKey: { position: 'absolute', bottom: 150, start: 8, end: 104, backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 4 },
   hazardKeyText: { color: '#2B3E4E', fontSize: 12 },
+  hazardCard: { position: 'absolute', top: 330, start: 12, end: 12, backgroundColor: '#FFFFFF', borderRadius: 10, padding: 12, gap: 4 },
+  hazardCardTitle: { color: '#041623', fontSize: 16, fontWeight: '700' },
+  hazardCardText: { color: '#2B3E4E', fontSize: 14 },
+  hazardCardClose: { alignSelf: 'flex-start', minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
+  hazardCardCloseText: { color: '#1F7A64', fontSize: 16, fontWeight: '700' },
   attributionBox: { position: 'absolute', bottom: 112, start: 8, end: 104, backgroundColor: 'rgba(255,255,255,0.88)', paddingHorizontal: 4, paddingVertical: 2, borderRadius: 3, alignSelf: 'flex-start' },
   attributionText: { color: '#2B3E4E', fontSize: 11 },
 });

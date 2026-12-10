@@ -9,6 +9,9 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "test:scripts": "node --test scripts/*.test.mjs",
+    "eval:check": "node scripts/eval-data-check.mjs",
+    "eval:motion": "node scripts/eval-motion.mjs",
     "check:honesty": "node scripts/check-no-fake-success.mjs"
   },
   "devDependencies": {

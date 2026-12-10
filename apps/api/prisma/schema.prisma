@@ -157,7 +157,10 @@ model HazardReport {
 
   reportedAt DateTime @default(now())
 
-  moderation HazardModeration @default(VISIBLE)
+  moderation     HazardModeration @default(VISIBLE)
+  // A person looked at it after it was flagged (scripts/hazard-review.ts). 'restored' stops flags re-hiding it on their own: a human decision outweighs three flags. Removal deletes the row and keeps an AuditLog entry.
+  reviewedAt     DateTime?
+  reviewDecision String?
 
   // Decay is mandatory, not a cleanup job. A condition reported months ago is
   // not evidence about today, and findMany filters on this column.
