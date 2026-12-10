@@ -90,6 +90,12 @@ describe('the UI uses the brand, and the emergency stays red', () => {
     const callButton = sos.match(/background-color: #dc2626/gi) ?? [];
     expect(callButton.length).toBeGreaterThan(0);
   });
+  it('the SOS icon on the red button is white: green on red is poor contrast and unreadable to red-green colour blindness', () => {
+    const app = read(join(root, 'App.tsx'));
+    expect(app).toContain('<IconSOS size={32} color="white" />');
+    expect(app).not.toMatch(/<IconSOS[^>]*color="green"/);
+    expect(contrast('#FFFFFF', emergency.red)).toBeGreaterThanOrEqual(4.5);
+  });
   it('the tagline is the sheet\'s words', () => {
     expect(TAGLINE).toBe('Your light in the dark');
   });

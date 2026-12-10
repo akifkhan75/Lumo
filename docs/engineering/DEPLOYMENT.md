@@ -259,3 +259,10 @@ from inside the server's container, because an account under 3 days old cannot r
 It will not run without `--api`, and it stops if the email is taken. It needs the Railway CLI logged in to the project (the aging step uses `railway ssh`, which can drop its connection: the step is retried and the script says if it could not confirm).
 
 A demo account on a production database is real data in it. Delete it when it is no longer needed (its row cascades to its settings, contacts and reports).
+
+## Maps
+
+**No API key and no account are needed.** Android draws MapLibre on [OpenFreeMap](https://openfreemap.org) tiles (`apps/mobile/components/MapLibreSurface.tsx`, style `tiles.openfreemap.org/styles/positron`); iOS draws Apple Maps. A development or EAS build is
+required (MapLibre is native code and is not in Expo Go). There is deliberately **no Google Maps key** in this project: the Google map crashed the Android app without one (KI-60) and is never created on Android.
+
+What to know: the tile requests go to OpenFreeMap, a donation-funded public service, and reveal roughly where the person is looking (KI-61); the on-map attribution is required and must not be removed; and an Android phone with no connection to OpenFreeMap shows "The map could not be loaded" instead of tiles, while the rest of the app works.

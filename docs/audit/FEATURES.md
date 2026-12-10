@@ -177,12 +177,11 @@ backend, no volunteer directory, no second user.
 
 ### The map
 
-`react-native-maps` (Apple Maps on iOS, Google Maps on Android). It draws one thing:
+`react-native-maps` on iOS (Apple Maps) and MapLibre on Android (OpenFreeMap tiles; no API key, no account; the Google map is never created on Android, KI-60). It draws one thing:
 the device's own fix, as a marker with its accuracy circle (grey when the fix is stale),
 and only when a usable fix exists. With none it shows a world view and says the position
-isn't known. No hazard pins, no journeys. A map is not screen-reader operable; the text
-line from _Device location_ is the equivalent. The Android map needs a Google Maps key
-(KI-60). Not yet run on a device.
+isn't known. If the Android map's tiles cannot be loaded it says so in words. No hazard pins, no journeys. A map is not screen-reader operable; the text
+line from _Device location_ is the equivalent. The tile attribution is always on the map, and tile requests reveal the viewed area to the provider (KI-61). Verified on an Android emulator; not yet seen on a phone.
 
 ### Trusted contacts and consent
 

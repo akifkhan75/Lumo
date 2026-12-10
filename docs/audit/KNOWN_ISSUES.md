@@ -743,19 +743,18 @@ plugin.
 
 ## Found while building milestone 1.5 — 2026-11-13
 
-### 🟠 KI-60 — The Android map has no tiles without a Google Maps key
+### 🟢 KI-60 — The Google map crashed the Android app without an API key (resolved 2026-12-10 by replacing it)
 
-`react-native-maps` uses Google Maps on Android, which needs an API key. It is not in the repo (it
-must not be): `app.config.js` injects it from `GOOGLE_MAPS_API_KEY` at build time. Until the owner
-creates a key (restricted to the app's package and signing certificate) and sets it as a build
-secret, the Android map renders blank; the position text above it still works. iOS uses Apple Maps
-and needs nothing. The map views themselves are verified in Jest against a mock only.
+`react-native-maps` uses Google Maps on Android, and creating that map without an API key throws `IllegalStateException: API key not found` in native code, which kills the whole app (uncatchable from JavaScript); with the session saved it then crashed on **every** launch.
+Found on a real phone on 2026-12-09 (this entry had wrongly said the map "renders blank"). **Resolved:** the Android map is now MapLibre drawing OpenFreeMap tiles (`components/MapLibreSurface.tsx`), which needs no key and no account. `MapSurface` never creates the Google map on Android (tested), and
+iOS keeps Apple Maps, which needs nothing. If the tiles cannot be loaded the map says so in words and the app is unaffected. The earlier interim guard (a "Map not available" panel when no key was configured) was removed because Android no longer touches Google's map. Lesson kept: a release
+build must be exercised past sign-in on a device or emulator before it is handed over.
 
 ### 🟡 KI-61 — The map shows a third-party view of where the user is
 
-The map SDK's tile requests reveal the viewed area to Apple or Google. Lumo sends them no
-coordinates itself, and `showsUserLocation` is off so the OS's blue dot is not a second claim, but
-the store privacy declarations (Data Safety / privacy manifest) must mention map tiles before release.
+The map's tile requests reveal the viewed area to the tile provider: **on Android that is OpenFreeMap (`tiles.openfreemap.org`), a donation-funded public service**; on iOS it is Apple. Lumo sends them no coordinates itself, only requests for map tiles of the area on screen, which is usually where the person is.
+`showsUserLocation` is off so the OS's blue dot is not a second claim. The store privacy declarations (Data Safety / privacy manifest) must mention map tiles before release, and the privacy notice should name the Android provider. **Two more things before launch:** read OpenFreeMap's licence and terms directly (the commercial-use
+terms in this spike came from secondary sources), and decide whether to **self-host the tiles** (no third party sees the viewed area, but it costs storage and upkeep) or keep a donation-funded service as a dependency of a safety app. The attribution ("© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap") is on the map and must stay.
 
 ## Found while building milestone 1.6 — 2026-11-17
 
@@ -1430,3 +1429,7 @@ Three different people hide a hazard report and **nobody reviews it** (`specs/HA
 ### 🟠 KI-159: reports can now be made from the app, and the reporter is still stored beside the exact position
 
 The "Report a condition" form (`specs/HAZARD_REPORT_FORM.md`) is live in the app. The server still stores the reporter's account id next to exact coordinates and an expiry, and keeps expired reports, so the data can say where an account has been (KI-157): the screen says "Lumo keeps your account with the report so it can limit abuse; other people never see who reported it", which is true. Separating the reporter from the position or blurring it is not built. The position gate (2 minutes old, 100 m) is for honesty, not security, and a phone indoors may rarely reach it. Not checked on a device, with a screen reader, at 200% text or in RTL.
+
+### 🟡 KI-162: the dashboard SOS icon was green on a red button (fixed 2026-12-09)
+
+Since the original scaffold the icon on the red SOS button was `color="green"`: poor contrast and unreadable to red-green colour blindness, on the most important control in the app. It is white now (white on the SOS red is 4.8:1), with a test. Found by looking at a real screenshot of the dashboard; no test had looked at the icon's colour.

@@ -111,3 +111,17 @@ jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }))
 jest.mock('expo-audio', () => ({ setAudioModeAsync: jest.fn(async () => undefined), useAudioPlayer: jest.fn(() => ({ play: jest.fn(), pause: jest.fn(), seekTo: jest.fn(), loop: false, volume: 1 })), useAudioPlayerStatus: jest.fn(() => ({ playing: false })) }));
 jest.mock('expo-battery', () => ({ useBatteryLevel: jest.fn(() => -1), useBatteryState: jest.fn(() => 0) }));
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn(async () => undefined) }));
+
+// @maplibre/maplibre-react-native is a native view (the Android map). Render its pieces as plain host components that keep their props so tests can see what was drawn.
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const Map = (props) => React.createElement(View, { testID: 'maplibre-map', ...props }, props.children);
+  const Camera = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ easeTo: jest.fn(), jumpTo: jest.fn(), flyTo: jest.fn(), zoomTo: jest.fn(), fitBounds: jest.fn(), setStop: jest.fn() }));
+    return React.createElement(View, { testID: 'maplibre-camera', ...props });
+  });
+  const GeoJSONSource = (props) => React.createElement(View, { testID: 'maplibre-source', ...props }, props.children);
+  const Layer = (props) => React.createElement(View, { testID: 'maplibre-layer', ...props });
+  return { __esModule: true, Map, Camera, GeoJSONSource, Layer };
+});

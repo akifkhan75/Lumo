@@ -1,0 +1,97 @@
+import React from 'react';
+import { Platform } from 'react-native';
+import renderer, { act } from 'react-test-renderer';
+import MapSurface from '../components/MapSurface';
+import { MAP_ATTRIBUTION, MAP_STYLE_URL } from '../services/mapGeometry';
+
+const fix = { latitude: 33.6844, longitude: 73.0479, accuracyM: 15, capturedAt: Date.now() - 1000 };
+const render = (el: React.ReactElement) => { let t!: renderer.ReactTestRenderer; act(() => { t = renderer.create(el); }); return t; };
+const byId = (t: renderer.ReactTestRenderer, id: string) => t.root.findAll((n) => n.props.testID === id);
+const text = (t: renderer.ReactTestRenderer) => JSON.stringify(t.toJSON());
+afterEach(() => jest.restoreAllMocks());
+
+describe('the dashboard map, by platform', () => {
+  it('ANDROID draws MapLibre and NEVER creates the Google map (which kills the app without an API key)', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const t = render(<MapSurface fix={fix} />);
+    expect(byId(t, 'maplibre-map').length).toBeGreaterThan(0);
+    expect(byId(t, 'map')).toHaveLength(0); // react-native-maps' MapView
+    act(() => t.unmount());
+  });
+  it('iOS keeps Apple Maps and does not load MapLibre', () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const t = render(<MapSurface fix={fix} />);
+    expect(byId(t, 'map').length).toBeGreaterThan(0);
+    expect(byId(t, 'maplibre-map')).toHaveLength(0);
+    act(() => t.unmount());
+  });
+});
+
+describe('the Android map', () => {
+  beforeEach(() => jest.replaceProperty(Platform, 'OS', 'android'));
+  const map = (t: renderer.ReactTestRenderer) => byId(t, 'maplibre-map')[0];
+
+  it('uses OpenFreeMap\'s style, which needs no key', () => {
+    const t = render(<MapSurface fix={fix} />);
+    expect(map(t).props.mapStyle).toBe(MAP_STYLE_URL);
+    expect(MAP_STYLE_URL).not.toMatch(/key=|apikey|token/i);
+    act(() => t.unmount());
+  });
+  it('draws only the device\'s own position and its accuracy circle, and nothing for a made-up place', () => {
+    const t = render(<MapSurface fix={fix} />);
+    const sources = byId(t, 'maplibre-source').filter((n) => n.props.data);
+    const ids = [...new Set(sources.map((n) => n.props.id))];
+    expect(ids.sort()).toEqual(['lumo-accuracy', 'lumo-position']);
+    const point = sources.find((n) => n.props.id === 'lumo-position')!.props.data;
+    expect(point.geometry.coordinates).toEqual([fix.longitude, fix.latitude]); // longitude first
+    const poly = sources.find((n) => n.props.id === 'lumo-accuracy')!.props.data;
+    expect(poly.geometry.type).toBe('Polygon');
+    act(() => t.unmount());
+  });
+  it('with no position it draws nothing of its own, shows the world, and says it is not centred on you', () => {
+    const t = render(<MapSurface fix={null} />);
+    expect(byId(t, 'maplibre-source')).toHaveLength(0);
+    expect(byId(t, 'maplibre-camera')[0].props.initialViewState).toMatchObject({ center: [0, 20], zoom: 1 });
+    expect(text(t)).toContain("Your position isn't known");
+    act(() => t.unmount());
+  });
+  it('starts centred on a real position at a zoom that suits its accuracy', () => {
+    const t = render(<MapSurface fix={fix} />);
+    const view = byId(t, 'maplibre-camera')[0].props.initialViewState;
+    expect(view.center).toEqual([fix.longitude, fix.latitude]);
+    expect(view.zoom).toBeGreaterThan(14);
+    act(() => t.unmount());
+  });
+  it('a stale position is drawn in grey, a current one in the brand teal', () => {
+    const current = render(<MapSurface fix={fix} />);
+    expect(JSON.stringify(byId(current, 'maplibre-layer').map((n) => n.props.paint))).toContain('#1F7A64');
+    act(() => current.unmount());
+    const old = render(<MapSurface fix={{ ...fix, capturedAt: Date.now() - 60 * 60 * 1000 }} />);
+    const paint = JSON.stringify(byId(old, 'maplibre-layer').map((n) => n.props.paint));
+    expect(paint).toContain('#5A6D7D');
+    expect(paint).not.toContain('#1F7A64');
+    act(() => old.unmount());
+  });
+  it('ALWAYS shows the tile attribution on the map', () => {
+    for (const f of [fix, null]) {
+      const t = render(<MapSurface fix={f} />);
+      expect(text(t)).toContain(MAP_ATTRIBUTION);
+      act(() => t.unmount());
+    }
+  });
+  it('if the map cannot load it says so in words, and not with a blank rectangle', () => {
+    const t = render(<MapSurface fix={fix} />);
+    expect(text(t)).not.toContain('could not be loaded');
+    act(() => { map(t).props.onDidFailLoadingMap(); });
+    expect(text(t)).toContain('The map could not be loaded');
+    expect(text(t)).toContain('Your position, if known, is written at the top of the screen');
+    act(() => { map(t).props.onDidFinishLoadingMap(); });
+    expect(text(t)).not.toContain('could not be loaded'); // it recovers when it loads
+    act(() => t.unmount());
+  });
+  it('is one labelled element for a screen reader, with the position available as text elsewhere', () => {
+    const t = render(<MapSurface fix={fix} />);
+    expect(t.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && /Your position, if known, is also written as text/.test(n.props.accessibilityLabel)).length).toBeGreaterThan(0);
+    act(() => t.unmount());
+  });
+});

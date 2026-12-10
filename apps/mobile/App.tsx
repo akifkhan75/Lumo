@@ -337,7 +337,7 @@ const DashboardScreen = () => {
                     accessibilityRole="button"
                     accessibilityLabel="Emergency. Opens the emergency screen and phone dialler"
                 >
-                    <IconSOS size={32} color="green" />
+                    <IconSOS size={32} color="white" />
                     <SOSText>SOS</SOSText>
                 </SOSButton>
             </SOSButtonContainer>

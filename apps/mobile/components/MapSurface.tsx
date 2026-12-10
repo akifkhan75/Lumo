@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { isStale, type Fix } from '../services/locationFormat';
+import MapLibreSurface from './MapLibreSurface';
 
 /**
  * The dashboard map. It draws ONE thing: the device's own position, and only when there
@@ -22,7 +23,15 @@ const regionFor = (fix: Fix) => {
   return { latitude: fix.latitude, longitude: fix.longitude, latitudeDelta: delta, longitudeDelta: delta };
 };
 
-export default function MapSurface({ fix, now = Date.now }: { fix: Fix | null; now?: () => number }) {
+/**
+ * Android draws MapLibre on OpenFreeMap tiles (no API key, no account); iOS draws Apple Maps through react-native-maps (also no key). The Google map is NEVER created on Android: without an API key it is a
+ * hard native crash that no JavaScript can catch (KI-60, found on a real phone), so Android does not use react-native-maps at all.
+ */
+export default function MapSurface(props: { fix: Fix | null; now?: () => number }) {
+  return Platform.OS === 'android' ? <MapLibreSurface {...props} /> : <LiveMap {...props} />;
+}
+
+function LiveMap({ fix, now = Date.now }: { fix: Fix | null; now?: () => number }) {
   const ref = useRef<MapView>(null);
   useEffect(() => {
     if (fix) ref.current?.animateToRegion(regionFor(fix), 400);
@@ -51,13 +60,13 @@ export default function MapSurface({ fix, now = Date.now }: { fix: Fix | null; n
             <Circle
               center={fix}
               radius={fix.accuracyM}
-              strokeColor={stale ? 'rgba(107,114,128,0.8)' : 'rgba(37,99,235,0.8)'}
-              fillColor={stale ? 'rgba(107,114,128,0.15)' : 'rgba(37,99,235,0.15)'}
+              strokeColor={stale ? 'rgba(90,109,125,0.8)' : 'rgba(31,122,100,0.85)'}
+              fillColor={stale ? 'rgba(90,109,125,0.15)' : 'rgba(31,122,100,0.15)'}
             />
             <Marker
               coordinate={fix}
               title={stale ? 'Last known position' : 'Your position'}
-              pinColor={stale ? 'gray' : 'blue'}
+              pinColor={stale ? 'gray' : '#1F7A64'}
             />
           </>
         )}
