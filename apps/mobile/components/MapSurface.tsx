@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { isStale, type Fix } from '../services/locationFormat';
-import { mapAvailable } from '../services/mapAvailability';
+import MapLibreSurface from './MapLibreSurface';
 
 /**
  * The dashboard map. It draws ONE thing: the device's own position, and only when there
@@ -24,21 +24,11 @@ const regionFor = (fix: Fix) => {
 };
 
 /**
- * Shown INSTEAD of the map when this build cannot draw one (an Android build with no Google Maps key). Creating the map there crashes the app, so nothing here touches react-native-maps.
- * It says so plainly: the position is still written as text at the top of the screen.
+ * Android draws MapLibre on OpenFreeMap tiles (no API key, no account); iOS draws Apple Maps through react-native-maps (also no key). The Google map is NEVER created on Android: without an API key it is a
+ * hard native crash that no JavaScript can catch (KI-60, found on a real phone), so Android does not use react-native-maps at all.
  */
-function MapUnavailable() {
-  return (
-    <View style={[StyleSheet.absoluteFill, styles.unavailable]} accessible accessibilityLabel="The map is not available in this build. Your position, if known, is written as text at the top of the screen.">
-      <Text style={styles.unavailableTitle}>Map not available</Text>
-      <Text style={styles.unavailableText}>This build cannot draw a map. Your position, if known, is written at the top of the screen, and everything else works.</Text>
-    </View>
-  );
-}
-
 export default function MapSurface(props: { fix: Fix | null; now?: () => number }) {
-  // Decided before any map hook or view exists, and stable for the life of the build.
-  return mapAvailable() ? <LiveMap {...props} /> : <MapUnavailable />;
+  return Platform.OS === 'android' ? <MapLibreSurface {...props} /> : <LiveMap {...props} />;
 }
 
 function LiveMap({ fix, now = Date.now }: { fix: Fix | null; now?: () => number }) {
@@ -91,9 +81,6 @@ function LiveMap({ fix, now = Date.now }: { fix: Fix | null; now?: () => number 
 }
 
 const styles = StyleSheet.create({
-  unavailable: { backgroundColor: '#0A2030', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  unavailableTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700', marginBottom: 8 },
-  unavailableText: { color: '#DDE6EB', fontSize: 15, textAlign: 'center', lineHeight: 22 },
   note: { position: 'absolute', bottom: 12, start: 16, end: 16, backgroundColor: 'rgba(255,255,255,0.92)', padding: 8, borderRadius: 8 },
   noteText: { color: '#0A2030', fontSize: 14 },
 });
