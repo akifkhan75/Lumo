@@ -1,15 +1,20 @@
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Post, Put, Request, UseGuards } from '@nestjs/common';
-import { IsISO8601, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
+import { IsBoolean, IsISO8601, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { EvidenceService, MAX_CHUNKS } from './evidence.service';
 
 export class CreateEvidenceDto {
   @IsOptional() @IsUUID() incidentId?: string;
   @IsISO8601() startedAt!: string;
+  // Where the device is (ISO country), from its current location; chooses the keeping window.
+  @IsOptional() @IsString() @Matches(/^[A-Za-z]{2}$/) country?: string;
 }
 export class UploadChunkDto {
   @IsString() @IsNotEmpty() dataBase64!: string;
   @Matches(/^[0-9a-fA-F]{64}$/) sha256!: string;
+}
+export class ExportDto {
+  @IsBoolean() confirmed!: boolean;
 }
 export class SealDto {
   @IsInt() @Min(0) @Max(MAX_CHUNKS) chunkCount!: number;
@@ -23,7 +28,7 @@ export class EvidenceController {
 
   @Post()
   async create(@Request() req: { user: { id: string } }, @Body() dto: CreateEvidenceDto) {
-    const item = await this.evidence.create(req.user.id, { incidentId: dto.incidentId, startedAt: new Date(dto.startedAt) });
+    const item = await this.evidence.create(req.user.id, { incidentId: dto.incidentId, startedAt: new Date(dto.startedAt), country: dto.country });
     return { id: item.id, status: item.status, kind: item.kind };
   }
 
@@ -46,5 +51,16 @@ export class EvidenceController {
   @Get(':id/access-log')
   accessLog(@Request() req: { user: { id: string } }, @Param('id', ParseUUIDPipe) id: string) {
     return this.evidence.accessLog(req.user.id, id);
+  }
+
+  @Get(':id/integrity-report')
+  integrityReport(@Request() req: { user: { id: string } }, @Param('id', ParseUUIDPipe) id: string) {
+    return this.evidence.integrityReport(req.user.id, id);
+  }
+
+  @Post(':id/export')
+  @HttpCode(200)
+  exportPackage(@Request() req: { user: { id: string } }, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ExportDto) {
+    return this.evidence.exportPackage(req.user.id, id, dto.confirmed);
   }
 }

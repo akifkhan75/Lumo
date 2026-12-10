@@ -442,3 +442,9 @@ All signed-in routes. Storage is an S3-compatible bucket (`EVIDENCE_S3_*`) and a
 `POST /api/v1/evidence/:id/seal` `{ chunkCount }` — close the item. Returns `missing` (every position below `chunkCount` that is not verified) and `complete`.
 `GET /api/v1/evidence/:id/chunks/:seq` — the owner reads a verified chunk back. Logged.
 `GET /api/v1/evidence/:id/access-log` — `{ action, outcome, at }` for every read and every refused attempt by anyone else. Another account's item is always `404`, and the attempt is logged.
+
+`GET /api/v1/evidence/:id/integrity-report` — the Evidence Integrity Report (PRO-3): per-chunk hashes and times, `upload.missing` and `upload.storedButNotVerified`, `complete` (true only for a sealed item with every position verified), a manifest hash, the access history including refusals, and a fixed notice that a hash shows a chunk is unchanged since verification and says nothing about authorship, authenticity in law or admissibility. Reading it is logged.
+`POST /api/v1/evidence/:id/export` `{ confirmed: true }` — PRO-8/REC-1. `400` unless `confirmed` is `true`: an export is a copy outside Lumo's access control and retention, so the person confirms at that moment. Returns the report with the confirmation stamped in; chunks are read one by one through `GET .../chunks/:seq`. Logged as `export`.
+`POST /api/v1/evidence` also takes an optional `country` (ISO, from the device's current location); it fixes the keeping window from the market profile (`privacy.retention.videoDays`, else 90 days as a placeholder, KI-137).
+
+Retention (PRO-5) is not an endpoint: `pnpm --filter api evidence:purge [--dry-run]` deletes evidence past its window unless flagged, objects first then rows. It does nothing unless `EVIDENCE_RETENTION_ENABLED=true`.

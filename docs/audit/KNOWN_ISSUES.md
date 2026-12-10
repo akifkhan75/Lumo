@@ -1437,3 +1437,7 @@ Since the original scaffold the icon on the red SOS button was `color="green"`: 
 ### 🟡 KI-164: evidence server is built but nothing uses it yet (2026-12-10)
 
 Milestones 2.7 and 2.9 exist on the server only: chunked upload with read-back verification, per-item encryption (key wrapped by a separate `EVIDENCE_KEK`), a sealed/gap report and an access log that records refused attempts. Not yet built: the app (2.6), the Integrity Report (2.8), export (2.10), retention (2.11). It is off (`EVIDENCE_CAPTURE_ENABLED`), has no production bucket, and the migration is not applied in production. The e2e test needs an S3-compatible store (`docker compose up -d evidence-store`) and **skips itself when none is reachable, so CI does not yet prove it** until a store is added to CI. Duress refusal is implemented but has no e2e test. Chunks travel as base64 in JSON (about 33% overhead); a streaming upload is a later optimisation.
+
+### 🟡 KI-165: evidence report, export and retention are built, with placeholder windows (2026-12-10)
+
+Milestones 2.8, 2.10 and 2.11 exist on the server. The keeping window falls back to 90 days where a market has no profile, and the profile windows themselves are unreviewed (KI-137), so **do not enable `EVIDENCE_RETENTION_ENABLED` anywhere real** until counsel sets them. Export returns the Integrity Report with a confirmation, not the video; there is no share link and no app screen yet. `flagged` (keep past retention) can only be set in the database: there is no route or screen for it.

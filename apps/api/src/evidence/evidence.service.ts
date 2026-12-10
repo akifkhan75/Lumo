@@ -1,3 +1,7 @@
+import { Inject } from '@nestjs/common';
+import type { RegionRegistry } from '@lumo/region-profiles';
+import { REGION_REGISTRY } from '../regions/regions.module';
+import { buildIntegrityReport } from './evidence-report';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { decryptChunk, encryptChunk, newDataKey, parseKek, sha256Hex, unwrapKey, wrapKey } from './evidence-crypto';
@@ -5,6 +9,7 @@ import { readEvidenceStoreConfig, S3EvidenceStore, type EvidenceStore } from './
 
 export const MAX_CHUNK_BYTES = 512 * 1024;
 export const MAX_CHUNKS = 20_000;
+export const DEFAULT_RETENTION_DAYS = 90;
 
 export interface EvidenceDeps {
   store: EvidenceStore | null;
@@ -27,7 +32,7 @@ export const evidenceDepsFromEnv = (env: NodeJS.ProcessEnv = process.env): Evide
 @Injectable()
 export class EvidenceService {
   private deps: EvidenceDeps = evidenceDepsFromEnv();
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Inject(REGION_REGISTRY) private readonly regions: RegionRegistry) {}
   /** For tests and wiring only. */
   setDeps(d: EvidenceDeps) { this.deps = d; }
 
@@ -50,7 +55,7 @@ export class EvidenceService {
     return item;
   }
 
-  async create(userId: string, input: { incidentId?: string; startedAt: Date }) {
+  async create(userId: string, input: { incidentId?: string; startedAt: Date; country?: string }) {
     this.ready();
     if (!this.deps.captureEnabled) throw new ForbiddenException('Evidence capture is not enabled. It stays off until each market has written legal clearance (docs/specs/RECORDING_CONSENT.md).');
     if (input.incidentId) {
@@ -62,7 +67,10 @@ export class EvidenceService {
     const { kek } = this.ready();
     const id = (await import('node:crypto')).randomUUID();
     const wrappedKey = wrapKey(kek, id, newDataKey());
-    return this.prisma.evidenceItem.create({ data: { id, userId, incidentId: input.incidentId ?? null, startedAt: input.startedAt, wrappedKey } });
+    // The keeping window comes from the market's profile, fixed now. A market with no profile gets DEFAULT_RETENTION_DAYS, a placeholder until counsel sets the windows (KI-137).
+    const country = input.country?.trim().toUpperCase() || null;
+    const retentionDays = this.regions.profileFor(country)?.privacy.retention.videoDays ?? DEFAULT_RETENTION_DAYS;
+    return this.prisma.evidenceItem.create({ data: { id, userId, incidentId: input.incidentId ?? null, startedAt: input.startedAt, wrappedKey, country, retentionDays } });
   }
 
   async uploadChunk(userId: string, itemId: string, seq: number, dataBase64: string, declaredSha256: string) {
@@ -127,5 +135,49 @@ export class EvidenceService {
     await this.owned(userId, itemId, 'access-log');
     await this.log(itemId, userId, 'access-log', 'allowed');
     return this.prisma.evidenceAccess.findMany({ where: { itemId }, orderBy: { at: 'asc' }, select: { action: true, outcome: true, at: true } });
+  }
+
+  /** PRO-3. Reading the report is itself an access, and is logged before the report is built so the report includes it. */
+  async integrityReport(userId: string, itemId: string, action: 'report' | 'export' = 'report') {
+    const item = await this.owned(userId, itemId, action);
+    await this.log(itemId, userId, action, 'allowed');
+    const [chunks, accesses] = await Promise.all([
+      this.prisma.evidenceChunk.findMany({ where: { itemId }, select: { seq: true, sizeBytes: true, sha256: true, uploadedAt: true, verifiedAt: true } }),
+      this.prisma.evidenceAccess.findMany({ where: { itemId }, select: { action: true, outcome: true, at: true } }),
+    ]);
+    return buildIntegrityReport(item, chunks, accesses, new Date());
+  }
+
+  /**
+   * PRO-8 / REC-1. An export is a copy that leaves Lumo's protection (the access log, the encryption, the retention window). So it needs the person to say, at that moment, that they understand that
+   * (`confirmed`), it is logged as its own action, and what comes back is the Integrity Report with the confirmation stamped into it. It does not include the video: chunks are read one by one by the owner.
+   */
+  async exportPackage(userId: string, itemId: string, confirmed: boolean) {
+    if (!confirmed) throw new BadRequestException('Confirm that you understand an exported copy is no longer protected by Lumo.');
+    const report = await this.integrityReport(userId, itemId, 'export');
+    return { ...report, export: { confirmedAt: new Date().toISOString(), statement: 'The person confirmed that an exported copy is no longer protected by Lumo access controls or retention.' } };
+  }
+
+  /**
+   * PRO-5. Deletes evidence past its own keeping window (sealed time, else start time, plus `retentionDays`), unless flagged. Objects first, then rows, one item at a time: if an object delete
+   * fails the row stays and the next run tries again, so a row never claims "deleted" while bytes remain. Run by `pnpm --filter api evidence:purge`, never by a request, and OFF unless EVIDENCE_RETENTION_ENABLED=true.
+   */
+  async purgeExpired(now: Date) {
+    const { store } = this.ready();
+    const items = await this.prisma.evidenceItem.findMany({ where: { flagged: false, retentionDays: { not: null } }, include: { chunks: { select: { objectKey: true } } } });
+    const expired = items.filter((i) => (i.sealedAt ?? i.startedAt).getTime() + (i.retentionDays as number) * 86_400_000 < now.getTime());
+    let deleted = 0;
+    const failed: string[] = [];
+    for (const i of expired) {
+      try {
+        for (const c of i.chunks) await store.delete(c.objectKey);
+        await this.prisma.evidenceAccess.create({ data: { itemId: null, userId: i.userId, action: 'purge', outcome: 'allowed' } });
+        await this.prisma.evidenceItem.delete({ where: { id: i.id } });
+        deleted++;
+      } catch {
+        failed.push(i.id);
+      }
+    }
+    return { examined: items.length, expired: expired.length, deleted, failed };
   }
 }

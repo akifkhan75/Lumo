@@ -140,4 +140,41 @@ describe.skipIf(false)('evidence: upload, verification, gaps, authorisation (rea
     expect(log.filter((l) => l.outcome === 'refused').map((l) => l.action).sort()).toEqual(['access-log', 'read', 'seal', 'upload']);
     expect((await prisma.evidenceChunk.count({ where: { itemId: id } }))).toBe(1); // the stranger's upload stored nothing
   });
+
+  it('integrity report: gaps, access (including refusals) and the notice; export needs a fresh confirmation', async (ctx) => {
+    if (!reachable) return ctx.skip();
+    const a = await account('report'), other = await account('report-other');
+    const id = (await api().post('/api/v1/evidence').set(auth(a.token)).send({ startedAt: new Date().toISOString(), country: 'pk' }).expect(201)).body.id;
+    await put(a.token, id, 0, randomBytes(200)).expect(200);
+    await put(a.token, id, 2, randomBytes(200)).expect(200);
+    await api().post(`/api/v1/evidence/${id}/seal`).set(auth(a.token)).send({ chunkCount: 3 }).expect(200);
+    await api().get(`/api/v1/evidence/${id}/integrity-report`).set(auth(other.token)).expect(404);
+    const rep = (await api().get(`/api/v1/evidence/${id}/integrity-report`).set(auth(a.token)).expect(200)).body;
+    expect(rep.upload).toMatchObject({ complete: false, missing: [1], verifiedChunks: 2 });
+    expect(rep.item).toMatchObject({ country: 'PK', retentionDays: 90 });
+    expect(rep.access.some((x: { outcome: string }) => x.outcome === 'refused')).toBe(true);
+    expect(rep.notice).toMatch(/does not prove who made the recording/);
+    await api().post(`/api/v1/evidence/${id}/export`).set(auth(a.token)).send({ confirmed: false }).expect(400);
+    await api().post(`/api/v1/evidence/${id}/export`).set(auth(a.token)).send({}).expect(400);
+    const exp = (await api().post(`/api/v1/evidence/${id}/export`).set(auth(a.token)).send({ confirmed: true }).expect(200)).body;
+    expect(exp.export.confirmedAt).toBeTruthy();
+    expect(exp.access.some((x: { action: string }) => x.action === 'export')).toBe(true);
+  });
+
+  it('retention deletes expired, unflagged evidence (objects and rows) and keeps the rest', async (ctx) => {
+    if (!reachable) return ctx.skip();
+    const a = await account('purge');
+    const mk = async () => { const id = (await open(a.token).expect(201)).body.id; await put(a.token, id, 0, randomBytes(100)).expect(200); return id as string; };
+    const [old, flaggedOld, fresh] = [await mk(), await mk(), await mk()];
+    const longAgo = new Date(Date.now() - 200 * 86_400_000);
+    await prisma.evidenceItem.update({ where: { id: old }, data: { startedAt: longAgo, retentionDays: 90 } });
+    await prisma.evidenceItem.update({ where: { id: flaggedOld }, data: { startedAt: longAgo, retentionDays: 90, flagged: true } });
+    const key = (await prisma.evidenceChunk.findFirstOrThrow({ where: { itemId: old } })).objectKey;
+    const r = await svc.purgeExpired(new Date());
+    expect(r.failed).toEqual([]);
+    expect(await prisma.evidenceItem.findUnique({ where: { id: old } })).toBeNull();
+    expect(await prisma.evidenceItem.findUnique({ where: { id: flaggedOld } })).not.toBeNull();
+    expect(await prisma.evidenceItem.findUnique({ where: { id: fresh } })).not.toBeNull();
+    await expect(store.get(key)).rejects.toBeTruthy(); // the bytes are gone, not just the row
+  });
 });
