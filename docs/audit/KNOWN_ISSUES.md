@@ -1433,3 +1433,7 @@ The "Report a condition" form (`specs/HAZARD_REPORT_FORM.md`) is live in the app
 ### 🟡 KI-162: the dashboard SOS icon was green on a red button (fixed 2026-12-09)
 
 Since the original scaffold the icon on the red SOS button was `color="green"`: poor contrast and unreadable to red-green colour blindness, on the most important control in the app. It is white now (white on the SOS red is 4.8:1), with a test. Found by looking at a real screenshot of the dashboard; no test had looked at the icon's colour.
+
+## KI-163 — Hazard pins are Android-only and unverified on a device
+
+Nearby community reports are pinned on the Android (MapLibre) map: a ring for a single reporter, a filled dot once confirmed, captioned "unverified". The iOS (Apple Maps) map does not pin them yet; they are listed in the Community Hub. Pins have been tested in Jest only, not yet seen on a phone, and a pin does not open the report's details (the list does). Pins are fetched once per ~1 km cell; the map and SOS never depend on that fetch.

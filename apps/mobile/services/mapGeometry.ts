@@ -53,3 +53,16 @@ export function circlePolygon(center: { latitude: number; longitude: number }, r
 
 /** The position as a GeoJSON point. */
 export const pointFeature = (fix: Pick<Fix, 'latitude' | 'longitude'>): GeoJSON.Feature<GeoJSON.Point> => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: lngLat(fix) } });
+
+/**
+ * Community reports as map points. The style carries the confidence LABEL (never a score): a report only one person made is a hollow ring, one others confirmed or a verified source is a filled dot.
+ * A community report is never an authoritative safety claim (Phase 4 exit), so these are drawn small and the map says "unverified" in words.
+ */
+export const hazardFeatures = (reports: ReadonlyArray<{ id: string; type: string; confidence: string; coordinates: { latitude: number; longitude: number } }>): GeoJSON.FeatureCollection<GeoJSON.Point> => ({
+  type: 'FeatureCollection',
+  features: reports.map((r) => ({
+    type: 'Feature',
+    properties: { id: r.id, type: r.type, solid: r.confidence === 'unconfirmed' ? 0 : 1 },
+    geometry: { type: 'Point', coordinates: lngLat(r.coordinates) },
+  })),
+});

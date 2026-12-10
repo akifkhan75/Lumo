@@ -95,3 +95,21 @@ describe('the Android map', () => {
     act(() => t.unmount());
   });
 });
+
+describe('community report pins (Android)', () => {
+  const report = (id: string, confidence: 'unconfirmed' | 'confirmed') => ({ id, type: 'POOR_LIGHTING', confidence, coordinates: { latitude: 33.68, longitude: 73.04 } }) as never;
+  it('draws a hazards source and says in words that they are unverified', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const t = render(<MapSurface fix={null} hazards={[report('a', 'unconfirmed'), report('b', 'confirmed')]} />);
+    expect(text(t)).toContain('2 community reports nearby, unverified');
+    expect(byId(t, 'maplibre-source').length).toBeGreaterThan(0);
+    act(() => t.unmount());
+  });
+  it('draws nothing and says nothing with no reports', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const t = render(<MapSurface fix={null} hazards={[]} />);
+    expect(text(t)).not.toContain('community report');
+    expect(byId(t, 'maplibre-source')).toHaveLength(0);
+    act(() => t.unmount());
+  });
+});

@@ -56,6 +56,7 @@ import SafetyAssistantScreen from './components/SafetyAssistantModal';
 import MapSurface from './components/MapSurface';
 import LocationStatus from './components/LocationStatus';
 import { useLocation } from './hooks/useLocation';
+import { useNearbyHazards } from './hooks/useNearbyHazards';
 
 
 const DashboardScreen = () => {
@@ -250,6 +251,7 @@ const DashboardScreen = () => {
     return () => sub.remove();
   }, []);
   const location = useLocation(focused && appActive);
+  const nearbyHazards = useNearbyHazards(location.fix, focused && appActive);
 
   // Back in the foreground: re-read the settings, quietly. Loading them is also what keeps this phone's offline copy of the contacts who agreed
   // in step with the server (a contact who withdraws must not stay addressable by the pre-filled text for longer than the phone has had no
@@ -267,7 +269,7 @@ const DashboardScreen = () => {
              now and this is a JPEG, so there is no projection from one to the
              other — a pin placed on this image would be decoration. They are
              listed, with their age and confirmations, in the Community Hub. */}
-         <MapSurface fix={location.fix} />
+         <MapSurface fix={location.fix} hazards={nearbyHazards} />
          <Header>
             <HeaderTextContainer>
                 <HelloRow>

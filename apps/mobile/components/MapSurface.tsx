@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { isStale, type Fix } from '../services/locationFormat';
+import type { NearbyHazardReport } from '@lumo/types';
 import MapLibreSurface from './MapLibreSurface';
 
 /**
@@ -9,8 +10,8 @@ import MapLibreSurface from './MapLibreSurface';
  * is a real, usable fix. With no fix it shows a neutral world view and says so; it never
  * centres on a made-up place or draws a marker "for show".
  *
- * Not drawn here, on purpose: hazard reports (Phase 4 — a deliberate change, with its own
- * confidence-and-age rules) and journeys (milestone 1.10).
+ * Android also pins nearby community reports (MapLibreSurface: ring = one reporter, filled = confirmed, always captioned unverified). iOS (Apple Maps) does not pin them yet; they are listed in the Community Hub.
+ * Journeys are not drawn (milestone 1.10).
  *
  * A map is not operable by a screen reader. The position is also stated as text by
  * LocationStatus, which is the accessible equivalent.
@@ -27,8 +28,8 @@ const regionFor = (fix: Fix) => {
  * Android draws MapLibre on OpenFreeMap tiles (no API key, no account); iOS draws Apple Maps through react-native-maps (also no key). The Google map is NEVER created on Android: without an API key it is a
  * hard native crash that no JavaScript can catch (KI-60, found on a real phone), so Android does not use react-native-maps at all.
  */
-export default function MapSurface(props: { fix: Fix | null; now?: () => number }) {
-  return Platform.OS === 'android' ? <MapLibreSurface {...props} /> : <LiveMap {...props} />;
+export default function MapSurface(props: { fix: Fix | null; now?: () => number; hazards?: NearbyHazardReport[] }) {
+  return Platform.OS === 'android' ? <MapLibreSurface {...props} /> : <LiveMap fix={props.fix} now={props.now} />;
 }
 
 function LiveMap({ fix, now = Date.now }: { fix: Fix | null; now?: () => number }) {
