@@ -449,6 +449,10 @@ All signed-in routes. Storage is an S3-compatible bucket (`EVIDENCE_S3_*`) and a
 
 Retention (PRO-5) is not an endpoint: `pnpm --filter api evidence:purge [--dry-run]` deletes evidence past its window unless flagged, objects first then rows. It does nothing unless `EVIDENCE_RETENTION_ENABLED=true`.
 
+## Entitlements (PLAT-10)
+
+`GET /api/v1/entitlements` (signed in) — `{ plan, planLabel, enforced, limits: { trustedContacts }, features, notIncluded, billing: { provider, canPurchase }, alwaysFree }`. Read-only: nothing buys or changes a plan. With `ENTITLEMENTS_ENFORCE=true`, `PUT /api/v1/settings` answers `403 { code: 'PLAN_LIMIT' }` when a Free account would grow its trusted contacts past 3 (a list already larger is kept and only refused for growing). Plans are granted by hand: `pnpm --filter api plan:grant <email> <free|plus|family|business> [--days N] --reason "..."`. See [`../product/MONETIZATION.md`](../product/MONETIZATION.md).
+
 ## Safety places (PREV-4)
 
 `GET /api/v1/safety-places/nearby?lat&lng[&radiusM][&kind][&tier][&limit]` (signed in) — places near a point, **nearest first (never ordered by tier)**, each with `tier`, `tierLabel`, `verifiedAt`, `source`, `kindLabel`, `distanceM`, and a list-level `disclaimer`. Read-only: no route adds, changes or removes a place; entries arrive through `pnpm --filter api places:import <file.json> [--dry-run]`. See [`../specs/SAFETY_PLACES.md`](../specs/SAFETY_PLACES.md).

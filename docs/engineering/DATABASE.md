@@ -312,3 +312,7 @@ Other models the roadmap needs: `SafetySession`, `EmergencyIncident`,
 - **Backups:** none configured. The Docker volume is the only copy of local data.
 - **PII:** `email`, `fullName`, `bloodType`, `allergies`, and contact phone numbers
   are all stored in plaintext. See [SECURITY_AND_PRIVACY.md](SECURITY.md).
+
+## Subscriptions
+
+`Subscription` (one per user: `plan` free|plus|family|business, `status`, `provider` `manual`, `providerRef`, `currentPeriodEnd`); text columns validated in code. The effective plan is computed, and a missing, lapsed or cancelled row is Free. Rows exist only from `plan:grant`. Migration `subscriptions`.

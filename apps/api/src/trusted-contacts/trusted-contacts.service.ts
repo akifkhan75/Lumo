@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PiiCipher, type PiiContext } from '../crypto/pii-cipher';
@@ -85,7 +86,8 @@ const WITH = { consent: true, invites: { orderBy: { createdAt: 'desc' as const }
 
 @Injectable()
 export class TrustedContactsService {
-  constructor(private readonly cipher: PiiCipher) {}
+  // Optional so the service can still be built by itself in tests; in the app the (global) entitlements service is always there.
+  constructor(private readonly cipher: PiiCipher, @Optional() private readonly entitlements?: EntitlementsService) {}
 
   private cell(id: string, column: 'phone' | 'email'): PiiContext {
     return { model: 'TrustedContact', column, rowId: id };
@@ -251,6 +253,11 @@ export class TrustedContactsService {
   async replaceSet(tx: Tx, userId: string, inputs: readonly ContactInput[], country: string | null = null): Promise<ContactView[]> {
     const existing = new Map((await this.active(tx, userId)).map(row => [row.id, row]));
     const kept = new Set<string>();
+
+    // A plan limits how many contacts a person can ADD, never the ones they have (and never the SOS): with enforcement off this never refuses, and a list that already exceeds the limit is kept and only refused if it grows.
+    if (this.entitlements && !(await this.entitlements.contactSetAllowed(userId, existing.size, inputs.length))) {
+      throw new ForbiddenException({ code: 'PLAN_LIMIT', message: 'Lumo Free includes 3 trusted contacts. Your existing contacts are all still alerted; adding more needs Lumo Plus.' });
+    }
 
     for (const [priority, input] of inputs.entries()) {
       const match = input.id !== undefined && !kept.has(input.id) ? existing.get(input.id) : undefined;
