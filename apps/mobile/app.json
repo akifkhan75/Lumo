@@ -26,6 +26,7 @@
       }
     },
     "plugins": [
+      ["expo-camera", { "cameraPermission": "Allow Lumo to record video as evidence when you start a recording. Nothing is recorded without a visible indicator on screen.", "microphonePermission": false, "recordAudioAndroid": false }],
       [
         "@react-native-voice/voice",
         {

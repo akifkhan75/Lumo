@@ -457,6 +457,18 @@ export class ApiClient {
     return this.send(`/api/v1/hazard-reports${query}`, { headers: this.getHeaders() });
   }
 
+  /** Evidence (PRO-2). The server answers 503 when storage is not set up and 403 when capture is not enabled; both surface as errors here. */
+  async createEvidence(input: { startedAt: string; incidentId?: string; country?: string }): Promise<{ id: string; status: string; kind: string }> {
+    return this.send('/api/v1/evidence', { method: 'POST', headers: this.getHeaders(), body: JSON.stringify(input) });
+  }
+  /** `verified: true` only after the server has read the stored chunk back and checked its hash. */
+  async uploadEvidenceChunk(id: string, seq: number, body: { dataBase64: string; sha256: string }): Promise<{ seq: number; sizeBytes: number; sha256: string; verified: boolean }> {
+    return this.send(`/api/v1/evidence/${id}/chunks/${seq}`, { method: 'PUT', headers: this.getHeaders(), body: JSON.stringify(body) });
+  }
+  async sealEvidence(id: string, chunkCount: number): Promise<{ id: string; status: 'sealed'; chunkCount: number; verifiedCount: number; missing: number[]; complete: boolean }> {
+    return this.send(`/api/v1/evidence/${id}/seal`, { method: 'POST', headers: this.getHeaders(), body: JSON.stringify({ chunkCount }) });
+  }
+
   /** Reports within a radius of a point, newest first (PREV-2). */
   async getNearbyHazardReports(q: { latitude: number; longitude: number; radiusM?: number; limit?: number; cursor?: string }): Promise<NearbyHazardPage> {
     const params = new URLSearchParams({ lat: String(q.latitude), lng: String(q.longitude) });

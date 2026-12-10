@@ -125,3 +125,15 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   const Layer = (props) => React.createElement(View, { testID: 'maplibre-layer', ...props });
   return { __esModule: true, Map, Camera, GeoJSONSource, Layer };
 });
+
+// expo-camera, expo-file-system, expo-crypto: native modules used by evidence capture (components/EvidenceRecorder.tsx).
+jest.mock('expo-camera', () => {
+  const React = require('react');
+  const CameraView = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ recordAsync: jest.fn(() => new Promise(() => {})), stopRecording: jest.fn() }));
+    return React.createElement('CameraView', { testID: 'camera-view', mute: props.mute, mode: props.mode });
+  });
+  return { CameraView };
+});
+jest.mock('expo-file-system', () => ({ File: class { arrayBuffer() { return Promise.resolve(new ArrayBuffer(4)); } } }));
+jest.mock('expo-crypto', () => ({ CryptoDigestAlgorithm: { SHA256: 'SHA-256' }, digest: jest.fn(() => Promise.resolve(new ArrayBuffer(32))) }));
