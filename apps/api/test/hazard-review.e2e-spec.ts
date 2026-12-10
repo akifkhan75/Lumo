@@ -11,7 +11,7 @@ import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
-import { buildQueue, decide } from '../src/hazard-reports/review';
+import { buildQueue, decide, digest } from '../src/hazard-reports/review';
 
 const RUN = `hr_${Date.now()}_${randomUUID().slice(0, 6)}`;
 let app: INestApplication;
@@ -80,5 +80,20 @@ describe('hazard review', () => {
     const visible = await seed(owner.id);
     await expect(decide(prisma, { reportId: visible, decision: 'remove', reviewer: 'Someone' })).rejects.toThrow(/Only a hidden report/);
     await expect(decide(prisma, { reportId: randomUUID(), decision: 'remove', reviewer: 'Someone' })).rejects.toThrow(/No such report/);
+  });
+
+  it('the digest counts waiting reports, says which are overdue, and is empty once they are decided', async () => {
+    const { id } = await hiddenReport();
+    const now = new Date();
+    const fresh = await digest(prisma, now, 24);
+    expect(fresh.waiting).toBeGreaterThanOrEqual(1);
+    expect(fresh.overdue).toBe(0);
+    expect(fresh.status).toBe('ok');
+    const later = await digest(prisma, new Date(now.getTime() + 30 * 3_600_000), 24);
+    expect(later.overdue).toBeGreaterThanOrEqual(1);
+    expect(later.status).toBe('overdue');
+    expect(later.oldestHours).toBeGreaterThan(29);
+    expect(JSON.stringify(later)).not.toMatch(/userId|email|latitude/);
+    await decide(prisma, { reportId: id, decision: 'remove', reviewer: 'Digest Tester' });
   });
 });

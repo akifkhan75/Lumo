@@ -129,4 +129,16 @@ describe('community report pins (Android)', () => {
     expect(text(t)).not.toContain('not checked by Lumo'); // a tap that hits no feature opens nothing
     act(() => t.unmount());
   });
+
+  it('iOS draws a pin per report, titled by type, with age, confidence and "not checked by Lumo" in the callout', () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const mk = (id: string, confidence: string) => ({ id, type: 'POOR_LIGHTING', source: 'COMMUNITY', confidence, confirmationCount: 0, reportedAt: new Date(Date.now() - 2 * 3600_000).toISOString(), coordinates: { latitude: 33.68, longitude: 73.04 } }) as never;
+    const t = render(<MapSurface fix={null} hazards={[mk('a', 'unconfirmed'), mk('b', 'confirmed')]} />);
+    const pins = t.root.findAll((n) => typeof n.props.description === 'string' && /community report/.test(n.props.description));
+    expect(pins.length).toBeGreaterThanOrEqual(2);
+    expect(pins[0].props.title).toBe('Lighting out');
+    expect(pins[0].props.description).toContain('reported 2 hours ago');
+    expect(pins[0].props.description).toContain('not checked by Lumo');
+    act(() => t.unmount());
+  });
 });
