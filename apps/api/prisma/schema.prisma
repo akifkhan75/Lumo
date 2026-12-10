@@ -8,17 +8,17 @@ datasource db {
 }
 
 model User {
-  id           String  @id @default(uuid())
-  email        String  @unique
-  passwordHash String
-  fullName     String
+  id                 String         @id @default(uuid())
+  email              String         @unique
+  passwordHash       String
+  fullName           String
   // bloodType and allergies are encrypted at rest (KI-26): see src/crypto.
-  bloodType    String?
-  allergies    String?
+  bloodType          String?
+  allergies          String?
   // Whether a cancel PIN is set on this person's phone. Only the SERVER-owned countdown length reads it (a person typing a PIN needs 10 s, not 3). Never in any
   // response: it says nothing about the PIN, and nothing else in the app or the API may be derived from it.
-  cancelPinSet Boolean @default(false)
-  refreshTokens RefreshToken[]
+  cancelPinSet       Boolean        @default(false)
+  refreshTokens      RefreshToken[]
   // When the person last CHANGED each value (null = unknown, e.g. entered before this was recorded). Shown to a contact with the value (PRO-6, rule 7).
   bloodTypeEnteredAt DateTime?
   allergiesEnteredAt DateTime?
@@ -48,6 +48,7 @@ model User {
 
   sessions           SafetySession[]
   incidents          EmergencyIncident[]
+  evidenceItems      EvidenceItem[]
   devices            Device[]
   escalationPolicies EscalationPolicy[]
 
@@ -362,40 +363,40 @@ model EscalationPolicy {
 }
 
 model SafetySession {
-  id                 String           @id @default(uuid())
-  userId             String
-  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  kind               SessionKind
-  state              SessionState     @default(CREATED)
+  id                  String           @id @default(uuid())
+  userId              String
+  user                User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind                SessionKind
+  state               SessionState     @default(CREATED)
   // Restored from SUSPENDED.
-  priorState         SessionState?
-  destinationLat     Float?
-  destinationLng     Float?
-  destinationLabel   String?
-  expectedArrivalAt  DateTime?
-  checkInDueAt       DateTime?
+  priorState          SessionState?
+  destinationLat      Float?
+  destinationLng      Float?
+  destinationLabel    String?
+  expectedArrivalAt   DateTime?
+  checkInDueAt        DateTime?
   // NoAction, not Restrict: deleting a user cascades to its sessions AND its
   // policies in one statement, and Restrict is checked immediately, before the
   // sessions are gone. NoAction is checked at the end of the statement.
-  escalationPolicyId String
-  escalationPolicy   EscalationPolicy @relation(fields: [escalationPolicyId], references: [id], onDelete: NoAction)
-  shareLocation      Boolean          @default(true)
+  escalationPolicyId  String
+  escalationPolicy    EscalationPolicy @relation(fields: [escalationPolicyId], references: [id], onDelete: NoAction)
+  shareLocation       Boolean          @default(true)
   // The phone-went-quiet watchdog (RES-15, docs/specs/BATTERY_WATCHDOG.md). `lastHeardAt` is the SERVER's clock when a position last arrived
   // (a phone that reconnects and uploads old fixes is heard NOW); the battery is that of the newest fix (`lastFixAt` guards against a late,
   // older batch overwriting it) and is null when the phone was charging or sent none. `quietAdvancedAt` is set once: the watchdog fires at most
   // once per journey.
-  lastHeardAt        DateTime?
-  lastFixAt          DateTime?
-  lastBatteryPct     Int?
-  quietAdvancedAt    DateTime?
+  lastHeardAt         DateTime?
+  lastFixAt           DateTime?
+  lastBatteryPct      Int?
+  quietAdvancedAt     DateTime?
   // Route deviation (RES-14, docs/specs/ROUTE_DEVIATION.md): set once, when moving away from the destination for long enough brought the check-in forward. The
   // minutes are what a contact is told if the person does not answer. Together with quietAdvancedAt it means ONE early question per journey, whatever raised it.
   deviationAdvancedAt DateTime?
-  deviationForMin    Int?
-  startedAt          DateTime?
-  endedAt            DateTime?
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  deviationForMin     Int?
+  startedAt           DateTime?
+  endedAt             DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
 
   events    SessionEvent[]
   locations LocationSnapshot[]
@@ -765,4 +766,58 @@ model RefreshToken {
 
   @@index([userId])
   @@index([familyId])
+}
+
+// PRO-2/PRO-4, docs/specs/EVIDENCE_PIPELINE.md. One recording, uploaded in chunks. Status is plain text ('open' | 'sealed') validated in code, not an enum,
+// so there is nothing to keep in parity. There is no delete endpoint for the phone: a person (or an attacker) holding the unlocked phone cannot erase uploaded evidence.
+model EvidenceItem {
+  id         String           @id @default(uuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  incidentId String?
+  // 'video' only until counsel answers (docs/specs/RECORDING_CONSENT.md, option A): there is no audio kind to start by accident.
+  kind       String           @default("video")
+  status     String           @default("open")
+  // The per-item data key, wrapped by EVIDENCE_KEK (a different key from DATA_ENCRYPTION_KEY: keys are kept apart from data).
+  wrappedKey String
+  startedAt  DateTime
+  sealedAt   DateTime?
+  // The number of chunks the device says it produced; set when sealing. A gap is any seq below it that is not verified.
+  chunkCount Int?
+  // Kept past the retention job (PRO-5).
+  flagged    Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+  chunks     EvidenceChunk[]
+  accesses   EvidenceAccess[]
+
+  @@index([userId, createdAt])
+}
+
+model EvidenceChunk {
+  id         String       @id @default(uuid())
+  itemId     String
+  item       EvidenceItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  seq        Int
+  sizeBytes  Int
+  // What the device said the chunk's SHA-256 is, and what the server then computed from the stored object after decrypting it.
+  sha256     String
+  objectKey  String
+  uploadedAt DateTime     @default(now())
+  // Set only after the server read the stored object back, decrypted it and its hash matched. Until then the chunk is NOT backed up.
+  verifiedAt DateTime?
+
+  @@unique([itemId, seq])
+}
+
+// Every read, download, share and REFUSED attempt (PRO-4). A refusal is recorded too: someone probing for another person's evidence is the thing to see.
+model EvidenceAccess {
+  id      String        @id @default(uuid())
+  itemId  String?
+  item    EvidenceItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  userId  String
+  action  String
+  outcome String
+  at      DateTime      @default(now())
+
+  @@index([itemId, at])
 }

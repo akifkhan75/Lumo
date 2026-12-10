@@ -15,5 +15,16 @@ services:
       timeout: 5s
       retries: 5
 
+  # S3-compatible object store for evidence (PRO-2), used by the evidence e2e test and local development. S3 API on host port 9100.
+  # SeaweedFS rather than MinIO: MinIO's public images are no longer pullable. Local development only; production uses a real bucket.
+  evidence-store:
+    image: chrislusf/seaweedfs:latest
+    command: server -s3 -dir=/data
+    ports:
+      - "9100:8333"
+    volumes:
+      - lumo_evidence_data:/data
+
 volumes:
   lumo_postgres_data:
+  lumo_evidence_data:
