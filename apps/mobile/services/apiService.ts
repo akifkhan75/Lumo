@@ -302,3 +302,7 @@ export const safetyChat = async (message: string, history?: any[]): Promise<{ re
 };
 
 
+
+export const createEvidence = (input: { startedAt: string; incidentId?: string; country?: string }) => apiClient.createEvidence(input);
+export const uploadEvidenceChunk = (id: string, seq: number, body: { dataBase64: string; sha256: string }) => apiClient.uploadEvidenceChunk(id, seq, body);
+export const sealEvidence = (id: string, chunkCount: number) => apiClient.sealEvidence(id, chunkCount);

@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 /**
@@ -12,6 +13,9 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
  * because they are deployment concerns, not request-handling behaviour.
  */
 export function configureApp(app: INestApplication): INestApplication {
+  // An evidence chunk travels as base64 in JSON (up to 512 KiB raw, about 700 KB encoded), so the default 100 KB body limit is raised.
+  (app as NestExpressApplication).useBodyParser('json', { limit: '1mb' });
+
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
