@@ -13,10 +13,10 @@ let mockCleared = false;
 jest.mock('../services/evidenceMarkets', () => ({ marketCleared: () => mockCleared }));
 let mockCamera = false;
 jest.mock('expo-camera', () => {
-  const React = require('react');
-  const CameraView = React.forwardRef((_p: unknown, ref: unknown) => {
-    React.useImperativeHandle(ref, () => ({ recordAsync: () => new Promise(() => {}), stopRecording: () => undefined }));
-    return React.createElement('CameraView', { testID: 'camera-view' });
+  const R = require('react');
+  const CameraView = R.forwardRef((_p: unknown, ref: unknown) => {
+    R.useImperativeHandle(ref, () => ({ recordAsync: () => new Promise(() => {}), stopRecording: () => undefined }));
+    return R.createElement('CameraView', { testID: 'camera-view' });
   });
   return { CameraView, useCameraPermissions: () => [{ granted: mockCamera }, jest.fn(), jest.fn()] };
 });
@@ -26,7 +26,6 @@ jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({ params: { trigger: 'manual' } }),
 }));
 
-const T = new Date().toISOString();
 const live = (): Incident => ({ id: 'inc-1', state: 'NOTIFIED', triggerType: 'manual', countdownEndsAt: null, locationAvailable: false, outcome: 'NOTIFIED', reached: [], acknowledged: [], failed: [], pending: [], capped: [], attempts: [] }) as Incident;
 let tree: renderer.ReactTestRenderer;
 const text = () => JSON.stringify(tree.toJSON());
