@@ -251,6 +251,10 @@ development and must be removed before any public build.
 
 `HazardReport (latitude, longitude)` (migration `hazard_nearby_index`): the nearby query pre-filters on a bounding box before checking exact distance. See `specs/HAZARD_NEARBY.md`.
 
+## Evidence
+
+`EvidenceItem` (one recording: owner, optional incident, `kind` `video`, `status` `open|sealed`, `wrappedKey`, `chunkCount`, `flagged`), `EvidenceChunk` (`seq`, size, declared `sha256`, `objectKey`, `verifiedAt` — set only after a read-back check) and `EvidenceAccess` (action and outcome per read or refused attempt). Statuses are plain text validated in code, so there is no enum to keep in parity. Chunk bytes live only in the object store, encrypted; each item has its own data key, wrapped by `EVIDENCE_KEK`. `EvidenceItem.country` and `retentionDays` record where the device was and the keeping window, fixed at creation. Migrations `evidence_upload`, `evidence_retention`.
+
 ## Indexes and performance
 
 Beyond the implicit ones (primary keys, the unique index on `User.email`,

@@ -9,6 +9,7 @@ import { RegionsModule } from './regions/regions.module';
 import { LocationModule } from './location/location.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { IncidentsModule } from './incidents/incidents.module';
+import { EvidenceModule } from './evidence/evidence.module';
 import { ProfileModule } from './profile/profile.module';
 import { FlagsModule } from './flags/flags.module';
 import { SessionsModule } from './sessions/sessions.module';
@@ -36,6 +37,7 @@ import { AiModule } from './ai/ai.module';
     LocationModule,
     NotificationsModule,
     IncidentsModule,
+    EvidenceModule,
     ProfileModule,
     FlagsModule,
     SessionsModule,
