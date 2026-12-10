@@ -276,8 +276,8 @@ export interface ProfileAccessLog { reads: { viewer: string; incidentId: string;
 export interface SharedProfile { from: string; fields: { field: ProfileFieldName; value: string; enteredAt: string | null }[]; notVerified: true }
 
 // The kill switch (PLAT-6, docs/specs/KILL_SWITCH.md). Only the AUTOMATIC triggers can be switched; the manual SOS path never can.
-export type FeatureFlagKey = 'shake_trigger' | 'voice_trigger' | 'crash_trigger' | 'battery_watchdog' | 'route_deviation';
-export const FEATURE_FLAG_KEYS: readonly FeatureFlagKey[] = ['shake_trigger', 'voice_trigger', 'crash_trigger', 'battery_watchdog', 'route_deviation'];
+export type FeatureFlagKey = 'shake_trigger' | 'voice_trigger' | 'crash_trigger' | 'battery_watchdog' | 'route_deviation' | 'evidence_capture';
+export const FEATURE_FLAG_KEYS: readonly FeatureFlagKey[] = ['shake_trigger', 'voice_trigger', 'crash_trigger', 'battery_watchdog', 'route_deviation', 'evidence_capture'];
 export interface FeatureConfig { flags: Record<FeatureFlagKey, boolean>; fetchedAt: string }
 
 /** Mirrors `DetectionRecord` in @lumo/safety-domain (the server's sanitiser is tested against the real one). */

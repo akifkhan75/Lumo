@@ -26,7 +26,7 @@ describe('reading flags', () => {
   });
 
   it('keeps only known flags that are real booleans, so junk switches nothing', () => {
-    expect(readFlags({ shake_trigger: false, voice_trigger: 'no', crash_trigger: null, manual_sos: false, extra: 1 })).toEqual({ shake_trigger: false, voice_trigger: true, crash_trigger: true, battery_watchdog: false, route_deviation: false });
+    expect(readFlags({ shake_trigger: false, voice_trigger: 'no', crash_trigger: null, manual_sos: false, extra: 1 })).toEqual({ shake_trigger: false, voice_trigger: true, crash_trigger: true, battery_watchdog: false, route_deviation: false, evidence_capture: false });
     expect(readFlags(undefined)).toEqual(FLAG_DEFAULTS);
     expect(readFlags('x')).toEqual(FLAG_DEFAULTS);
   });

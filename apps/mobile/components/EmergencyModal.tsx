@@ -1,3 +1,7 @@
+import EvidenceRecorder from './EvidenceRecorder';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
+import { marketCleared } from '../services/evidenceMarkets';
+import { useCameraPermissions } from 'expo-camera';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Linking, ScrollView } from 'react-native';
 import styled from 'styled-components/native';
@@ -211,6 +215,8 @@ const clockOf = (ms: number | null) => (ms ? new Date(ms).toLocaleTimeString([],
 const EmergencyScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
+  const flags = useFeatureFlags();
+  const [camPerm] = useCameraPermissions();
   const params = route.params as { settings?: UserSettings; trigger?: SosTrigger; detection?: DetectionRecord; resume?: boolean; incidentId?: string } | undefined;
   const settings = params?.settings;
 
@@ -302,6 +308,11 @@ const EmergencyScreen = () => {
   );
 
   const incident = state.incident;
+  const ended = incident?.state === 'CLOSED' || incident?.state === 'CANCELLED';
+  // Evidence capture (2.6): mounted beside the SOS flow, never inside it. It is not awaited by anything above; it only exists once an incident has been raised (not during the countdown, and not for a cancelled one) and until it closes, including when nobody could be reached, and after a duress cancel the screen shows "cancelled" so it is not mounted at all (the server also refuses duress incidents).
+  const captureGate = { flagOn: flags.evidence_capture, isDuress: false, marketCleared: marketCleared(null) /* the app has no device-country source yet, so no market is ever cleared here (KI-166) */, cameraGranted: camPerm?.granted === true };
+  // One recorder for every layout of this screen, rendered in the same place (a fragment's first child) so it is never remounted when the layout changes: a remount would open a second evidence item.
+  const recorder = incident ? <EvidenceRecorder active={!ended} gate={captureGate} incidentId={incident.id} /> : null;
 
   // ----- The pre-filled text (docs/specs/OFFLINE_SOS.md): offered exactly when Lumo does not have the alert, so there is something the person can
   // do with no signal. Lumo writes and addresses it; the PERSON presses send, from their own phone. It is never described as Lumo sending.
@@ -334,6 +345,8 @@ const EmergencyScreen = () => {
   // ----- Nothing got out: a full screen, with the next action, never a toast.
   if (incident?.state === 'ALL_CHANNELS_FAILED') {
     return (
+      <>
+      {recorder}
       <FailedScreen>
         <Title accessibilityRole="header">Nobody was reached</Title>
         <Description>Your alert did not get through to any of your contacts. Call for help now.</Description>
@@ -350,6 +363,7 @@ const EmergencyScreen = () => {
         {DialButtons}
         <BottomButton onPress={onClose} accessibilityRole="button" accessibilityLabel="Close the emergency screen"><ButtonText>Close</ButtonText></BottomButton>
       </FailedScreen>
+      </>
     );
   }
 
@@ -393,9 +407,10 @@ const EmergencyScreen = () => {
     ? `If nobody responds, Lumo will try the next contact at about ${clockOf(esc.nextStepAt)}.`
     : null;
   const live = state.phase === 'live' && incident;
-  const ended = incident?.state === 'CLOSED' || incident?.state === 'CANCELLED';
 
   return (
+    <>
+    {recorder}
     <Container>
       {showDefenseGuide && <DefenseGuide onFinish={() => setShowDefenseGuide(false)} />}
       <Header>
@@ -482,6 +497,7 @@ const EmergencyScreen = () => {
         </BottomButton>
       </Footer>
     </Container>
+    </>
   );
 };
 
