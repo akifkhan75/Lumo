@@ -19,6 +19,7 @@
     "@lumo/region-profiles": "workspace:^",
     "@lumo/safety-domain": "workspace:^",
     "@lumo/types": "workspace:*",
+    "@maplibre/maplibre-react-native": "^11.5.2",
     "@noble/hashes": "^1.8.0",
     "@react-native-voice/voice": "^3.2.4",
     "@react-native/new-app-screen": "0.80.1",

@@ -260,8 +260,9 @@ It will not run without `--api`, and it stops if the email is taken. It needs th
 
 A demo account on a production database is real data in it. Delete it when it is no longer needed (its row cascades to its settings, contacts and reports).
 
-## Google Maps key (Android)
+## Maps
 
-Android draws Google Maps, which needs an API key in the build. Create one in the Google Cloud console, **restrict it to the app's package (`com.lumo.app`) and signing certificate**, and set it as an EAS secret so it is never committed:
-`eas secret:create --scope project --name GOOGLE_MAPS_API_KEY --value <key>` (or the dashboard). `app.config.js` injects it at build time and records that a key exists. **Without one the Android build still works** (the dashboard shows a "Map not available" panel);
-it does not crash. See KI-60. iOS uses Apple Maps and needs nothing.
+**No API key and no account are needed.** Android draws MapLibre on [OpenFreeMap](https://openfreemap.org) tiles (`apps/mobile/components/MapLibreSurface.tsx`, style `tiles.openfreemap.org/styles/positron`); iOS draws Apple Maps. A development or EAS build is
+required (MapLibre is native code and is not in Expo Go). There is deliberately **no Google Maps key** in this project: the Google map crashed the Android app without one (KI-60) and is never created on Android.
+
+What to know: the tile requests go to OpenFreeMap, a donation-funded public service, and reveal roughly where the person is looking (KI-61); the on-map attribution is required and must not be removed; and an Android phone with no connection to OpenFreeMap shows "The map could not be loaded" instead of tiles, while the rest of the app works.
