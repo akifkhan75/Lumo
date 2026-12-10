@@ -771,24 +771,27 @@ model RefreshToken {
 // PRO-2/PRO-4, docs/specs/EVIDENCE_PIPELINE.md. One recording, uploaded in chunks. Status is plain text ('open' | 'sealed') validated in code, not an enum,
 // so there is nothing to keep in parity. There is no delete endpoint for the phone: a person (or an attacker) holding the unlocked phone cannot erase uploaded evidence.
 model EvidenceItem {
-  id         String           @id @default(uuid())
-  userId     String
-  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  incidentId String?
+  id            String           @id @default(uuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  incidentId    String?
   // 'video' only until counsel answers (docs/specs/RECORDING_CONSENT.md, option A): there is no audio kind to start by accident.
-  kind       String           @default("video")
-  status     String           @default("open")
+  kind          String           @default("video")
+  status        String           @default("open")
   // The per-item data key, wrapped by EVIDENCE_KEK (a different key from DATA_ENCRYPTION_KEY: keys are kept apart from data).
-  wrappedKey String
-  startedAt  DateTime
-  sealedAt   DateTime?
+  wrappedKey    String
+  startedAt     DateTime
+  sealedAt      DateTime?
   // The number of chunks the device says it produced; set when sealing. A gap is any seq below it that is not verified.
-  chunkCount Int?
+  chunkCount    Int?
   // Kept past the retention job (PRO-5).
-  flagged    Boolean          @default(false)
-  createdAt  DateTime         @default(now())
-  chunks     EvidenceChunk[]
-  accesses   EvidenceAccess[]
+  flagged       Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  // Where the device was when recording began (ISO country), and how many days the market's profile says to keep video. Fixed at creation so a later profile edit cannot change what the person was told.
+  country       String?
+  retentionDays Int?
+  chunks        EvidenceChunk[]
+  accesses      EvidenceAccess[]
 
   @@index([userId, createdAt])
 }

@@ -16,6 +16,8 @@ export const FLAG_REGISTRY = {
   // it could ask in a way they never see and then tell their contacts. It is also only as good as a destination the person chose.
   route_deviation: { defaultOn: false, label: 'Moving-away-from-destination check-in' },
   battery_watchdog: { defaultOn: false, label: 'Phone-went-quiet check-in' },
+  // Camera evidence capture (PRO-1). OFF until counsel has cleared a market AND the build has been run on a device; the app honours it (apps/mobile/services/evidenceCapture.ts).
+  evidence_capture: { defaultOn: false, label: 'Evidence capture' },
 } as const;
 
 export type FlagKey = keyof typeof FLAG_REGISTRY;

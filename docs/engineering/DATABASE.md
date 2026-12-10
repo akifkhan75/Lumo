@@ -253,7 +253,7 @@ development and must be removed before any public build.
 
 ## Evidence
 
-`EvidenceItem` (one recording: owner, optional incident, `kind` `video`, `status` `open|sealed`, `wrappedKey`, `chunkCount`, `flagged`), `EvidenceChunk` (`seq`, size, declared `sha256`, `objectKey`, `verifiedAt` — set only after a read-back check) and `EvidenceAccess` (action and outcome per read or refused attempt). Statuses are plain text validated in code, so there is no enum to keep in parity. Chunk bytes live only in the object store, encrypted; each item has its own data key, wrapped by `EVIDENCE_KEK`. Migration `evidence_upload`.
+`EvidenceItem` (one recording: owner, optional incident, `kind` `video`, `status` `open|sealed`, `wrappedKey`, `chunkCount`, `flagged`), `EvidenceChunk` (`seq`, size, declared `sha256`, `objectKey`, `verifiedAt` — set only after a read-back check) and `EvidenceAccess` (action and outcome per read or refused attempt). Statuses are plain text validated in code, so there is no enum to keep in parity. Chunk bytes live only in the object store, encrypted; each item has its own data key, wrapped by `EVIDENCE_KEK`. `EvidenceItem.country` and `retentionDays` record where the device was and the keeping window, fixed at creation. Migrations `evidence_upload`, `evidence_retention`.
 
 ## Indexes and performance
 
