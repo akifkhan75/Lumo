@@ -51,7 +51,8 @@ export default function EvidenceRecorder({ active, gate, incidentId, country, on
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a recording is started once per activation
   }, [running]);
 
-  if (!running) return active && refusal ? <Text style={styles.refusal} accessibilityLiveRegion="polite">{REFUSAL_TEXT[refusal]}</Text> : null;
+  // Only a missing camera permission is said aloud. A paused feature, an uncleared market or a duress incident render NOTHING: no text on a screen that someone else may be looking at (KI-28), and no "unavailable" noise on every SOS.
+  if (!running) return active && refusal === 'no-camera-permission' ? <Text style={styles.refusal} accessibilityLiveRegion="polite">{REFUSAL_TEXT[refusal]}</Text> : null;
   return (
     <View style={styles.bar} accessibilityLiveRegion="polite">
       {/* Camera preview kept tiny but REAL: video is being recorded and the person can see that it is. */}

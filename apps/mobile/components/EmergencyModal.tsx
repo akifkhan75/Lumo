@@ -1,3 +1,7 @@
+import EvidenceRecorder from './EvidenceRecorder';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
+import { marketCleared } from '../services/evidenceMarkets';
+import { useCameraPermissions } from 'expo-camera';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Linking, ScrollView } from 'react-native';
 import styled from 'styled-components/native';
@@ -211,6 +215,8 @@ const clockOf = (ms: number | null) => (ms ? new Date(ms).toLocaleTimeString([],
 const EmergencyScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
+  const flags = useFeatureFlags();
+  const [camPerm] = useCameraPermissions();
   const params = route.params as { settings?: UserSettings; trigger?: SosTrigger; detection?: DetectionRecord; resume?: boolean; incidentId?: string } | undefined;
   const settings = params?.settings;
 
@@ -394,6 +400,8 @@ const EmergencyScreen = () => {
     : null;
   const live = state.phase === 'live' && incident;
   const ended = incident?.state === 'CLOSED' || incident?.state === 'CANCELLED';
+  // Evidence capture (2.6): mounted beside the SOS flow, never inside it. It is not awaited by anything above; it only exists once an incident is live, and after a duress cancel the screen shows "cancelled" so it is not mounted at all (the server also refuses duress incidents).
+  const captureGate = { flagOn: flags.evidence_capture, isDuress: false, marketCleared: marketCleared(null) /* the app has no device-country source yet, so no market is ever cleared here (KI-166) */, cameraGranted: camPerm?.granted === true };
 
   return (
     <Container>
@@ -410,6 +418,7 @@ const EmergencyScreen = () => {
         </TitleContainer>
       </Header>
 
+      {incident ? <EvidenceRecorder active={Boolean(live) && !ended} gate={captureGate} incidentId={incident.id} /> : null}
       <MainContent>
         {state.phase === 'requesting' ? <ActivityIndicator color="white" size="large" /> : null}
         {state.phase === 'counting' && left !== null ? <Big accessibilityLabel={`${left} seconds`}>{left}</Big> : null}

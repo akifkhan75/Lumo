@@ -133,7 +133,7 @@ jest.mock('expo-camera', () => {
     React.useImperativeHandle(ref, () => ({ recordAsync: jest.fn(() => new Promise(() => {})), stopRecording: jest.fn() }));
     return React.createElement('CameraView', { testID: 'camera-view', mute: props.mute, mode: props.mode });
   });
-  return { CameraView };
+  return { CameraView, useCameraPermissions: () => [{ granted: false }, jest.fn(), jest.fn()] };
 });
 jest.mock('expo-file-system', () => ({ File: class { arrayBuffer() { return Promise.resolve(new ArrayBuffer(4)); } } }));
 jest.mock('expo-crypto', () => ({ CryptoDigestAlgorithm: { SHA256: 'SHA-256' }, digest: jest.fn(() => Promise.resolve(new ArrayBuffer(32))) }));

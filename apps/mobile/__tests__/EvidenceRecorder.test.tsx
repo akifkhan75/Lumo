@@ -14,15 +14,16 @@ describe('EvidenceRecorder', () => {
     expect(t.toJSON()).toBeNull();
     expect(camera(t)).toHaveLength(0);
   });
-  it.each([
-    [{ flagOn: false }, 'paused'],
-    [{ marketCleared: false }, 'not available where you are'],
-    [{ isDuress: true }, 'not available in this situation'],
-    [{ cameraGranted: false }, 'Allow the camera'],
-  ])('with %j it never mounts a camera and says why in words', (patch, words) => {
+  it.each([{ flagOn: false }, { marketCleared: false }, { isDuress: true }])('with %j it mounts no camera and says NOTHING (no text on a screen someone else may see)', (patch) => {
     const t = render(<EvidenceRecorder active gate={{ ...gate, ...patch }} />);
     expect(camera(t)).toHaveLength(0);
-    expect(text(t).toLowerCase()).toContain(String(words).toLowerCase());
+    expect(t.toJSON()).toBeNull();
+    act(() => t.unmount());
+  });
+  it('with no camera permission it mounts no camera and says so in words', () => {
+    const t = render(<EvidenceRecorder active gate={{ ...gate, cameraGranted: false }} />);
+    expect(camera(t)).toHaveLength(0);
+    expect(text(t)).toContain('Allow the camera');
     act(() => t.unmount());
   });
   it('when allowed it mounts a MUTED video camera with a visible indicator and a Stop control', () => {
