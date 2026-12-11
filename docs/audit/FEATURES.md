@@ -282,10 +282,9 @@ holds no background-location permission. Not yet run on a device. Spec:
 
 ## 📄 Specced, not built
 
-| Feature          | ID        | Status  | Where                                                                             |
-| ---------------- | --------- | ------- | --------------------------------------------------------------------------------- |
-| Operator console | `PLAT-13` | 📄 Spec | [`OPERATOR_CONSOLE.md`](../specs/OPERATOR_CONSOLE.md); ops are still CLI (KI-170) |
-| Public website   | `PLAT-14` | 📄 Spec | [`WEBSITE.md`](../specs/WEBSITE.md); `apps/web` serves only `/j/:token` (KI-171)  |
+| Feature        | ID        | Status  | Where                                                                            |
+| -------------- | --------- | ------- | -------------------------------------------------------------------------------- |
+| Public website | `PLAT-14` | 📄 Spec | [`WEBSITE.md`](../specs/WEBSITE.md); `apps/web` serves only `/j/:token` (KI-171) |
 
 ---
 

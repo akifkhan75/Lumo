@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 /**
  * Environment access with no silent defaults for anything security-relevant.
  *
@@ -45,6 +46,14 @@ export function getJwtSecret(): string {
  * An empty list means no browser origin is permitted, which is the correct
  * default until that page exists.
  */
+/**
+ * The signing key for OPERATOR tokens (docs/specs/OPERATOR_CONSOLE.md). Derived from JWT_SECRET with HMAC, so it needs no new required env (KI-9) and is a DIFFERENT key from the user token's:
+ * a user token therefore fails verification at an operator route, and an operator token fails the user JwtStrategy, with no extra check. Rotating JWT_SECRET rotates this too.
+ */
+export function getOperatorJwtSecret(): string {
+  return createHmac('sha256', getJwtSecret()).update('lumo-operator-jwt-v1').digest('hex');
+}
+
 export function getCorsOrigins(): string[] {
   const raw = process.env.CORS_ORIGINS;
   if (!raw) return [];

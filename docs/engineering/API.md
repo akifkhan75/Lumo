@@ -459,6 +459,11 @@ Retention (PRO-5) is not an endpoint: `pnpm --filter api evidence:purge [--dry-r
 
 Hazard review digest: `pnpm --filter api hazards:review --digest [--max-age-hours 24]` prints counts only and exits 3 when a hidden report has waited longer than the limit, so a scheduler or monitor can alert on it.
 
-## Operator console (PLAT-13) — planned, not implemented
+## Operator console (PLAT-13)
 
-A separate operator-authenticated surface under `/api/v1/admin/*`, behind an `OperatorAuthGuard` (a distinct JWT audience from the user `JwtAuthGuard`), is **planned** in [`../specs/OPERATOR_CONSOLE.md`](../specs/OPERATOR_CONSOLE.md). First routes: `GET /api/v1/admin/hazard-review/queue`, `POST .../:id/restore`, `POST .../:id/remove`, `GET .../digest` — thin transport over the built `hazard-reports/review.ts` engine. None exists yet; today these run as the `hazards:review` script.
+A separate operator-authenticated surface under `/api/v1/admin/*`, behind `OperatorAuthGuard`. Operator tokens are signed with a key derived from but different to `JWT_SECRET`, so a user token is refused here and an operator token is refused at user routes. Operators are `OperatorAccount` rows made by `pnpm --filter api operator:add <email> <viewer|reviewer|operator|owner>` (never over HTTP); sign-in needs password **and** a TOTP code.
+
+- `POST /api/v1/admin/auth/login` `{ email, password, totp }` (public) → `{ token, role, email }`.
+- `GET /api/v1/admin/me` → the signed-in operator.
+- `POST /api/v1/admin/operators`, `POST /api/v1/admin/operators/:id/disable` (owner) — manage operators, audited.
+- `GET /api/v1/admin/hazard-review/queue` (reviewer), `GET .../digest` (viewer), `POST .../:id/restore`, `POST .../:id/remove` (reviewer) — thin transport over the built `hazard-reports/review.ts`; the operator is the named reviewer and every decision is in the `AuditLog`. The queue never carries the reporter, and no admin route can disable the SOS or read a user's live location, medical data or evidence.

@@ -861,3 +861,19 @@ model SafetyPlace {
 
   @@index([latitude, longitude])
 }
+
+// PLAT-13, docs/specs/OPERATOR_CONSOLE.md. A Lumo staff operator. NOT a `User`: operators sign in through a separate surface (/api/v1/admin) with a token signed by a different key, so a user token can never
+// reach an admin route and an operator token can never reach a user route. Created out-of-band by `pnpm --filter api operator:add`, never over HTTP, never by self-signup. `role` and the rest are plain text validated in code.
+model OperatorAccount {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  // Base32 TOTP secret. Required: there is no operator session without the second factor.
+  totpSecret   String
+  // viewer | reviewer | operator | owner (src/operators/operator-roles.ts).
+  role         String    @default("viewer")
+  // Set to lock the account out immediately, mid-session included; cleared to re-enable.
+  disabledAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}

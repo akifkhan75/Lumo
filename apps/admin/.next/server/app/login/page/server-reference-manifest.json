@@ -1,0 +1,15 @@
+{
+  "node": {
+    "60b2ab78e20e5b196dff93ec93adda13dea4f94891": {
+      "workers": {
+        "app/login/page": {
+          "moduleId": 59342,
+          "async": false
+        }
+      },
+      "exportedName": "signIn",
+      "filename": "apps/admin/app/actions.ts"
+    }
+  },
+  "edge": {}
+}
