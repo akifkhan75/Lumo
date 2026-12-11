@@ -1,9 +1,11 @@
 # Operator Console (PLAT-13)
 
-> **Status: spec, not built.** Today every operational action is a CLI script run by
-> someone with database access. This document scopes a real, authenticated, audited
-> console to replace the shell — identity first, then one screen at a time.
-> Phase 4. ADR: [0016](../adr/0016-operator-console-separate-app-and-identity.md).
+> **Status: first slice built (identity + hazard review); later slices pending.** The operator
+> identity (`OperatorAccount`, TOTP, roles, a distinct JWT audience), the audited `/api/v1/admin/*`
+> surface, the `apps/admin` console and the hazard-review screen exist and are tested, and were
+> driven end to end on a local stack (sign in with password + TOTP → restore a hidden report). The
+> kill-switch, ops, plan-grant and places screens are not built; `evidence:purge` stays CLI.
+> Nothing is deployed (KI-170). Phase 4. ADR: [0016](../adr/0016-operator-console-separate-app-and-identity.md).
 
 ## Why
 

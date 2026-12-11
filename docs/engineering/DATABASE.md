@@ -313,6 +313,10 @@ Other models the roadmap needs: `SafetySession`, `EmergencyIncident`,
 - **PII:** `email`, `fullName`, `bloodType`, `allergies`, and contact phone numbers
   are all stored in plaintext. See [SECURITY_AND_PRIVACY.md](SECURITY.md).
 
+## Operators
+
+`OperatorAccount` (email, `passwordHash` argon2, `totpSecret` base32, `role` viewer|reviewer|operator|owner, `disabledAt`) — Lumo staff, separate from `User`; rows come only from `operator:add`. The operator token is signed with a key derived from but different to `JWT_SECRET`, so the two token worlds cannot cross. Migration `operator_accounts`. See `specs/OPERATOR_CONSOLE.md`.
+
 ## Subscriptions
 
 `Subscription` (one per user: `plan` free|plus|family|business, `status`, `provider` `manual`, `providerRef`, `currentPeriodEnd`); text columns validated in code. The effective plan is computed, and a missing, lapsed or cancelled row is Free. Rows exist only from `plan:grant`. Migration `subscriptions`.
