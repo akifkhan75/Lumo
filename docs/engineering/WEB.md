@@ -35,9 +35,21 @@ contact list · anything about other sessions.
 - Unauthenticated **by design** — the token _is_ the credential, which is exactly why
   the exposed surface must stay this small (T6)
 
+## The public website now lives here too
+
+As of [ADR-0017](../adr/0017-public-website-in-apps-web-isolated-from-journey.md), `apps/web`
+also hosts the **public website** (landing, trust & transparency, privacy, support, waitlist)
+— specified in [`../specs/WEBSITE.md`](../specs/WEBSITE.md) (PLAT-14). This supersedes the
+"marketing site — out of scope" note below. The hard rule: marketing routes are static, with
+**no access to journey tokens, the journey API, shared cookies, or any secret**, so the
+`/j/:token` surface stays as small as the security below requires (T6). `/j` keeps `noindex`,
+no-referrer and no analytics; marketing pages are indexable and self-contained.
+
 ## Deliberately out of scope for Phase 1
 
-Account portal · marketing site · admin or organisation dashboards · evidence access.
+Account portal · admin or organisation dashboards (the operator console is a separate app,
+[ADR-0016](../adr/0016-operator-console-separate-app-and-identity.md)) · evidence access.
+_(The marketing site was moved in-scope by ADR-0017, above.)_
 Each is a substantial second frontend competing with mobile reliability work, and none
 is required for the loop above.
 

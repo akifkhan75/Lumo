@@ -521,12 +521,14 @@ ever recorded wrongly, but the spec would have led to it.
 
 ### 🟡 KI-32 — Requirement IDs missing, and orphaned from any spec
 
-Twelve ROADMAP items carry no requirement ID (circles; discreet triggers; explainable
-notifications; accelerometer consolidation; organisation portals; referral loop; trust
-page; admin console; professional monitoring; dispatch under agreement; public-alert
-feeds; biometric lock and stealth mode). Separately, `RES-10` (live location) has no
-owning spec, and 25 further IDs appear in no spec's `Implements` header. IDs are assigned
-in the PRD and never minted elsewhere ([`lumo-docs`](../../.claude/skills/lumo-docs/SKILL.md)).
+ROADMAP items carry no requirement ID (circles; discreet triggers; explainable
+notifications; accelerometer consolidation; organisation portals; referral loop;
+professional monitoring; dispatch under agreement; public-alert feeds; biometric lock and
+stealth mode). **The admin console now has PLAT-13 and the trust page has PLAT-14**
+(assigned 2026-12-11; specs: [`OPERATOR_CONSOLE.md`](../specs/OPERATOR_CONSOLE.md),
+[`WEBSITE.md`](../specs/WEBSITE.md)). Separately, `RES-10` (live location) has no owning
+spec, and 25 further IDs appear in no spec's `Implements` header. IDs are assigned in the
+PRD and never minted elsewhere ([`lumo-docs`](../../.claude/skills/lumo-docs/SKILL.md)).
 
 ## Found while building milestone 1.0 — 2026-11-12
 
@@ -1465,3 +1467,11 @@ Plans, the effective-plan rule, the contact-growth limit (off unless `ENTITLEMEN
 ### 🟡 KI-167: measurement tooling exists, with no data behind it (2026-12-10)
 
 The motion evaluation tooling is complete for stage 1 (`eval:check`, `eval:motion`, held-out split by session, per-scenario-per-device cells, misses and false alarms first with 95% intervals, refusal on unusable data; see `specs/EVALUATION_PROTOCOL.md`) and its tests run in CI against the real built detector. **No real trace has been run through it**: the only data it has seen is synthetic, so every threshold is still provisional (KI-151) and no accuracy, detection or false-alarm number may be quoted. Not built: battery measurement (Phase 3 exit: under 3%/hr), anything for voice or audio events, per-demographic reporting (the traces carry no demographic fields, by design, so "per group" can only be per device and scenario until there is a consented way to record more), and an independent reviewer of the label sheet.
+
+### 🟡 KI-170: operator console is spec-only; all operations are still CLI scripts (2026-12-11)
+
+[`specs/OPERATOR_CONSOLE.md`](../specs/OPERATOR_CONSOLE.md) (PLAT-13, [ADR-0016](../adr/0016-operator-console-separate-app-and-identity.md)) scopes an audited, least-privilege operator console in a new `apps/admin`, built identity-first with the hazard-review queue as the first screen. **Nothing is built:** there is no `OperatorAccount`, no `OperatorAuthGuard`, no `/api/v1/admin/*` route, and no `apps/admin`. Until then every operation stays a CLI script run by someone with the database URL (`flag:set`, `hazards:review`, `plan:grant`, `places:import`, `evidence:purge`, `ops:report`), and the hazard review queue still has no assigned runner (KI-158). The destructive `evidence:purge` is intended to stay CLI/dual-control even after the console exists.
+
+### 🟡 KI-171: public website is spec-only; `apps/web` still serves only `/j/:token` (2026-12-11)
+
+[`specs/WEBSITE.md`](../specs/WEBSITE.md) (PLAT-14, [ADR-0017](../adr/0017-public-website-in-apps-web-isolated-from-journey.md)) scopes a landing page, a trust & transparency page, privacy, support and a waitlist **inside `apps/web`**, isolated from the journey surface (T6). **Nothing is built:** the site root still renders only the word "Lumo" (`apps/web/app/page.tsx`); there are no marketing routes, no waitlist store, and no prohibited-claim copy check. The isolation rules (no shared cookies, no analytics on `/j`, marketing has no token or API access) and the honesty gate exist only as the spec's required tests until the pages are built.
