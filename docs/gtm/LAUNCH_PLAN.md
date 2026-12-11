@@ -13,7 +13,7 @@ No significant ad spend.
 - Interview people with safety-product or emergency-response experience
 - Test the Safe Journey prototype with real users
 - Identify the most confusing permission and onboarding steps
-- Landing page + waitlist; recruit pilot users
+- Landing page + waitlist; recruit pilot users — scoped in [`../specs/WEBSITE.md`](../specs/WEBSITE.md) (PLAT-14)
 
 **Ask:** When do you feel least comfortable travelling alone? What do you do now? Who
 would you trust with your location? Would you use a journey check-in? What would stop

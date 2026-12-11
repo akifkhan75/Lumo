@@ -458,3 +458,7 @@ Retention (PRO-5) is not an endpoint: `pnpm --filter api evidence:purge [--dry-r
 `GET /api/v1/safety-places/nearby?lat&lng[&radiusM][&kind][&tier][&limit]` (signed in) — places near a point, **nearest first (never ordered by tier)**, each with `tier`, `tierLabel`, `verifiedAt`, `source`, `kindLabel`, `distanceM`, and a list-level `disclaimer`. Read-only: no route adds, changes or removes a place; entries arrive through `pnpm --filter api places:import <file.json> [--dry-run]`. See [`../specs/SAFETY_PLACES.md`](../specs/SAFETY_PLACES.md).
 
 Hazard review digest: `pnpm --filter api hazards:review --digest [--max-age-hours 24]` prints counts only and exits 3 when a hidden report has waited longer than the limit, so a scheduler or monitor can alert on it.
+
+## Operator console (PLAT-13) — planned, not implemented
+
+A separate operator-authenticated surface under `/api/v1/admin/*`, behind an `OperatorAuthGuard` (a distinct JWT audience from the user `JwtAuthGuard`), is **planned** in [`../specs/OPERATOR_CONSOLE.md`](../specs/OPERATOR_CONSOLE.md). First routes: `GET /api/v1/admin/hazard-review/queue`, `POST .../:id/restore`, `POST .../:id/remove`, `GET .../digest` — thin transport over the built `hazard-reports/review.ts` engine. None exists yet; today these run as the `hazards:review` script.

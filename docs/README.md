@@ -35,7 +35,8 @@ Lumo — Your Light in the Dark.
 [Evidence Pipeline](specs/EVIDENCE_PIPELINE.md) · [Offline](specs/OFFLINE_ARCHITECTURE.md) ·
 [Practice Mode](specs/PRACTICE_MODE.md) · [Offline SOS](specs/OFFLINE_SOS.md) ·
 [Incident History](specs/INCIDENT_HISTORY.md) · [Emergency Profile](specs/EMERGENCY_PROFILE.md) _(design)_ ·
-[Data Model](specs/DATA_MODEL.md) · [API Spec](specs/API_SPEC.md)
+[Data Model](specs/DATA_MODEL.md) · [API Spec](specs/API_SPEC.md) ·
+[Operator Console](specs/OPERATOR_CONSOLE.md) _(spec)_ · [Website](specs/WEBSITE.md) _(spec)_
 
 ## Design
 

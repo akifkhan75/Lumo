@@ -1,7 +1,7 @@
 # Threat Model
 
 > **Safety-critical.** Reviewed every phase. A new feature cannot ship without
-> assessing it against T1–T12.
+> assessing it against T1–T14.
 
 A personal safety app holds the most dangerous data a consumer app can hold: where
 someone is, who they would call if frightened, their medical details, and a record of
@@ -186,11 +186,41 @@ user's decision-making, which is the thing that actually keeps them alive.**
 
 ---
 
+## T13 — Compromised operator console 🔴
+
+An operator account or the admin surface is taken over, and the attacker tries to pause a
+trigger, delete evidence, grant themselves a plan, or read user data.
+See [`../specs/OPERATOR_CONSOLE.md`](../specs/OPERATOR_CONSOLE.md).
+
+| Mitigation                                                                  | Requirement |
+| --------------------------------------------------------------------------- | ----------- |
+| Separate operator identity (not a `User`), password + required TOTP         | PLAT-13     |
+| Distinct JWT audience: a user token cannot reach `/api/v1/admin/*`, or back | PLAT-13     |
+| Least-privilege roles; `owner` alone manages operators                      | PLAT-13     |
+| `apps/admin` behind an edge allowlist/SSO, not internet-open                | PLAT-13     |
+| No admin action can disable the SOS or any emergency control                | PLAT-6/13   |
+| Every mutating action audited by operator id, in the same transaction       | PLAT-13     |
+
+## T14 — Operator over-reach into user data 🔴
+
+A legitimate operator (or a coerced one) uses the console to see or export more than their
+job needs — a user's live location, medical data, evidence, or a bulk list.
+
+| Mitigation                                                                     | Requirement |
+| ------------------------------------------------------------------------------ | ----------- |
+| No admin route returns a live position, medical data, or evidence plaintext    | PRO-4/13    |
+| Evidence stays owner-only; the console sees metadata and counts, never a chunk | PRO-4       |
+| No "log in as" / impersonation; no user-token minting from the admin surface   | PLAT-13     |
+| No bulk export: one subject at a time, audited                                 | PLAT-13     |
+| The most destructive actions (`evidence:purge`) stay CLI / dual-control        | PLAT-13     |
+
+---
+
 ## Review protocol
 
 A feature cannot ship without answering:
 
-1. Which of T1–T12 does it touch?
+1. Which of T1–T14 does it touch?
 2. Does it create any state where someone is tracked without a visible, revocable
    indicator on their own device? _(Instant rejection if yes.)_
 3. Does it add a UI state that reveals the user's safety status to someone holding

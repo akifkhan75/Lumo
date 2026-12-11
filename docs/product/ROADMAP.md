@@ -74,12 +74,13 @@ default · every escalation reconstructible to signal + model + version + thresh
 
 > **Spike done 2026-12-08:** [`../specs/PHASE4_RESEARCH.md`](../specs/PHASE4_RESEARCH.md): the hazard module has real design flaws (confirmations are gameable by free accounts; three report types accuse people; free text is required), PREV-6 anti-abuse must come first, and PREV-3, PREV-4, PREV-5 and RES-20 are each blocked by a platform, data or legal decision.
 
-`PREV-1…PREV-6` · `RES-20` · `REC-2/3/4`
+`PREV-1…PREV-6` · `RES-20` · `REC-2/3/4` · `PLAT-13`
 
 Hazard reports with source, confidence and decay · Safety Places with verification
-tiers · moderation and bias mitigations · vetted responders (pairs only, ratings,
-insurance, liability review) · legal/counselling directory · Support Navigator · org
-portals with least privilege.
+tiers · moderation and bias mitigations · **operator console** (PLAT-13: identity first,
+then the hazard-review queue that today has no runner) · vetted responders (pairs only,
+ratings, insurance, liability review) · legal/counselling directory · Support Navigator ·
+org portals with least privilege.
 
 **Exit:** a community report can never become an authoritative safety claim · org
 access provably limited to authorised data · one pilot community completes real
@@ -87,10 +88,10 @@ assisted journeys.
 
 ## Phase 5 — Monetisation and growth
 
-`PLAT-10` — billing and entitlements · Free/Plus/Family/Business · **safety circles** (scoped,
+`PLAT-10` `PLAT-14` — billing and entitlements · Free/Plus/Family/Business · **safety circles** (scoped,
 expiring membership, shared with a Family plan; moved here from Phase 1, KI-66; it gets its
-requirement ID when it is built) · referral and the install-free-link loop · trust and
-transparency page.
+requirement ID when it is built) · referral and the install-free-link loop · **public website**
+(PLAT-14: landing, waitlist and the trust & transparency page, in `apps/web`).
 
 **Exit:** paying subscribers; free-tier unit economics positive with the spend cap enforced.
 
